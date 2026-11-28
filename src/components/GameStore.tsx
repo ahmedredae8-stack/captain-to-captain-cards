@@ -45,7 +45,7 @@ function SeaWorlds() {
 }
 import { tripLabel } from "@/lib/fleetCatalog";
 import { useLiveShips, type LiveShip } from "@/lib/shipOverrides";
-import { ShipCard } from "@/components/ShipCard";
+import { ShipCard, isShipOwned } from "@/components/ShipCard";
 import { fmt } from "@/lib/ships";
 
 import { currentPhase, phaseLabel, themes } from "@/lib/themes";
@@ -157,17 +157,34 @@ export function GameStore({
           )}
           {tab === "ships" && (
             <ul className="store-grid">
-              {liveShips.map((s) => (
-                <li key={s.key}>
-                  <Button variant="ghost" onClick={() => { playSfx("click", 0.5); setShipOpen(s); }} className="store-product item-card">
-                    <span className="product-art"><img className="ship-full" src={resolveShipArtwork(art, s.id, "idle", s.photo)} alt="" loading="lazy" /></span>
-                    <span className="product-copy"><strong>{s.name}</strong><small>مستوى {s.data.tier} · {s.data.class_ar} · رحلة {tripLabel(s.tripSeconds)}</small><b className="store-ship-price">{s.price ? `${fmt(s.price)} ${s.currency === "gem" ? "💎" : "🪙"}` : "مجانية"}</b></span>
-                  </Button>
-                </li>
-              ))}
+              {liveShips.map((s) => {
+                const owned = isShipOwned(s.code, s.id, s.price);
+                return (
+                  <li key={s.key}>
+                    <Button variant="ghost" onClick={() => { playSfx("click", 0.5); setShipOpen(s); }} className="store-product item-card">
+                      <span className="product-art"><img className="ship-full" src={resolveShipArtwork(art, s.id, "idle", s.photo)} alt="" loading="lazy" /></span>
+                      <span className="product-copy">
+                        <strong>{s.name}</strong>
+                        <small>مستوى {s.data.tier} · {s.data.class_ar} · رحلة {tripLabel(s.tripSeconds)}</small>
+                        <b className="store-ship-price">
+                          {owned ? <span style={{ color: "#4ade80", fontWeight: 900 }}>مملوكة ✓</span> : (s.price ? `${fmt(s.price)} ${s.currency === "gem" ? "💎" : "🪙"}` : "مجانية")}
+                        </b>
+                      </span>
+                    </Button>
+                  </li>
+                );
+              })}
             </ul>
           )}
-          {shipOpen && <ShipCard ship={shipOpen} onClose={() => setShipOpen(null)} />}
+          {shipOpen && (
+            <ShipCard
+              ship={shipOpen}
+              gold={gold}
+              gems={gems}
+              onSpend={spend}
+              onClose={() => setShipOpen(null)}
+            />
+          )}
           {products.length > 0 && <ProductPicker key={tab} items={products} />}
         </div>
       </section>
