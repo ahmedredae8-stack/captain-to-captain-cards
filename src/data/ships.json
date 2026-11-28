@@ -1,398 +1,1956 @@
 {
- "rarity_order_ar": [
-  "شائع",
-  "غير شائع",
-  "نادر",
-  "ملحمي",
-  "أسطوري"
- ],
- "note": "مدد الصيد وأنواع السمك مقترحة وقابلة للتعديل",
- "ships": [
-  {
-   "id": "S01",
-   "name_ar": "زورق الصياد الأول",
-   "file": "ships/S01_rowboat.jpg",
-   "tier": 0,
-   "class": "fisher",
-   "class_ar": "صياد (تمهيد)",
-   "weapons": [
-    "harpoon"
-   ],
-   "weapon_slots": 1,
-   "shield_max": 0,
-   "fishing": {
-    "trip_minutes": 60,
-    "fish": [
-     {
-      "name_ar": "سردين",
-      "rarity_ar": "شائع"
-     },
-     {
-      "name_ar": "أنشوجة",
-      "rarity_ar": "شائع"
-     }
-    ]
-   }
-  },
-  {
-   "id": "S02",
-   "name_ar": "قارب الصياد المطوّر",
-   "file": "ships/S02_fishing_boat.jpg",
-   "tier": 0,
-   "class": "fisher",
-   "class_ar": "صياد (تمهيد)",
-   "weapons": [
-    "harpoon",
-    "cannon"
-   ],
-   "weapon_slots": 1,
-   "shield_max": 0,
-   "fishing": {
-    "trip_minutes": 50,
-    "fish": [
-     {
-      "name_ar": "سردين",
-      "rarity_ar": "شائع"
-     },
-     {
-      "name_ar": "بوري",
-      "rarity_ar": "شائع"
-     },
-     {
-      "name_ar": "ماكريل",
-      "rarity_ar": "غير شائع"
-     }
-    ]
-   }
-  },
-  {
-   "id": "S03",
-   "name_ar": "الحاجز الخشبي",
-   "file": "ships/S03_wooden_tank.jpg",
-   "tier": 1,
-   "class": "tank",
-   "class_ar": "حاجز",
-   "weapons": [
-    "cannon"
-   ],
-   "weapon_slots": 1,
-   "shield_max": 1,
-   "fishing": {
-    "trip_minutes": 45,
-    "fish": [
-     {
-      "name_ar": "ماكريل",
-      "rarity_ar": "غير شائع"
-     },
-     {
-      "name_ar": "دنيس",
-      "rarity_ar": "غير شائع"
-     }
-    ]
-   }
-  },
-  {
-   "id": "S04",
-   "name_ar": "المدفعي الصغير",
-   "file": "ships/S04_small_gunner.jpg",
-   "tier": 1,
-   "class": "artillery",
-   "class_ar": "مدفعي",
-   "weapons": [
-    "mortar"
-   ],
-   "weapon_slots": 1,
-   "shield_max": 1,
-   "fishing": {
-    "trip_minutes": 45,
-    "fish": [
-     {
-      "name_ar": "دنيس",
-      "rarity_ar": "غير شائع"
-     },
-     {
-      "name_ar": "قاروس",
-      "rarity_ar": "غير شائع"
-     }
-    ]
-   }
-  },
-  {
-   "id": "S05",
-   "name_ar": "سفينة الجمر",
-   "file": "ships/S05_ember_ship.jpg",
-   "tier": 2,
-   "class": "fire",
-   "class_ar": "حارق",
-   "weapons": [
-    "fire_barrel",
-    "cannon"
-   ],
-   "weapon_slots": 2,
-   "shield_max": 2,
-   "fishing": {
-    "trip_minutes": 40,
-    "fish": [
-     {
-      "name_ar": "تونة",
-      "rarity_ar": "نادر"
-     },
-     {
-      "name_ar": "سمكة الجمر المتوهجة",
-      "rarity_ar": "نادر"
-     }
-    ]
-   }
-  },
-  {
-   "id": "S06",
-   "name_ar": "سفينة الصقيع",
-   "file": "ships/S06_frost_ship.jpg",
-   "tier": 3,
-   "class": "control",
-   "class_ar": "متحكم",
-   "weapons": [
-    "frost_shell",
-    "harpoon"
-   ],
-   "weapon_slots": 2,
-   "shield_max": 3,
-   "fishing": {
-    "trip_minutes": 35,
-    "fish": [
-     {
-      "name_ar": "سلمون",
-      "rarity_ar": "نادر"
-     },
-     {
-      "name_ar": "قد قطبي",
-      "rarity_ar": "نادر"
-     }
-    ]
-   }
-  },
-  {
-   "id": "S07",
-   "name_ar": "الغواصة الصدفية",
-   "file": "ships/S07_shell_sub.jpg",
-   "tier": 3,
-   "class": "sub",
-   "class_ar": "غواصة",
-   "weapons": [
-    "torpedo"
-   ],
-   "weapon_slots": 2,
-   "shield_max": 3,
-   "fishing": {
-    "trip_minutes": 35,
-    "fish": [
-     {
-      "name_ar": "أبو شص (سمكة الأعماق)",
-      "rarity_ar": "نادر"
-     },
-     {
-      "name_ar": "حبّار",
-      "rarity_ar": "نادر"
-     }
-    ]
-   }
-  },
-  {
-   "id": "S08",
-   "name_ar": "سفينة الإمداد",
-   "file": "ships/S08_supply_ship.jpg",
-   "tier": 3,
-   "class": "support",
-   "class_ar": "دعم",
-   "weapons": [],
-   "weapon_slots": 0,
-   "shield_max": 3,
-   "fishing": {
-    "trip_minutes": 30,
-    "fish": [
-     {
-      "name_ar": "سردين",
-      "rarity_ar": "شائع"
-     },
-     {
-      "name_ar": "ماكريل",
-      "rarity_ar": "غير شائع"
-     },
-     {
-      "name_ar": "دنيس",
-      "rarity_ar": "غير شائع"
-     },
-     {
-      "name_ar": "تونة",
-      "rarity_ar": "نادر"
-     }
-    ]
-   }
-  },
-  {
-   "id": "S09",
-   "name_ar": "الجاليون الحارس",
-   "file": "ships/S09_guardian_galleon.jpg",
-   "tier": 4,
-   "class": "tank",
-   "class_ar": "حاجز",
-   "weapons": [
-    "cannon",
-    "missile"
-   ],
-   "weapon_slots": 3,
-   "shield_max": 4,
-   "fishing": {
-    "trip_minutes": 30,
-    "fish": [
-     {
-      "name_ar": "تونة",
-      "rarity_ar": "نادر"
-     },
-     {
-      "name_ar": "سمك السيف",
-      "rarity_ar": "ملحمي"
-     }
-    ]
-   }
-  },
-  {
-   "id": "S10",
-   "name_ar": "الجاليون القاذف",
-   "file": "ships/S10_launcher_galleon.jpg",
-   "tier": 4,
-   "class": "artillery",
-   "class_ar": "مدفعي",
-   "weapons": [
-    "mortar",
-    "missile"
-   ],
-   "weapon_slots": 3,
-   "shield_max": 4,
-   "fishing": {
-    "trip_minutes": 30,
-    "fish": [
-     {
-      "name_ar": "سمك السيف",
-      "rarity_ar": "ملحمي"
-     },
-     {
-      "name_ar": "قرش صغير",
-      "rarity_ar": "ملحمي"
-     }
-    ]
-   }
-  },
-  {
-   "id": "S11",
-   "name_ar": "سفينة الجليد الملكية",
-   "file": "ships/S11_royal_ice.jpg",
-   "tier": 5,
-   "class": "control",
-   "class_ar": "متحكم",
-   "weapons": [
-    "frost_shell",
-    "harpoon",
-    "missile"
-   ],
-   "weapon_slots": 3,
-   "shield_max": 5,
-   "fishing": {
-    "trip_minutes": 25,
-    "fish": [
-     {
-      "name_ar": "سلمون ملكي",
-      "rarity_ar": "نادر"
-     },
-     {
-      "name_ar": "سمكة الجليد الكريستالية",
-      "rarity_ar": "ملحمي"
-     }
-    ]
-   }
-  },
-  {
-   "id": "S12",
-   "name_ar": "سفينة اللهب الملكية",
-   "file": "ships/S12_royal_flame.jpg",
-   "tier": 5,
-   "class": "fire",
-   "class_ar": "حارق",
-   "weapons": [
-    "fire_barrel",
-    "mortar",
-    "missile"
-   ],
-   "weapon_slots": 3,
-   "shield_max": 5,
-   "fishing": {
-    "trip_minutes": 25,
-    "fish": [
-     {
-      "name_ar": "سمك اللهب الملكي",
-      "rarity_ar": "ملحمي"
-     },
-     {
-      "name_ar": "سمك السيف",
-      "rarity_ar": "ملحمي"
-     }
-    ]
-   }
-  },
-  {
-   "id": "S13",
-   "name_ar": "الغواصة الذهبية",
-   "file": "ships/S13_golden_sub.jpg",
-   "tier": 5,
-   "class": "sub",
-   "class_ar": "غواصة",
-   "weapons": [
-    "torpedo",
-    "missile"
-   ],
-   "weapon_slots": 3,
-   "shield_max": 5,
-   "fishing": {
-    "trip_minutes": 25,
-    "fish": [
-     {
-      "name_ar": "حبّار عملاق",
-      "rarity_ar": "ملحمي"
-     },
-     {
-      "name_ar": "محار اللؤلؤ",
-      "rarity_ar": "ملحمي"
-     }
-    ]
-   }
-  },
-  {
-   "id": "S14",
-   "name_ar": "القائد الذهبي",
-   "file": "ships/S14_golden_flagship.jpg",
-   "tier": 5,
-   "class": "flagship",
-   "class_ar": "سفينة القيادة",
-   "weapons": [
-    "cannon",
-    "missile",
-    "sun"
-   ],
-   "weapon_slots": 3,
-   "shield_max": 5,
-   "fishing": {
-    "trip_minutes": 20,
-    "fish": [
-     {
-      "name_ar": "سمكة الشمس الذهبية",
-      "rarity_ar": "أسطوري"
-     },
-     {
-      "name_ar": "القرش الأزرق",
-      "rarity_ar": "ملحمي"
-     }
-    ]
-   }
-  }
- ]
+  "rarity_order_ar": [
+    "شائع",
+    "غير شائع",
+    "نادر",
+    "ملحمي",
+    "أسطوري"
+  ],
+  "note": "كتالوج السفن الشامل للمستويات من 1 إلى 10 مع مدد الصيد والأسلحة والأسعار",
+  "ships": [
+    {
+      "id": "T01_01",
+      "name_ar": "صياد خشبي #1 (مستوى 1)",
+      "file": "tier-1/level_01_ship_01.png",
+      "tier": 1,
+      "class": "tier_1",
+      "class_ar": "صياد خشبي",
+      "weapons": [
+        "harpoon"
+      ],
+      "weapon_slots": 1,
+      "shield_max": 0,
+      "fishing": {
+        "trip_minutes": 20,
+        "fish": [
+          {
+            "name_ar": "سردين",
+            "rarity_ar": "شائع"
+          },
+          {
+            "name_ar": "أنشوجة",
+            "rarity_ar": "شائع"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T01_02",
+      "name_ar": "صياد خشبي #2 (مستوى 1)",
+      "file": "tier-1/level_01_ship_02.png",
+      "tier": 1,
+      "class": "tier_1",
+      "class_ar": "صياد خشبي",
+      "weapons": [
+        "harpoon"
+      ],
+      "weapon_slots": 1,
+      "shield_max": 0,
+      "fishing": {
+        "trip_minutes": 22,
+        "fish": [
+          {
+            "name_ar": "سردين",
+            "rarity_ar": "شائع"
+          },
+          {
+            "name_ar": "أنشوجة",
+            "rarity_ar": "شائع"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T01_03",
+      "name_ar": "صياد خشبي #3 (مستوى 1)",
+      "file": "tier-1/level_01_ship_03.png",
+      "tier": 1,
+      "class": "tier_1",
+      "class_ar": "صياد خشبي",
+      "weapons": [
+        "harpoon"
+      ],
+      "weapon_slots": 1,
+      "shield_max": 0,
+      "fishing": {
+        "trip_minutes": 24,
+        "fish": [
+          {
+            "name_ar": "سردين",
+            "rarity_ar": "شائع"
+          },
+          {
+            "name_ar": "أنشوجة",
+            "rarity_ar": "شائع"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T01_04",
+      "name_ar": "صياد خشبي #4 (مستوى 1)",
+      "file": "tier-1/level_01_ship_04.png",
+      "tier": 1,
+      "class": "tier_1",
+      "class_ar": "صياد خشبي",
+      "weapons": [
+        "harpoon"
+      ],
+      "weapon_slots": 1,
+      "shield_max": 0,
+      "fishing": {
+        "trip_minutes": 26,
+        "fish": [
+          {
+            "name_ar": "سردين",
+            "rarity_ar": "شائع"
+          },
+          {
+            "name_ar": "أنشوجة",
+            "rarity_ar": "شائع"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T01_05",
+      "name_ar": "صياد خشبي #5 (مستوى 1)",
+      "file": "tier-1/level_01_ship_05.png",
+      "tier": 1,
+      "class": "tier_1",
+      "class_ar": "صياد خشبي",
+      "weapons": [
+        "harpoon"
+      ],
+      "weapon_slots": 1,
+      "shield_max": 0,
+      "fishing": {
+        "trip_minutes": 28,
+        "fish": [
+          {
+            "name_ar": "سردين",
+            "rarity_ar": "شائع"
+          },
+          {
+            "name_ar": "أنشوجة",
+            "rarity_ar": "شائع"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T01_06",
+      "name_ar": "صياد خشبي #6 (مستوى 1)",
+      "file": "tier-1/level_01_ship_06.png",
+      "tier": 1,
+      "class": "tier_1",
+      "class_ar": "صياد خشبي",
+      "weapons": [
+        "harpoon"
+      ],
+      "weapon_slots": 1,
+      "shield_max": 0,
+      "fishing": {
+        "trip_minutes": 30,
+        "fish": [
+          {
+            "name_ar": "سردين",
+            "rarity_ar": "شائع"
+          },
+          {
+            "name_ar": "أنشوجة",
+            "rarity_ar": "شائع"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T01_07",
+      "name_ar": "صياد خشبي #7 (مستوى 1)",
+      "file": "tier-1/level_01_ship_07.png",
+      "tier": 1,
+      "class": "tier_1",
+      "class_ar": "صياد خشبي",
+      "weapons": [
+        "harpoon"
+      ],
+      "weapon_slots": 1,
+      "shield_max": 0,
+      "fishing": {
+        "trip_minutes": 32,
+        "fish": [
+          {
+            "name_ar": "سردين",
+            "rarity_ar": "شائع"
+          },
+          {
+            "name_ar": "أنشوجة",
+            "rarity_ar": "شائع"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T01_08",
+      "name_ar": "صياد خشبي #8 (مستوى 1)",
+      "file": "tier-1/level_01_ship_08.png",
+      "tier": 1,
+      "class": "tier_1",
+      "class_ar": "صياد خشبي",
+      "weapons": [
+        "harpoon"
+      ],
+      "weapon_slots": 1,
+      "shield_max": 0,
+      "fishing": {
+        "trip_minutes": 34,
+        "fish": [
+          {
+            "name_ar": "سردين",
+            "rarity_ar": "شائع"
+          },
+          {
+            "name_ar": "أنشوجة",
+            "rarity_ar": "شائع"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T01_09",
+      "name_ar": "صياد خشبي #9 (مستوى 1)",
+      "file": "tier-1/level_01_ship_09.png",
+      "tier": 1,
+      "class": "tier_1",
+      "class_ar": "صياد خشبي",
+      "weapons": [
+        "harpoon"
+      ],
+      "weapon_slots": 1,
+      "shield_max": 0,
+      "fishing": {
+        "trip_minutes": 36,
+        "fish": [
+          {
+            "name_ar": "سردين",
+            "rarity_ar": "شائع"
+          },
+          {
+            "name_ar": "أنشوجة",
+            "rarity_ar": "شائع"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T01_10",
+      "name_ar": "زعيم المستوى 1: بارجة الرعب",
+      "file": "tier-1/level_01_boss_10.png",
+      "tier": 1,
+      "class": "tier_1",
+      "class_ar": "صياد خشبي",
+      "weapons": [
+        "harpoon"
+      ],
+      "weapon_slots": 2,
+      "shield_max": 150,
+      "fishing": {
+        "trip_minutes": 35,
+        "fish": [
+          {
+            "name_ar": "سردين",
+            "rarity_ar": "شائع"
+          },
+          {
+            "name_ar": "أنشوجة",
+            "rarity_ar": "شائع"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T02_01",
+      "name_ar": "دورية ساحلية #1 (مستوى 2)",
+      "file": "tier-2/level_02_ship_01.png",
+      "tier": 2,
+      "class": "tier_2",
+      "class_ar": "دورية ساحلية",
+      "weapons": [
+        "harpoon",
+        "cannon"
+      ],
+      "weapon_slots": 1,
+      "shield_max": 0,
+      "fishing": {
+        "trip_minutes": 25,
+        "fish": [
+          {
+            "name_ar": "رنجة",
+            "rarity_ar": "شائع"
+          },
+          {
+            "name_ar": "قاروص",
+            "rarity_ar": "غير شائع"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T02_02",
+      "name_ar": "دورية ساحلية #2 (مستوى 2)",
+      "file": "tier-2/level_02_ship_02.png",
+      "tier": 2,
+      "class": "tier_2",
+      "class_ar": "دورية ساحلية",
+      "weapons": [
+        "harpoon",
+        "cannon"
+      ],
+      "weapon_slots": 1,
+      "shield_max": 0,
+      "fishing": {
+        "trip_minutes": 27,
+        "fish": [
+          {
+            "name_ar": "رنجة",
+            "rarity_ar": "شائع"
+          },
+          {
+            "name_ar": "قاروص",
+            "rarity_ar": "غير شائع"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T02_03",
+      "name_ar": "دورية ساحلية #3 (مستوى 2)",
+      "file": "tier-2/level_02_ship_03.png",
+      "tier": 2,
+      "class": "tier_2",
+      "class_ar": "دورية ساحلية",
+      "weapons": [
+        "harpoon",
+        "cannon"
+      ],
+      "weapon_slots": 1,
+      "shield_max": 0,
+      "fishing": {
+        "trip_minutes": 29,
+        "fish": [
+          {
+            "name_ar": "رنجة",
+            "rarity_ar": "شائع"
+          },
+          {
+            "name_ar": "قاروص",
+            "rarity_ar": "غير شائع"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T02_04",
+      "name_ar": "دورية ساحلية #4 (مستوى 2)",
+      "file": "tier-2/level_02_ship_04.png",
+      "tier": 2,
+      "class": "tier_2",
+      "class_ar": "دورية ساحلية",
+      "weapons": [
+        "harpoon",
+        "cannon"
+      ],
+      "weapon_slots": 1,
+      "shield_max": 0,
+      "fishing": {
+        "trip_minutes": 31,
+        "fish": [
+          {
+            "name_ar": "رنجة",
+            "rarity_ar": "شائع"
+          },
+          {
+            "name_ar": "قاروص",
+            "rarity_ar": "غير شائع"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T02_05",
+      "name_ar": "دورية ساحلية #5 (مستوى 2)",
+      "file": "tier-2/level_02_ship_05.png",
+      "tier": 2,
+      "class": "tier_2",
+      "class_ar": "دورية ساحلية",
+      "weapons": [
+        "harpoon",
+        "cannon"
+      ],
+      "weapon_slots": 1,
+      "shield_max": 0,
+      "fishing": {
+        "trip_minutes": 33,
+        "fish": [
+          {
+            "name_ar": "رنجة",
+            "rarity_ar": "شائع"
+          },
+          {
+            "name_ar": "قاروص",
+            "rarity_ar": "غير شائع"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T02_06",
+      "name_ar": "دورية ساحلية #6 (مستوى 2)",
+      "file": "tier-2/level_02_ship_06.png",
+      "tier": 2,
+      "class": "tier_2",
+      "class_ar": "دورية ساحلية",
+      "weapons": [
+        "harpoon",
+        "cannon"
+      ],
+      "weapon_slots": 1,
+      "shield_max": 0,
+      "fishing": {
+        "trip_minutes": 35,
+        "fish": [
+          {
+            "name_ar": "رنجة",
+            "rarity_ar": "شائع"
+          },
+          {
+            "name_ar": "قاروص",
+            "rarity_ar": "غير شائع"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T02_07",
+      "name_ar": "زعيم المستوى 2: بارجة الرعب",
+      "file": "tier-2/level_02_boss_07.png",
+      "tier": 2,
+      "class": "tier_2",
+      "class_ar": "دورية ساحلية",
+      "weapons": [
+        "harpoon",
+        "cannon"
+      ],
+      "weapon_slots": 3,
+      "shield_max": 300,
+      "fishing": {
+        "trip_minutes": 45,
+        "fish": [
+          {
+            "name_ar": "رنجة",
+            "rarity_ar": "شائع"
+          },
+          {
+            "name_ar": "قاروص",
+            "rarity_ar": "غير شائع"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T03_01",
+      "name_ar": "مستكشف شراعي #1 (مستوى 3)",
+      "file": "tier-3/level_03_ship_01.png",
+      "tier": 3,
+      "class": "tier_3",
+      "class_ar": "مستكشف شراعي",
+      "weapons": [
+        "cannon",
+        "mortar"
+      ],
+      "weapon_slots": 2,
+      "shield_max": 210,
+      "fishing": {
+        "trip_minutes": 30,
+        "fish": [
+          {
+            "name_ar": "دنيس",
+            "rarity_ar": "غير شائع"
+          },
+          {
+            "name_ar": "سلمون",
+            "rarity_ar": "نادر"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T03_02",
+      "name_ar": "مستكشف شراعي #2 (مستوى 3)",
+      "file": "tier-3/level_03_ship_02.png",
+      "tier": 3,
+      "class": "tier_3",
+      "class_ar": "مستكشف شراعي",
+      "weapons": [
+        "cannon",
+        "mortar"
+      ],
+      "weapon_slots": 2,
+      "shield_max": 210,
+      "fishing": {
+        "trip_minutes": 32,
+        "fish": [
+          {
+            "name_ar": "دنيس",
+            "rarity_ar": "غير شائع"
+          },
+          {
+            "name_ar": "سلمون",
+            "rarity_ar": "نادر"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T03_03",
+      "name_ar": "مستكشف شراعي #3 (مستوى 3)",
+      "file": "tier-3/level_03_ship_03.png",
+      "tier": 3,
+      "class": "tier_3",
+      "class_ar": "مستكشف شراعي",
+      "weapons": [
+        "cannon",
+        "mortar"
+      ],
+      "weapon_slots": 2,
+      "shield_max": 210,
+      "fishing": {
+        "trip_minutes": 34,
+        "fish": [
+          {
+            "name_ar": "دنيس",
+            "rarity_ar": "غير شائع"
+          },
+          {
+            "name_ar": "سلمون",
+            "rarity_ar": "نادر"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T03_04",
+      "name_ar": "مستكشف شراعي #4 (مستوى 3)",
+      "file": "tier-3/level_03_ship_04.png",
+      "tier": 3,
+      "class": "tier_3",
+      "class_ar": "مستكشف شراعي",
+      "weapons": [
+        "cannon",
+        "mortar"
+      ],
+      "weapon_slots": 2,
+      "shield_max": 210,
+      "fishing": {
+        "trip_minutes": 36,
+        "fish": [
+          {
+            "name_ar": "دنيس",
+            "rarity_ar": "غير شائع"
+          },
+          {
+            "name_ar": "سلمون",
+            "rarity_ar": "نادر"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T03_05",
+      "name_ar": "مستكشف شراعي #5 (مستوى 3)",
+      "file": "tier-3/level_03_ship_05.png",
+      "tier": 3,
+      "class": "tier_3",
+      "class_ar": "مستكشف شراعي",
+      "weapons": [
+        "cannon",
+        "mortar"
+      ],
+      "weapon_slots": 2,
+      "shield_max": 210,
+      "fishing": {
+        "trip_minutes": 38,
+        "fish": [
+          {
+            "name_ar": "دنيس",
+            "rarity_ar": "غير شائع"
+          },
+          {
+            "name_ar": "سلمون",
+            "rarity_ar": "نادر"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T03_06",
+      "name_ar": "مستكشف شراعي #6 (مستوى 3)",
+      "file": "tier-3/level_03_ship_06.png",
+      "tier": 3,
+      "class": "tier_3",
+      "class_ar": "مستكشف شراعي",
+      "weapons": [
+        "cannon",
+        "mortar"
+      ],
+      "weapon_slots": 2,
+      "shield_max": 210,
+      "fishing": {
+        "trip_minutes": 40,
+        "fish": [
+          {
+            "name_ar": "دنيس",
+            "rarity_ar": "غير شائع"
+          },
+          {
+            "name_ar": "سلمون",
+            "rarity_ar": "نادر"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T03_07",
+      "name_ar": "زعيم المستوى 3: بارجة الرعب",
+      "file": "tier-3/level_03_boss_07.png",
+      "tier": 3,
+      "class": "tier_3",
+      "class_ar": "مستكشف شراعي",
+      "weapons": [
+        "cannon",
+        "mortar"
+      ],
+      "weapon_slots": 4,
+      "shield_max": 450,
+      "fishing": {
+        "trip_minutes": 55,
+        "fish": [
+          {
+            "name_ar": "دنيس",
+            "rarity_ar": "غير شائع"
+          },
+          {
+            "name_ar": "سلمون",
+            "rarity_ar": "نادر"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T04_01",
+      "name_ar": "حربي خفيف #1 (مستوى 4)",
+      "file": "tier-4/level_04_ship_01.png",
+      "tier": 4,
+      "class": "tier_4",
+      "class_ar": "حربي خفيف",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile"
+      ],
+      "weapon_slots": 2,
+      "shield_max": 280,
+      "fishing": {
+        "trip_minutes": 35,
+        "fish": [
+          {
+            "name_ar": "تونة صفراء",
+            "rarity_ar": "نادر"
+          },
+          {
+            "name_ar": "باراكودا",
+            "rarity_ar": "نادر"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T04_02",
+      "name_ar": "حربي خفيف #2 (مستوى 4)",
+      "file": "tier-4/level_04_ship_02.png",
+      "tier": 4,
+      "class": "tier_4",
+      "class_ar": "حربي خفيف",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile"
+      ],
+      "weapon_slots": 2,
+      "shield_max": 280,
+      "fishing": {
+        "trip_minutes": 37,
+        "fish": [
+          {
+            "name_ar": "تونة صفراء",
+            "rarity_ar": "نادر"
+          },
+          {
+            "name_ar": "باراكودا",
+            "rarity_ar": "نادر"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T04_03",
+      "name_ar": "حربي خفيف #3 (مستوى 4)",
+      "file": "tier-4/level_04_ship_03.png",
+      "tier": 4,
+      "class": "tier_4",
+      "class_ar": "حربي خفيف",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile"
+      ],
+      "weapon_slots": 2,
+      "shield_max": 280,
+      "fishing": {
+        "trip_minutes": 39,
+        "fish": [
+          {
+            "name_ar": "تونة صفراء",
+            "rarity_ar": "نادر"
+          },
+          {
+            "name_ar": "باراكودا",
+            "rarity_ar": "نادر"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T04_04",
+      "name_ar": "حربي خفيف #4 (مستوى 4)",
+      "file": "tier-4/level_04_ship_04.png",
+      "tier": 4,
+      "class": "tier_4",
+      "class_ar": "حربي خفيف",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile"
+      ],
+      "weapon_slots": 2,
+      "shield_max": 280,
+      "fishing": {
+        "trip_minutes": 41,
+        "fish": [
+          {
+            "name_ar": "تونة صفراء",
+            "rarity_ar": "نادر"
+          },
+          {
+            "name_ar": "باراكودا",
+            "rarity_ar": "نادر"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T04_05",
+      "name_ar": "حربي خفيف #5 (مستوى 4)",
+      "file": "tier-4/level_04_ship_05.png",
+      "tier": 4,
+      "class": "tier_4",
+      "class_ar": "حربي خفيف",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile"
+      ],
+      "weapon_slots": 2,
+      "shield_max": 280,
+      "fishing": {
+        "trip_minutes": 43,
+        "fish": [
+          {
+            "name_ar": "تونة صفراء",
+            "rarity_ar": "نادر"
+          },
+          {
+            "name_ar": "باراكودا",
+            "rarity_ar": "نادر"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T04_06",
+      "name_ar": "حربي خفيف #6 (مستوى 4)",
+      "file": "tier-4/level_04_ship_06.png",
+      "tier": 4,
+      "class": "tier_4",
+      "class_ar": "حربي خفيف",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile"
+      ],
+      "weapon_slots": 2,
+      "shield_max": 280,
+      "fishing": {
+        "trip_minutes": 45,
+        "fish": [
+          {
+            "name_ar": "تونة صفراء",
+            "rarity_ar": "نادر"
+          },
+          {
+            "name_ar": "باراكودا",
+            "rarity_ar": "نادر"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T04_07",
+      "name_ar": "زعيم المستوى 4: بارجة الرعب",
+      "file": "tier-4/level_04_boss_07.png",
+      "tier": 4,
+      "class": "tier_4",
+      "class_ar": "حربي خفيف",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile"
+      ],
+      "weapon_slots": 5,
+      "shield_max": 600,
+      "fishing": {
+        "trip_minutes": 65,
+        "fish": [
+          {
+            "name_ar": "تونة صفراء",
+            "rarity_ar": "نادر"
+          },
+          {
+            "name_ar": "باراكودا",
+            "rarity_ar": "نادر"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T05_01",
+      "name_ar": "فرقاطة فرسان #1 (مستوى 5)",
+      "file": "tier-5/level_05_ship_01.png",
+      "tier": 5,
+      "class": "tier_5",
+      "class_ar": "فرقاطة فرسان",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel"
+      ],
+      "weapon_slots": 3,
+      "shield_max": 350,
+      "fishing": {
+        "trip_minutes": 40,
+        "fish": [
+          {
+            "name_ar": "أخطبوط عملاق",
+            "rarity_ar": "نادر"
+          },
+          {
+            "name_ar": "أبو سيف",
+            "rarity_ar": "ملحمي"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T05_02",
+      "name_ar": "فرقاطة فرسان #2 (مستوى 5)",
+      "file": "tier-5/level_05_ship_02.png",
+      "tier": 5,
+      "class": "tier_5",
+      "class_ar": "فرقاطة فرسان",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel"
+      ],
+      "weapon_slots": 3,
+      "shield_max": 350,
+      "fishing": {
+        "trip_minutes": 42,
+        "fish": [
+          {
+            "name_ar": "أخطبوط عملاق",
+            "rarity_ar": "نادر"
+          },
+          {
+            "name_ar": "أبو سيف",
+            "rarity_ar": "ملحمي"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T05_03",
+      "name_ar": "فرقاطة فرسان #3 (مستوى 5)",
+      "file": "tier-5/level_05_ship_03.png",
+      "tier": 5,
+      "class": "tier_5",
+      "class_ar": "فرقاطة فرسان",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel"
+      ],
+      "weapon_slots": 3,
+      "shield_max": 350,
+      "fishing": {
+        "trip_minutes": 44,
+        "fish": [
+          {
+            "name_ar": "أخطبوط عملاق",
+            "rarity_ar": "نادر"
+          },
+          {
+            "name_ar": "أبو سيف",
+            "rarity_ar": "ملحمي"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T05_04",
+      "name_ar": "فرقاطة فرسان #4 (مستوى 5)",
+      "file": "tier-5/level_05_ship_04.png",
+      "tier": 5,
+      "class": "tier_5",
+      "class_ar": "فرقاطة فرسان",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel"
+      ],
+      "weapon_slots": 3,
+      "shield_max": 350,
+      "fishing": {
+        "trip_minutes": 46,
+        "fish": [
+          {
+            "name_ar": "أخطبوط عملاق",
+            "rarity_ar": "نادر"
+          },
+          {
+            "name_ar": "أبو سيف",
+            "rarity_ar": "ملحمي"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T05_05",
+      "name_ar": "فرقاطة فرسان #5 (مستوى 5)",
+      "file": "tier-5/level_05_ship_05.png",
+      "tier": 5,
+      "class": "tier_5",
+      "class_ar": "فرقاطة فرسان",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel"
+      ],
+      "weapon_slots": 3,
+      "shield_max": 350,
+      "fishing": {
+        "trip_minutes": 48,
+        "fish": [
+          {
+            "name_ar": "أخطبوط عملاق",
+            "rarity_ar": "نادر"
+          },
+          {
+            "name_ar": "أبو سيف",
+            "rarity_ar": "ملحمي"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T05_06",
+      "name_ar": "فرقاطة فرسان #6 (مستوى 5)",
+      "file": "tier-5/level_05_ship_06.png",
+      "tier": 5,
+      "class": "tier_5",
+      "class_ar": "فرقاطة فرسان",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel"
+      ],
+      "weapon_slots": 3,
+      "shield_max": 350,
+      "fishing": {
+        "trip_minutes": 50,
+        "fish": [
+          {
+            "name_ar": "أخطبوط عملاق",
+            "rarity_ar": "نادر"
+          },
+          {
+            "name_ar": "أبو سيف",
+            "rarity_ar": "ملحمي"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T05_07",
+      "name_ar": "زعيم المستوى 5: بارجة الرعب",
+      "file": "tier-5/level_05_boss_07.png",
+      "tier": 5,
+      "class": "tier_5",
+      "class_ar": "فرقاطة فرسان",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel"
+      ],
+      "weapon_slots": 5,
+      "shield_max": 750,
+      "fishing": {
+        "trip_minutes": 75,
+        "fish": [
+          {
+            "name_ar": "أخطبوط عملاق",
+            "rarity_ar": "نادر"
+          },
+          {
+            "name_ar": "أبو سيف",
+            "rarity_ar": "ملحمي"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T06_01",
+      "name_ar": "بارجة ملكية #1 (مستوى 6)",
+      "file": "tier-6/level_06_ship_01.png",
+      "tier": 6,
+      "class": "tier_6",
+      "class_ar": "بارجة ملكية",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo"
+      ],
+      "weapon_slots": 3,
+      "shield_max": 420,
+      "fishing": {
+        "trip_minutes": 45,
+        "fish": [
+          {
+            "name_ar": "قرش النمر",
+            "rarity_ar": "ملحمي"
+          },
+          {
+            "name_ar": "حوت العنبر الصغير",
+            "rarity_ar": "ملحمي"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T06_02",
+      "name_ar": "بارجة ملكية #2 (مستوى 6)",
+      "file": "tier-6/level_06_ship_02.png",
+      "tier": 6,
+      "class": "tier_6",
+      "class_ar": "بارجة ملكية",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo"
+      ],
+      "weapon_slots": 3,
+      "shield_max": 420,
+      "fishing": {
+        "trip_minutes": 47,
+        "fish": [
+          {
+            "name_ar": "قرش النمر",
+            "rarity_ar": "ملحمي"
+          },
+          {
+            "name_ar": "حوت العنبر الصغير",
+            "rarity_ar": "ملحمي"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T06_03",
+      "name_ar": "بارجة ملكية #3 (مستوى 6)",
+      "file": "tier-6/level_06_ship_03.png",
+      "tier": 6,
+      "class": "tier_6",
+      "class_ar": "بارجة ملكية",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo"
+      ],
+      "weapon_slots": 3,
+      "shield_max": 420,
+      "fishing": {
+        "trip_minutes": 49,
+        "fish": [
+          {
+            "name_ar": "قرش النمر",
+            "rarity_ar": "ملحمي"
+          },
+          {
+            "name_ar": "حوت العنبر الصغير",
+            "rarity_ar": "ملحمي"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T06_04",
+      "name_ar": "بارجة ملكية #4 (مستوى 6)",
+      "file": "tier-6/level_06_ship_04.png",
+      "tier": 6,
+      "class": "tier_6",
+      "class_ar": "بارجة ملكية",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo"
+      ],
+      "weapon_slots": 3,
+      "shield_max": 420,
+      "fishing": {
+        "trip_minutes": 51,
+        "fish": [
+          {
+            "name_ar": "قرش النمر",
+            "rarity_ar": "ملحمي"
+          },
+          {
+            "name_ar": "حوت العنبر الصغير",
+            "rarity_ar": "ملحمي"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T06_05",
+      "name_ar": "بارجة ملكية #5 (مستوى 6)",
+      "file": "tier-6/level_06_ship_05.png",
+      "tier": 6,
+      "class": "tier_6",
+      "class_ar": "بارجة ملكية",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo"
+      ],
+      "weapon_slots": 3,
+      "shield_max": 420,
+      "fishing": {
+        "trip_minutes": 53,
+        "fish": [
+          {
+            "name_ar": "قرش النمر",
+            "rarity_ar": "ملحمي"
+          },
+          {
+            "name_ar": "حوت العنبر الصغير",
+            "rarity_ar": "ملحمي"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T06_06",
+      "name_ar": "بارجة ملكية #6 (مستوى 6)",
+      "file": "tier-6/level_06_ship_06.png",
+      "tier": 6,
+      "class": "tier_6",
+      "class_ar": "بارجة ملكية",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo"
+      ],
+      "weapon_slots": 3,
+      "shield_max": 420,
+      "fishing": {
+        "trip_minutes": 55,
+        "fish": [
+          {
+            "name_ar": "قرش النمر",
+            "rarity_ar": "ملحمي"
+          },
+          {
+            "name_ar": "حوت العنبر الصغير",
+            "rarity_ar": "ملحمي"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T06_07",
+      "name_ar": "زعيم المستوى 6: بارجة الرعب",
+      "file": "tier-6/level_06_boss_07.png",
+      "tier": 6,
+      "class": "tier_6",
+      "class_ar": "بارجة ملكية",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo"
+      ],
+      "weapon_slots": 5,
+      "shield_max": 900,
+      "fishing": {
+        "trip_minutes": 85,
+        "fish": [
+          {
+            "name_ar": "قرش النمر",
+            "rarity_ar": "ملحمي"
+          },
+          {
+            "name_ar": "حوت العنبر الصغير",
+            "rarity_ar": "ملحمي"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T07_01",
+      "name_ar": "غليون معارك #1 (مستوى 7)",
+      "file": "tier-7/level_07_ship_01.png",
+      "tier": 7,
+      "class": "tier_7",
+      "class_ar": "غليون معارك",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell"
+      ],
+      "weapon_slots": 4,
+      "shield_max": 490,
+      "fishing": {
+        "trip_minutes": 50,
+        "fish": [
+          {
+            "name_ar": "قرش أبيض كبير",
+            "rarity_ar": "ملحمي"
+          },
+          {
+            "name_ar": "تنين البحر الأزرق",
+            "rarity_ar": "أسطوري"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T07_02",
+      "name_ar": "غليون معارك #2 (مستوى 7)",
+      "file": "tier-7/level_07_ship_02.png",
+      "tier": 7,
+      "class": "tier_7",
+      "class_ar": "غليون معارك",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell"
+      ],
+      "weapon_slots": 4,
+      "shield_max": 490,
+      "fishing": {
+        "trip_minutes": 52,
+        "fish": [
+          {
+            "name_ar": "قرش أبيض كبير",
+            "rarity_ar": "ملحمي"
+          },
+          {
+            "name_ar": "تنين البحر الأزرق",
+            "rarity_ar": "أسطوري"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T07_03",
+      "name_ar": "غليون معارك #3 (مستوى 7)",
+      "file": "tier-7/level_07_ship_03.png",
+      "tier": 7,
+      "class": "tier_7",
+      "class_ar": "غليون معارك",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell"
+      ],
+      "weapon_slots": 4,
+      "shield_max": 490,
+      "fishing": {
+        "trip_minutes": 54,
+        "fish": [
+          {
+            "name_ar": "قرش أبيض كبير",
+            "rarity_ar": "ملحمي"
+          },
+          {
+            "name_ar": "تنين البحر الأزرق",
+            "rarity_ar": "أسطوري"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T07_04",
+      "name_ar": "غليون معارك #4 (مستوى 7)",
+      "file": "tier-7/level_07_ship_04.png",
+      "tier": 7,
+      "class": "tier_7",
+      "class_ar": "غليون معارك",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell"
+      ],
+      "weapon_slots": 4,
+      "shield_max": 490,
+      "fishing": {
+        "trip_minutes": 56,
+        "fish": [
+          {
+            "name_ar": "قرش أبيض كبير",
+            "rarity_ar": "ملحمي"
+          },
+          {
+            "name_ar": "تنين البحر الأزرق",
+            "rarity_ar": "أسطوري"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T07_05",
+      "name_ar": "غليون معارك #5 (مستوى 7)",
+      "file": "tier-7/level_07_ship_05.png",
+      "tier": 7,
+      "class": "tier_7",
+      "class_ar": "غليون معارك",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell"
+      ],
+      "weapon_slots": 4,
+      "shield_max": 490,
+      "fishing": {
+        "trip_minutes": 58,
+        "fish": [
+          {
+            "name_ar": "قرش أبيض كبير",
+            "rarity_ar": "ملحمي"
+          },
+          {
+            "name_ar": "تنين البحر الأزرق",
+            "rarity_ar": "أسطوري"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T07_06",
+      "name_ar": "غليون معارك #6 (مستوى 7)",
+      "file": "tier-7/level_07_ship_06.png",
+      "tier": 7,
+      "class": "tier_7",
+      "class_ar": "غليون معارك",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell"
+      ],
+      "weapon_slots": 4,
+      "shield_max": 490,
+      "fishing": {
+        "trip_minutes": 60,
+        "fish": [
+          {
+            "name_ar": "قرش أبيض كبير",
+            "rarity_ar": "ملحمي"
+          },
+          {
+            "name_ar": "تنين البحر الأزرق",
+            "rarity_ar": "أسطوري"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T07_07",
+      "name_ar": "زعيم المستوى 7: بارجة الرعب",
+      "file": "tier-7/level_07_boss_07.png",
+      "tier": 7,
+      "class": "tier_7",
+      "class_ar": "غليون معارك",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell"
+      ],
+      "weapon_slots": 5,
+      "shield_max": 1050,
+      "fishing": {
+        "trip_minutes": 95,
+        "fish": [
+          {
+            "name_ar": "قرش أبيض كبير",
+            "rarity_ar": "ملحمي"
+          },
+          {
+            "name_ar": "تنين البحر الأزرق",
+            "rarity_ar": "أسطوري"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T08_01",
+      "name_ar": "قروانة أشباح #1 (مستوى 8)",
+      "file": "tier-8/level_08_ship_01.png",
+      "tier": 8,
+      "class": "tier_8",
+      "class_ar": "قروانة أشباح",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell",
+        "sun"
+      ],
+      "weapon_slots": 4,
+      "shield_max": 560,
+      "fishing": {
+        "trip_minutes": 55,
+        "fish": [
+          {
+            "name_ar": "كراكن الأعماق",
+            "rarity_ar": "أسطوري"
+          },
+          {
+            "name_ar": "سمكة اللهب النارية",
+            "rarity_ar": "أسطوري"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T08_02",
+      "name_ar": "قروانة أشباح #2 (مستوى 8)",
+      "file": "tier-8/level_08_ship_02.png",
+      "tier": 8,
+      "class": "tier_8",
+      "class_ar": "قروانة أشباح",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell",
+        "sun"
+      ],
+      "weapon_slots": 4,
+      "shield_max": 560,
+      "fishing": {
+        "trip_minutes": 57,
+        "fish": [
+          {
+            "name_ar": "كراكن الأعماق",
+            "rarity_ar": "أسطوري"
+          },
+          {
+            "name_ar": "سمكة اللهب النارية",
+            "rarity_ar": "أسطوري"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T08_03",
+      "name_ar": "قروانة أشباح #3 (مستوى 8)",
+      "file": "tier-8/level_08_ship_03.png",
+      "tier": 8,
+      "class": "tier_8",
+      "class_ar": "قروانة أشباح",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell",
+        "sun"
+      ],
+      "weapon_slots": 4,
+      "shield_max": 560,
+      "fishing": {
+        "trip_minutes": 59,
+        "fish": [
+          {
+            "name_ar": "كراكن الأعماق",
+            "rarity_ar": "أسطوري"
+          },
+          {
+            "name_ar": "سمكة اللهب النارية",
+            "rarity_ar": "أسطوري"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T08_04",
+      "name_ar": "قروانة أشباح #4 (مستوى 8)",
+      "file": "tier-8/level_08_ship_04.png",
+      "tier": 8,
+      "class": "tier_8",
+      "class_ar": "قروانة أشباح",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell",
+        "sun"
+      ],
+      "weapon_slots": 4,
+      "shield_max": 560,
+      "fishing": {
+        "trip_minutes": 61,
+        "fish": [
+          {
+            "name_ar": "كراكن الأعماق",
+            "rarity_ar": "أسطوري"
+          },
+          {
+            "name_ar": "سمكة اللهب النارية",
+            "rarity_ar": "أسطوري"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T08_05",
+      "name_ar": "قروانة أشباح #5 (مستوى 8)",
+      "file": "tier-8/level_08_ship_05.png",
+      "tier": 8,
+      "class": "tier_8",
+      "class_ar": "قروانة أشباح",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell",
+        "sun"
+      ],
+      "weapon_slots": 4,
+      "shield_max": 560,
+      "fishing": {
+        "trip_minutes": 63,
+        "fish": [
+          {
+            "name_ar": "كراكن الأعماق",
+            "rarity_ar": "أسطوري"
+          },
+          {
+            "name_ar": "سمكة اللهب النارية",
+            "rarity_ar": "أسطوري"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T08_06",
+      "name_ar": "قروانة أشباح #6 (مستوى 8)",
+      "file": "tier-8/level_08_ship_06.png",
+      "tier": 8,
+      "class": "tier_8",
+      "class_ar": "قروانة أشباح",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell",
+        "sun"
+      ],
+      "weapon_slots": 4,
+      "shield_max": 560,
+      "fishing": {
+        "trip_minutes": 65,
+        "fish": [
+          {
+            "name_ar": "كراكن الأعماق",
+            "rarity_ar": "أسطوري"
+          },
+          {
+            "name_ar": "سمكة اللهب النارية",
+            "rarity_ar": "أسطوري"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T08_07",
+      "name_ar": "زعيم المستوى 8: بارجة الرعب",
+      "file": "tier-8/level_08_boss_07.png",
+      "tier": 8,
+      "class": "tier_8",
+      "class_ar": "قروانة أشباح",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell",
+        "sun"
+      ],
+      "weapon_slots": 5,
+      "shield_max": 1200,
+      "fishing": {
+        "trip_minutes": 105,
+        "fish": [
+          {
+            "name_ar": "كراكن الأعماق",
+            "rarity_ar": "أسطوري"
+          },
+          {
+            "name_ar": "سمكة اللهب النارية",
+            "rarity_ar": "أسطوري"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T09_01",
+      "name_ar": "أسطول التنين #1 (مستوى 9)",
+      "file": "tier-9/level_09_ship_01.png",
+      "tier": 9,
+      "class": "tier_9",
+      "class_ar": "أسطول التنين",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell",
+        "sun"
+      ],
+      "weapon_slots": 4,
+      "shield_max": 630,
+      "fishing": {
+        "trip_minutes": 60,
+        "fish": [
+          {
+            "name_ar": "سمكة التنين الذهبية",
+            "rarity_ar": "أسطوري"
+          },
+          {
+            "name_ar": "حوت المحيط الملكي",
+            "rarity_ar": "أسطوري"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T09_02",
+      "name_ar": "أسطول التنين #2 (مستوى 9)",
+      "file": "tier-9/level_09_ship_02.png",
+      "tier": 9,
+      "class": "tier_9",
+      "class_ar": "أسطول التنين",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell",
+        "sun"
+      ],
+      "weapon_slots": 4,
+      "shield_max": 630,
+      "fishing": {
+        "trip_minutes": 62,
+        "fish": [
+          {
+            "name_ar": "سمكة التنين الذهبية",
+            "rarity_ar": "أسطوري"
+          },
+          {
+            "name_ar": "حوت المحيط الملكي",
+            "rarity_ar": "أسطوري"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T09_03",
+      "name_ar": "أسطول التنين #3 (مستوى 9)",
+      "file": "tier-9/level_09_ship_03.png",
+      "tier": 9,
+      "class": "tier_9",
+      "class_ar": "أسطول التنين",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell",
+        "sun"
+      ],
+      "weapon_slots": 4,
+      "shield_max": 630,
+      "fishing": {
+        "trip_minutes": 64,
+        "fish": [
+          {
+            "name_ar": "سمكة التنين الذهبية",
+            "rarity_ar": "أسطوري"
+          },
+          {
+            "name_ar": "حوت المحيط الملكي",
+            "rarity_ar": "أسطوري"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T09_04",
+      "name_ar": "أسطول التنين #4 (مستوى 9)",
+      "file": "tier-9/level_09_ship_04.png",
+      "tier": 9,
+      "class": "tier_9",
+      "class_ar": "أسطول التنين",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell",
+        "sun"
+      ],
+      "weapon_slots": 4,
+      "shield_max": 630,
+      "fishing": {
+        "trip_minutes": 66,
+        "fish": [
+          {
+            "name_ar": "سمكة التنين الذهبية",
+            "rarity_ar": "أسطوري"
+          },
+          {
+            "name_ar": "حوت المحيط الملكي",
+            "rarity_ar": "أسطوري"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T09_05",
+      "name_ar": "أسطول التنين #5 (مستوى 9)",
+      "file": "tier-9/level_09_ship_05.png",
+      "tier": 9,
+      "class": "tier_9",
+      "class_ar": "أسطول التنين",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell",
+        "sun"
+      ],
+      "weapon_slots": 4,
+      "shield_max": 630,
+      "fishing": {
+        "trip_minutes": 68,
+        "fish": [
+          {
+            "name_ar": "سمكة التنين الذهبية",
+            "rarity_ar": "أسطوري"
+          },
+          {
+            "name_ar": "حوت المحيط الملكي",
+            "rarity_ar": "أسطوري"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T09_06",
+      "name_ar": "أسطول التنين #6 (مستوى 9)",
+      "file": "tier-9/level_09_ship_06.png",
+      "tier": 9,
+      "class": "tier_9",
+      "class_ar": "أسطول التنين",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell",
+        "sun"
+      ],
+      "weapon_slots": 4,
+      "shield_max": 630,
+      "fishing": {
+        "trip_minutes": 70,
+        "fish": [
+          {
+            "name_ar": "سمكة التنين الذهبية",
+            "rarity_ar": "أسطوري"
+          },
+          {
+            "name_ar": "حوت المحيط الملكي",
+            "rarity_ar": "أسطوري"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T09_07",
+      "name_ar": "أسطول التنين #7 (مستوى 9)",
+      "file": "tier-9/level_09_ship_07.png",
+      "tier": 9,
+      "class": "tier_9",
+      "class_ar": "أسطول التنين",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell",
+        "sun"
+      ],
+      "weapon_slots": 4,
+      "shield_max": 630,
+      "fishing": {
+        "trip_minutes": 72,
+        "fish": [
+          {
+            "name_ar": "سمكة التنين الذهبية",
+            "rarity_ar": "أسطوري"
+          },
+          {
+            "name_ar": "حوت المحيط الملكي",
+            "rarity_ar": "أسطوري"
+          }
+        ]
+      }
+    },
+    {
+      "id": "T09_08",
+      "name_ar": "زعيم المستوى 9: بارجة الرعب",
+      "file": "tier-9/level_09_boss_08.png",
+      "tier": 9,
+      "class": "tier_9",
+      "class_ar": "أسطول التنين",
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell",
+        "sun"
+      ],
+      "weapon_slots": 5,
+      "shield_max": 1350,
+      "fishing": {
+        "trip_minutes": 115,
+        "fish": [
+          {
+            "name_ar": "سمكة التنين الذهبية",
+            "rarity_ar": "أسطوري"
+          },
+          {
+            "name_ar": "حوت المحيط الملكي",
+            "rarity_ar": "أسطوري"
+          }
+        ]
+      }
+    }
+  ]
 }
