@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Player } from "@/lib/player";
+import type { DuelFireEvent, Side } from "@/fx/weapons/playFireEvent";
 // @ts-ignore
 import Photon from "photon-realtime";
 
 export const PHOTON_APP_ID =
-  (import.meta.env.VITE_PHOTON_APP_ID as string) || "3fa819a4-e442-4730-81e2-3c7420a8e033";
+  (import.meta.env["VITE_PHOTON_APP_ID"] as string) || "3fa819a4-e442-4730-81e2-3c7420a8e033";
 const PHOTON_APP_VERSION = "1.0";
 const DUEL_EVENT_CODE = 1;
 
@@ -23,10 +24,10 @@ export type LobbyMeta = {
 export type Challenge = { matchId: string; from: LobbyMeta; until: number };
 
 export type DuelWire =
-  | { t: "fire"; cardId: string; weapon: string; dmg: number; roll: number; crit: boolean; burn: boolean }
-  | { t: "shield"; cardId: string; weapon: string; amount: number; roll: number; burn: boolean }
-  | { t: "burn"; dmg: number }
-  | { t: "move"; cardId: string; from: string; to: string }
+  | { t: "fire"; ev: DuelFireEvent; cost: number }
+  | { t: "shield"; side: Side; ship: number; tier: number; cost: number }
+  | { t: "burn"; side: Side; ship: number; dmg: number; burnLeft: number }
+  | { t: "move"; side: Side; ship: number; spot: number }
   | { t: "leave" }
   | { t: "hello"; role: string };
 
@@ -73,22 +74,16 @@ export function metaOf(player: Player, waiting: boolean, where?: string): LobbyM
 }
 
 export function playerFromMeta(m: LobbyMeta): Player {
+  const timestamp = new Date(m.ts).toISOString();
   return {
     id: m.id,
-    user_id: m.id,
     name: m.name,
+    theme_id: "",
+    last_seen: timestamp,
+    created_at: timestamp,
     avatar_index: m.avatar_index ?? 0,
     avatar_url: m.avatar_url ?? null,
     score: m.score ?? 0,
-    coins: 0,
-    pearls: 0,
-    level: 1,
-    unlocked_ships: ["dhow"],
-    active_ship: "dhow",
-    active_title: null,
-    fleet_layout: null,
-    created_at: new Date(m.ts).toISOString(),
-    updated_at: new Date(m.ts).toISOString(),
   };
 }
 
@@ -277,7 +272,7 @@ export class DuelSession {
 
   private onEvent: (ev: DuelWire) => void;
   private onFoeGone: () => void;
-  private onError?: () => void;
+  private onError: (() => void) | undefined;
 
   private constructor(
     matchId: string,

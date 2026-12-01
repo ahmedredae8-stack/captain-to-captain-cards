@@ -1,6 +1,6 @@
 // src/components/battle/LuxuryPlayerProfile.tsx
 import React, { useMemo } from "react";
-import { getTheme, LUXURY_THEMES } from "@/lib/luxuryCosmetics";
+import { clampTheme, getTheme, THEME_COUNT } from "@/lib/luxuryCosmetics";
 import { CosmeticFrame } from "@/components/CosmeticFrame";
 import { CaptainAvatar } from "@/components/GameSprite";
 import type { Player } from "@/lib/player";
@@ -22,13 +22,15 @@ export function LuxuryPlayerProfile({
   onOpenChat,
   onAddFriend,
 }: Props) {
-  const theme = useMemo(() => {
-    if (player.theme_id) return getTheme(player.theme_id);
+  const themeIndex = useMemo(() => {
+    const savedThemeIndex = Number(player.theme_id);
+    if (player.theme_id && Number.isInteger(savedThemeIndex)) return clampTheme(savedThemeIndex);
     let h = 0;
     const str = player.id || player.name || "captain";
     for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
-    return LUXURY_THEMES[h % LUXURY_THEMES.length]!;
+    return h % THEME_COUNT;
   }, [player.theme_id, player.id, player.name]);
+  const theme = getTheme(themeIndex);
 
   const coins = player.coins ?? 1450000;
   const gems = player.gems ?? 2850;
@@ -72,7 +74,7 @@ export function LuxuryPlayerProfile({
 
         {/* 3. مركز القبطان والإطار الفاخر */}
         <div className="relative z-10 flex items-center gap-6 my-2">
-          <CosmeticFrame themeId={theme.id} size={170}>
+          <CosmeticFrame themeIndex={themeIndex} size={170}>
             <CaptainAvatar seed={player.avatar_index ?? 0} url={player.avatar_url} className="w-full h-full object-cover" />
           </CosmeticFrame>
           <div className="flex-1 flex flex-col gap-2 items-start">

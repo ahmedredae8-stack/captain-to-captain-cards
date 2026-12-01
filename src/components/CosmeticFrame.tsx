@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { clampTheme, frameSVG, LUXURY_THEMES } from "@/lib/luxuryCosmetics";
+import { clampTheme, frameSVG, getTheme } from "@/lib/luxuryCosmetics";
 
 type Props = {
   themeId?: string;
@@ -18,7 +18,7 @@ export function CosmeticFrame({
   children,
 }: Props) {
   const activeIndex = clampTheme(themeIndex);
-  const theme = LUXURY_THEMES[activeIndex] ?? LUXURY_THEMES[0];
+  const theme = getTheme(activeIndex);
   const svgMarkup = useMemo(() => frameSVG(activeIndex), [activeIndex]);
 
   // Avatar diameter precisely matches the 136/200 ratio of the SVG frame cutout (68%)

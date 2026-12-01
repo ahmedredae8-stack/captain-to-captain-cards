@@ -17,7 +17,7 @@ type Cat = keyof typeof poses;
 
 type Item = { key: string; name: string; info: string; fallback?: string };
 
-const shipItems: Item[] = fleetCatalog.map(s => ({ key: `ship-${s.id}`, name: s.name, info: `${s.price.toLocaleString("ar-EG")} ${s.currency === "coin" ? "عملة" : "جوهرة"}${s.source === "tribe" ? " · قبيلة" : ""}`, fallback: s.hull }));
+const shipItems: Item[] = fleetCatalog.map(s => ({ key: `ship-${s.id}`, name: s.name, info: `${s.price.toLocaleString("ar-EG")} ${s.currency === "coin" ? "عملة" : "جوهرة"}`, fallback: s.hull }));
 import { saveStarterShips, useStarterShips } from "@/lib/starterShips";
 import { CREWS } from "@/lib/items";
 import { CREW_ART, CREW_ART_MAP } from "@/lib/art";

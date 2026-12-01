@@ -68,7 +68,7 @@ if(o=='wood')s=ring(i,t)+`<circle cx="100" cy="100" r="88" fill="none" stroke="#
  return `<svg viewBox="0 0 200 200"><g filter="url(#fx)"><g class="pl">${s}</g>${o=='neon'||o=='em'?'':`<circle class="gl" cx="100" cy="100" r="76" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="26 452" opacity=".85"/>`}</g></svg>`};
 
 const ANIM='@media (prefers-reduced-motion:reduce){*{animation:none!important}}.pl{transform-origin:100px 100px;animation:pl 2.4s ease-in-out infinite}@keyframes pl{50%{transform:scale(1.035);filter:brightness(1.18)}}.gl{transform-origin:100px 100px;animation:sp 3.6s linear infinite}.sp{transform-origin:100px 100px;animation:sp 30s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}.tw{animation:tw 2s ease-in-out infinite}@keyframes tw{50%{opacity:.25}}';
-const GRAD=(i: number): string=>`<linearGradient id="g${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${ THEMES[i].f[0]}"/><stop offset=".5" stop-color="${ THEMES[i].f[1]}"/><stop offset="1" stop-color="${ THEMES[i].f[2]}"/></linearGradient>`;
+const GRAD=(i: number): string=>{const t=getTheme(i);return `<linearGradient id="g${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.f[0]}"/><stop offset=".5" stop-color="${t.f[1]}"/><stop offset="1" stop-color="${t.f[2]}"/></linearGradient>`};
 const INNER=`
 <filter id="fx" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 <path id="wg" d="M26 112 C10 108 0 90 4 62 C12 76 20 80 30 80 C20 88 16 96 16 104 C22 100 28 100 32 102 C24 106 22 112 26 112Z"/><path id="lf" d="M100 8 C114 18 116 34 100 50 C84 34 86 18 100 8Z"/><path id="sh" d="M100 6 L110 36 L100 52 L90 36Z"/>
@@ -77,7 +77,7 @@ const INNER=`
 
 `;
 /* frameSVG(i): SVG مستقل بالكامل (viewBox 0 0 200 200، دايرة الأفاتار الشفافة قطرها 136) */
-export function frameSVG(index: number): string{const i=clampTheme(index);return frame(i, THEMES[i]).replace('<svg viewBox="0 0 200 200">',`<svg class="frame-svg" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><style>${ANIM}</style><defs>${GRAD(i)}${INNER}</defs>`)}
+export function frameSVG(index: number): string{const i=clampTheme(index);return frame(i, getTheme(i)).replace('<svg viewBox="0 0 200 200">',`<svg class="frame-svg" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><style>${ANIM}</style><defs>${GRAD(i)}${INNER}</defs>`)}
 
 
 export const RARITY_COLOR: Record<Rarity, string> = { "قبطان": "#9aa3b8", "نادر": "#5ec8ff", "ملحمي": "#b78bff", "أسطوري": "#ffb347" };
@@ -86,7 +86,7 @@ export const RANK_ICON: Record<Rarity, string> = { "قبطان": "⚓", "ناد�
 /** سعر تجريبي — عدّله حسب اقتصاد اللعبة. الثيم 0 مجاني. */
 export type Price = { kind: "free" | "gold" | "gems"; value: number };
 export function priceOf(index: number): Price {
-  const i = clampTheme(index), r = THEMES[i].r;
+  const i = clampTheme(index), r = getTheme(i).r;
   if (i === 0) return { kind: "free", value: 0 };
   if (r === "نادر") return { kind: "gold", value: 60000 + (i % 3) * 10000 };
   if (r === "ملحمي") return { kind: "gold", value: 180000 + (i % 3) * 20000 };
@@ -96,7 +96,7 @@ export function priceOf(index: number): Price {
 /** يحوّل نص CSS الخاص بالفقاعة إلى style لـ React */
 export function bubbleStyle(index: number): CSSProperties {
   const out: Record<string, string> = {};
-  for (const d of THEMES[clampTheme(index)].bub.split(";")) {
+  for (const d of getTheme(index).bub.split(";")) {
     const k = d.indexOf(":");
     if (k < 0) continue;
     out[d.slice(0, k).trim().replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())] = d.slice(k + 1).trim();
@@ -111,7 +111,7 @@ export type LuxuryTheme = Theme;
 export const LuxuryTheme = {};
 
 export function getTheme(index: number): Theme {
-  return THEMES[clampTheme(index)] ?? THEMES[0];
+  return THEMES[clampTheme(index)] ?? DEF;
 }
 
 const KEY_EQ = "cosmetic.frame.equipped";

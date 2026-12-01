@@ -10,7 +10,7 @@ import type { RoyaleSeat } from "@/components/royale/royaleInject";
 import Photon from "photon-realtime";
 
 export const PHOTON_APP_ID =
-  (import.meta.env.VITE_PHOTON_APP_ID as string) || "3fa819a4-e442-4730-81e2-3c7420a8e033";
+  (import.meta.env["VITE_PHOTON_APP_ID"] as string) || "3fa819a4-e442-4730-81e2-3c7420a8e033";
 const PHOTON_APP_VERSION = "1.0";
 const KOS_ROOM_NAME = "king-of-seas-arena";
 const LOBBY_SECONDS = 10;
@@ -165,7 +165,7 @@ export function KingOfSeas({ player, playerName, onClose }: { player?: Player | 
             const myNr = myActor?.actorNr;
             const adapted = remoteSeats.map((s) => ({
               ...s,
-              me: s.id === myId || (myNr && s.actorNr === myNr),
+              me: s.id === myId || (myNr !== undefined && s.actorNr === myNr),
             }));
             void launchWithSeats(adapted);
           }
@@ -289,15 +289,18 @@ export function KingOfSeas({ player, playerName, onClose }: { player?: Player | 
       }
     }
 
-    const fullSeats: RoyaleSeat[] = [...realSeats, ...bots, ...extraBots].slice(0, SLOTS).map((s) => ({
-      id: s.id,
-      actorNr: s.actorNr || (s.me ? myNr : undefined),
-      name: s.name,
-      isBot: s.isBot,
-      me: !!s.me,
-      avatar_index: s.avatar_index,
-      avatar_url: s.avatar_url,
-    }));
+    const fullSeats: RoyaleSeat[] = [...realSeats, ...bots, ...extraBots].slice(0, SLOTS).map((s) => {
+      const actorNr = s.actorNr ?? (s.me ? myNr : undefined);
+      return {
+        id: s.id,
+        name: s.name,
+        isBot: s.isBot,
+        me: !!s.me,
+        ...(actorNr !== undefined ? { actorNr } : {}),
+        ...(s.avatar_index !== undefined ? { avatar_index: s.avatar_index } : {}),
+        ...(s.avatar_url !== undefined ? { avatar_url: s.avatar_url } : {}),
+      };
+    });
 
     // إبلاغ جميع لاعبي الغرفة لبدء القتال في اللحظة نفسها
     try {

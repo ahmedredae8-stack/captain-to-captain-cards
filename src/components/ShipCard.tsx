@@ -96,7 +96,7 @@ export function ShipCard({
   const handleBuy = () => {
     if (owned) return;
     if (!canAffordBuy) {
-      playSfx("creak", 0.7);
+      playSfx("hover", 0.7);
       setActionMsg(`رصيدك من الذهب غير كافٍ! تحتاج إلى ${fmt(ship.price)} عملة ذهبية.`);
       return;
     }
@@ -134,7 +134,7 @@ export function ShipCard({
       return;
     }
     if (!canAffordUpgrade) {
-      playSfx("creak", 0.7);
+      playSfx("hover", 0.7);
       setActionMsg(`رصيدك من الجواهر غير كافٍ! الترقية تحتاج إلى ${ship.upgradeGems} 💎 جوهرة.`);
       return;
     }

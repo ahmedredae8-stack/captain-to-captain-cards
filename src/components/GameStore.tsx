@@ -87,7 +87,7 @@ export function GameStore({
   onClose: () => void;
   gold?: number;
   gems?: number;
-  avatarUrl?: string | null;
+  avatarUrl?: string | null | undefined;
   avatarIndex?: number;
   onSpend?: (kind: "gold" | "gems", amount: number) => boolean;
 }) {

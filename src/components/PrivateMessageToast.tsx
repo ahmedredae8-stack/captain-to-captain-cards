@@ -36,15 +36,15 @@ export function PrivateMessageToast({ me, onOpenChat }: PrivateMessageToastProps
           const m = payload.new as Message;
           if (!m || m.sender_id === me.id) return;
 
+          const now = new Date().toISOString();
           let sender: Player = {
             id: m.sender_id,
             name: "قبطان مجهول",
+            theme_id: "",
+            last_seen: now,
+            created_at: now,
             avatar_index: 0,
             avatar_url: null,
-            level: 1,
-            gold: 0,
-            rubies: 0,
-            diamonds: 0,
           };
 
           try {

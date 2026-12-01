@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { OVERRIDES_UPDATED } from "@/lib/shipOverrides";
-import { starterShip } from "@/lib/fleetCatalog";
+import { fleetCatalog } from "@/lib/fleetCatalog";
 
 /** The admin's starter-ship list lives in one reserved settings row of ship_overrides. */
 const ROW = "setting:starter-ships";
+const DEFAULT_STARTER_CODE = fleetCatalog.find((ship) => ship.price === 0)?.code ?? fleetCatalog[0]?.code ?? "T01_01";
 
 export function useStarterShips() {
-  const [codes, setCodes] = useState<string[]>([starterShip.code]);
+  const [codes, setCodes] = useState<string[]>([DEFAULT_STARTER_CODE]);
   useEffect(() => {
     const load = async () => {
       const { data } = await supabase.from("ship_overrides").select("description").eq("product_id", ROW).maybeSingle();

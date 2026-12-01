@@ -14,7 +14,7 @@ import { useEquippedFrame } from "@/lib/equippedFrame";
 import type { Player } from "@/lib/player";
 import WeaponsLayer, { type WeaponsApi, type WeaponId } from "@/fx/weapons/WeaponsLayer";
 import { CAPTAINS } from "@/lib/art";
-import { cachedLanes, fetchLanes, type Lane } from "@/lib/fleetLayout";
+import { cachedLanes, defaultLanes, fetchLanes, type Lane } from "@/lib/fleetLayout";
 
 // Card arts from battle arena
 import cannonArt from "@/assets/cards/cannon.jpg";
@@ -144,7 +144,7 @@ export function PirateProfile({
 
   // Enemy fleet: identical to the 3 real docked berths in the player's ocean
   const enemyFleet = useMemo<OceanEnemyShip[]>(() => {
-    const fishKeys = Object.keys(FISH) as FishId[];
+    const fishKeys: FishId[] = FISH.map((fish) => fish.id);
     const list: OceanEnemyShip[] = [];
     const activeLanes = lanes.length > 0 ? lanes.slice(0, 3) : defaultLanes;
 
@@ -268,10 +268,10 @@ export function PirateProfile({
   const plunder = (myShipName: string) => {
     if (!target) return;
     playCustomAudio("sail");
-    const fish = FISH[target.fishCargo.id];
+    const fish = FISH.find((item) => item.id === target.fishCargo.id);
     const stolenCount = Math.min(target.fishCargo.count, Math.max(2, Math.floor(target.fishCargo.count * 0.5)));
 
-    saveHaul([target.fishCargo.id]);
+    void saveHaul([{ id: target.fishCargo.id, qty: stolenCount }]);
     setFleet((items) =>
       items.map((s) =>
         s.id === target.id
@@ -433,7 +433,7 @@ export function PirateProfile({
       <div className="enemy-ships-layer">
         {fleet.map((s) => {
           const isSelected = selectedShipId === s.id;
-          const fish = FISH[s.fishCargo.id];
+          const fish = FISH.find((item) => item.id === s.fishCargo.id);
           const hpPct = Math.round((s.hp / s.maxHp) * 100);
 
           return (

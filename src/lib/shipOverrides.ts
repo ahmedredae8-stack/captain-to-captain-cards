@@ -35,18 +35,29 @@ export function applyOverrides(rows: ShipOverride[]): LiveShip[] {
       } catch (_) {}
 
       const numId = parseInt(r.product_id.replace("custom-ship-", ""), 10) || (9000 + customShips.length);
+      const photo = typeof extra.photo === "string" ? extra.photo : "/assets/ships/cutter.png";
+      const tier = typeof extra.tier === "number" ? extra.tier : 1;
+      const weapons = Array.isArray(extra.weapons) ? extra.weapons as string[] : ["cannon"];
       customShips.push({
         id: numId,
+        code: r.product_id,
         key: r.product_id,
         name: r.name?.trim() || `سفينة #${numId}`,
         price: r.price ?? 50000,
-        currency: extra.currency === "gem" ? "gem" : "gold",
-        photo: extra.photo || "/assets/ships/cutter.png",
+        currency: extra.currency === "gem" ? "gem" : "coin",
+        photo,
+        hull: photo,
+        upgradeGems: typeof extra.upgrade_gems === "number" ? extra.upgrade_gems : 5,
+        tier,
         tripSeconds: extra.tripSeconds || 120,
+        weaponSlots: typeof extra.weapon_slots === "number" ? extra.weapon_slots : 1,
+        shieldMax: typeof extra.shield_max === "number" ? extra.shield_max : 0,
+        weapons,
+        fish: [],
         description: extra.desc || r.description || "",
         hidden: r.hidden ?? false,
         data: {
-          tier: typeof extra.tier === "number" ? extra.tier : 1,
+          tier,
           class_ar: extra.class_ar || "سفينة بحرية",
           class_en: extra.class_en || "Custom Ship",
           hp: extra.hp || 3000,

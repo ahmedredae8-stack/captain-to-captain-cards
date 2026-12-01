@@ -38,6 +38,7 @@ function NotFoundComponent() {
 
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
+  const errorMessage = error instanceof Error ? error.message : error ? String(error) : null;
   const router = useRouter();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
@@ -53,9 +54,9 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           Something went wrong on our end. You can try refreshing or head back home.
         </p>
 
-        {error && (
+        {errorMessage && (
           <div className="mt-4 p-3 bg-red-950/60 border border-red-500/40 rounded-lg text-xs text-red-200 text-left font-mono overflow-auto max-h-44 whitespace-pre-wrap">
-            {error.message || String(error)}
+            {errorMessage}
           </div>
         )}
 

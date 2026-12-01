@@ -1,5 +1,5 @@
 import { useMemo, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
-import { RARITY_COLOR, THEMES, THEME_COUNT, priceOf, type Rarity } from "../lib/luxuryCosmetics";
+import { RARITY_COLOR, THEME_COUNT, getTheme, priceOf, type Rarity } from "../lib/luxuryCosmetics";
 import { equipFrame, grantFrame, useFrameState } from "../lib/equippedFrame";
 import { AvatarPlaceholder, CosmeticFrame } from "./CosmeticFrame";
 import { CosmeticChatBubble } from "./CosmeticChatBubble";
@@ -29,8 +29,8 @@ export function FramesTab({ gold, gems, spend, avatar }: Props) {
   const [msg, setMsg] = useState("");
   const say = (m: string) => { setMsg(m); setTimeout(() => setMsg(""), 1600); };
   const list = useMemo(() => {
-    const f = FILTERS[filter];
-    return Array.from({ length: THEME_COUNT }, (_, i) => i).filter((i) => (f.rarity ? THEMES[i].r === f.rarity : true) && (f.owned ? owned.includes(i) : true));
+    const f = FILTERS[filter] ?? { label: "الكل" };
+    return Array.from({ length: THEME_COUNT }, (_, i) => i).filter((i) => (f.rarity ? getTheme(i).r === f.rarity : true) && (f.owned ? owned.includes(i) : true));
   }, [filter, owned]);
 
   const act = (i: number) => {
@@ -56,7 +56,7 @@ export function FramesTab({ gold, gems, spend, avatar }: Props) {
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(210px,1fr))", gap: 16 }}>
         {list.map((i) => {
-          const t = THEMES[i];
+          const t = getTheme(i);
           return (
             <div key={i} style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "30px 12px 14px", borderRadius: 20, border: `2px solid ${RARITY_COLOR[t.r]}`, background: `radial-gradient(ellipse at 50% 20%,${t.gl},transparent 62%),linear-gradient(#1b1846,#0c0a22)` }}>
               <span style={{ position: "absolute", top: 9, right: 12, padding: "2px 14px", fontSize: 11, fontWeight: 900, color: "#10131f", background: RARITY_COLOR[t.r], clipPath: "polygon(0 0,100% 0,calc(100% - 8px) 50%,100% 100%,0 100%,8px 50%)" }}>{t.r}</span>
@@ -73,17 +73,17 @@ export function FramesTab({ gold, gems, spend, avatar }: Props) {
       </div>
       {sel !== null && (
         <div role="dialog" aria-modal="true" onClick={() => setSel(null)} style={{ position: "fixed", inset: 0, zIndex: 50, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: "rgba(8,6,20,.82)", overflow: "auto" }}>
-          <div onClick={(e: ReactMouseEvent) => e.stopPropagation()} style={{ position: "relative", width: "min(560px,100%)", padding: 24, borderRadius: 24, border: `2.5px solid ${RARITY_COLOR[THEMES[sel].r]}`, background: `radial-gradient(ellipse at 50% 0,${THEMES[sel].gl},transparent 60%),linear-gradient(#1b1846,#0c0a22)` }}>
+          <div onClick={(e: ReactMouseEvent) => e.stopPropagation()} style={{ position: "relative", width: "min(560px,100%)", padding: 24, borderRadius: 24, border: `2.5px solid ${RARITY_COLOR[getTheme(sel).r]}`, background: `radial-gradient(ellipse at 50% 0,${getTheme(sel).gl},transparent 60%),linear-gradient(#1b1846,#0c0a22)` }}>
             <button type="button" onClick={() => setSel(null)} aria-label="إغلاق" style={{ position: "absolute", top: 12, left: 12, width: 34, height: 34, borderRadius: "50%", border: "2px solid rgba(255,255,255,.5)", background: "rgba(0,0,0,.4)", color: "#fff", cursor: "pointer" }}>✕</button>
             <div style={{ display: "flex", gap: 22, alignItems: "center", flexWrap: "wrap" }}>
               <CosmeticFrame themeIndex={sel} size={180}>{ph}</CosmeticFrame>
               <div style={{ flex: 1, minWidth: 180 }}>
-                <h3 style={{ margin: 0, fontSize: 26, fontWeight: 900 }}>{THEMES[sel].n}</h3>
-                <p style={{ margin: "6px 0 0", opacity: 0.85 }}>{THEMES[sel].r} · {priceText(sel)}</p>
+                <h3 style={{ margin: 0, fontSize: 26, fontWeight: 900 }}>{getTheme(sel).n}</h3>
+                <p style={{ margin: "6px 0 0", opacity: 0.85 }}>{getTheme(sel).r} · {priceText(sel)}</p>
               </div>
             </div>
             <div style={{ marginTop: 18 }}>
-              <CosmeticChatBubble themeIndex={sel} name={THEMES[sel].nm} text={THEMES[sel].tx} time="10:42 ص" avatar={<CosmeticFrame themeIndex={sel} size={64}>{ph}</CosmeticFrame>} />
+              <CosmeticChatBubble themeIndex={sel} name={getTheme(sel).nm} text={getTheme(sel).tx} time="10:42 ص" avatar={<CosmeticFrame themeIndex={sel} size={64}>{ph}</CosmeticFrame>} />
             </div>
             <div style={{ marginTop: 18 }}>{btn(sel)}</div>
           </div>

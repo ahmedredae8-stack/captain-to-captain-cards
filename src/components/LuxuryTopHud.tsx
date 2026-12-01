@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { THEMES, clampTheme } from "../lib/luxuryCosmetics";
+import { clampTheme, getTheme } from "../lib/luxuryCosmetics";
 import { useEquippedFrame } from "../lib/equippedFrame";
 import { CosmeticFrame } from "./CosmeticFrame";
 
@@ -42,7 +42,7 @@ function Capsule({ icon, value, color, label, onPlus }: { icon: string; value: n
 export function LuxuryTopHud(p: Props) {
   const mine = useEquippedFrame();
   const i = clampTheme(p.frameIndex ?? mine);
-  const t = THEMES[i];
+  const t = getTheme(i);
   const R = 70, C = 2 * Math.PI * R, pct = Math.min(100, Math.max(0, p.xpPct));
   const bar: CSSProperties = {
     position: "relative", display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap", minHeight: 96, padding: "0 18px", borderRadius: 24,

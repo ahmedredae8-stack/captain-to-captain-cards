@@ -14,6 +14,7 @@
 export interface RoyaleSeat {
   id: string;
   name: string;
+  actorNr?: number;
   isBot?: boolean;
   me?: boolean;
   avatar_index?: number;

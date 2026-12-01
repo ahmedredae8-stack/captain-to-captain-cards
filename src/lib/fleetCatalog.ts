@@ -1,5 +1,7 @@
 import shipsData from "@/data/ships.json";
 
+export const RARITY_ORDER = shipsData.rarity_order_ar;
+
 export interface FleetShip {
   id: number;
   code: string;
@@ -68,7 +70,7 @@ export function tripLabel(seconds: number): string {
   return `${m} د`;
 }
 
-export type ShipPose = "idle" | "sail" | "fish" | "attack";
+export type ShipPose = "idle" | "sail" | "fish" | "attack" | "cast" | "submerged" | "haul";
 
 const ACTIVE_SHIP_KEY = "c2c_active_ship";
 

@@ -1,6 +1,6 @@
 // src/components/TopHud.tsx
 import React, { useEffect, useState, useMemo, type ReactNode } from "react";
-import { THEMES, clampTheme, type LuxuryTheme } from "@/lib/luxuryCosmetics";
+import { clampTheme, getTheme, type LuxuryTheme } from "@/lib/luxuryCosmetics";
 import { useEquippedFrame } from "@/lib/equippedFrame";
 import { CosmeticFrame } from "@/components/CosmeticFrame";
 import { CAPTAINS } from "@/lib/art";
@@ -10,8 +10,8 @@ export type TopUpKind = "gold" | "ruby" | "diamond";
 type Props = {
   name?: string;
   title?: string;
-  avatar?: number;
-  avatarUrl?: string | null;
+  avatar?: number | undefined;
+  avatarUrl?: string | null | undefined;
   avatarNode?: ReactNode;
   level?: number;
   xpPct?: number;
@@ -51,9 +51,9 @@ function LuxuryCapsule({
   value?: number;
   color: string;
   label: string;
-  onPlus?: () => void;
+  onPlus?: (() => void) | undefined;
   isAction?: boolean;
-  onClick?: () => void;
+  onClick?: (() => void) | undefined;
   badge?: boolean;
 }) {
   return (
@@ -174,7 +174,7 @@ export function TopHud({
   }, []);
 
   const activeIndex = clampTheme(frameIndex);
-  const theme: LuxuryTheme = useMemo(() => THEMES[activeIndex] ?? THEMES[0], [activeIndex]);
+  const theme: LuxuryTheme = useMemo(() => getTheme(activeIndex), [activeIndex]);
 
   const resolvedGold = gold ?? coins ?? 100000;
   const resolvedRuby = ruby ?? rubies ?? 500;

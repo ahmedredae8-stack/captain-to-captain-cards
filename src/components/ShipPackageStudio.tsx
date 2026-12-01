@@ -58,7 +58,7 @@ async function removeBackgroundSmart(blob: Blob, tolerance = 35): Promise<Blob> 
     }
   }
 
-  const canvas = document.createElement(canvas);
+  const canvas = document.createElement("canvas");
   canvas.width = targetW;
   canvas.height = targetH;
   const ctx = canvas.getContext("2d");
@@ -71,7 +71,7 @@ async function removeBackgroundSmart(blob: Blob, tolerance = 35): Promise<Blob> 
   const h = canvas.height;
 
   // فحص ألوان الأركان والأطراف لتحديد لون الخلفية الغالب
-  const samples = [
+  const samples: [number, number][] = [
     [0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1],
     [Math.floor(w / 2), 0], [0, Math.floor(h / 2)], [w - 1, Math.floor(h / 2)], [Math.floor(w / 2), h - 1]
   ];
@@ -79,10 +79,10 @@ async function removeBackgroundSmart(blob: Blob, tolerance = 35): Promise<Blob> 
   let bgR = 0, bgG = 0, bgB = 0, count = 0;
   for (const [x, y] of samples) {
     const idx = (y * w + x) * 4;
-    if (data[idx + 3] > 30) {
-      bgR += data[idx];
-      bgG += data[idx + 1];
-      bgB += data[idx + 2];
+    if ((data[idx + 3] ?? 0) > 30) {
+      bgR += data[idx] ?? 0;
+      bgG += data[idx + 1] ?? 0;
+      bgB += data[idx + 2] ?? 0;
       count++;
     }
   }
@@ -98,12 +98,12 @@ async function removeBackgroundSmart(blob: Blob, tolerance = 35): Promise<Blob> 
   const tolSq = tolerance * tolerance * 3;
 
   for (let i = 0; i < data.length; i += 4) {
-    const a = data[i + 3];
+    const a = data[i + 3] ?? 0;
     if (a < 15) continue;
 
-    const r = data[i];
-    const g = data[i + 1];
-    const b = data[i + 2];
+    const r = data[i] ?? 0;
+    const g = data[i + 1] ?? 0;
+    const b = data[i + 2] ?? 0;
 
     const dr = r - bgR;
     const dg = g - bgG;
@@ -160,7 +160,7 @@ export function ShipPackageStudio() {
 
   // قسم منتجات المتجر
   const [storeCategory, setStoreCategory] = useState<"weapons" | "crew" | "armor">("weapons");
-  const [selectedStoreItemId, setSelectedStoreItemId] = useState<string>(WEAPONS[0].id);
+  const [selectedStoreItemId, setSelectedStoreItemId] = useState<string>(WEAPONS[0]?.id ?? "");
   const [storeUploadedBlob, setStoreUploadedBlob] = useState<Blob | null>(null);
   const [storeUploadedPreview, setStoreUploadedPreview] = useState<string>("");
   const [storeUploading, setStoreUploading] = useState(false);
@@ -251,6 +251,7 @@ export function ShipPackageStudio() {
     if (!files || files.length === 0) return;
 
     const file = files[0];
+    if (!file) return;
     setStatusMsg({ text: "جاري قراءة ومعالجة صورة السفينة...", type: "info" });
     setIsProcessingBg(true);
 
@@ -402,11 +403,16 @@ export function ShipPackageStudio() {
     return currentStoreItems.find((i) => i.id === selectedStoreItemId) || currentStoreItems[0];
   }, [currentStoreItems, selectedStoreItemId]);
 
+  const storeSubjectKey = (itemId: string) => storeCategory === "weapons"
+    ? itemId
+    : `store:${storeCategory === "crew" ? "crew" : "shield"}-${itemId}`;
+
   // رفع وتثبيت صورة منتج المتجر
   const handleStoreFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
     const file = files[0];
+    if (!file) return;
     try {
       const transparent = autoRemoveBg ? await removeBackgroundSmart(file, 35) : file;
       setStoreUploadedBlob(transparent);
@@ -438,9 +444,7 @@ export function ShipPackageStudio() {
 
       if (upErr) throw upErr;
 
-      const subjectKey = storeCategory === "weapons"
-        ? activeStoreItem.id
-        : `store:${storeCategory === "crew" ? "crew" : "shield"}-${activeStoreItem.id}`;
+      const subjectKey = storeSubjectKey(activeStoreItem.id);
 
       // حذف القديم إن وجد
       await supabase
@@ -472,6 +476,23 @@ export function ShipPackageStudio() {
       playSfx("click", 1);
     } catch (e: any) {
       setStatusMsg({ text: `فشل نشر صورة المنتج: ${e.message}`, type: "err" });
+    } finally {
+      setStoreUploading(false);
+    }
+  };
+
+  const handleResetStoreItemArt = async () => {
+    if (!activeStoreItem) return;
+    setStoreUploading(true);
+    try {
+      const error = await deleteArtwork(storeSubjectKey(activeStoreItem.id));
+      if (error) throw error;
+      setStoreUploadedBlob(null);
+      setStoreUploadedPreview("");
+      setStatusMsg({ text: `تمت استعادة الصورة الأصلية لـ ${activeStoreItem.name}.`, type: "ok" });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "تعذرت استعادة الصورة الأصلية.";
+      setStatusMsg({ text: message, type: "err" });
     } finally {
       setStoreUploading(false);
     }
@@ -1152,7 +1173,7 @@ export function ShipPackageStudio() {
           <div style={{ display: "flex", gap: 10, marginBottom: 16 }}>
             <button
               type="button"
-              onClick={() => { setStoreCategory("weapons"); setSelectedStoreItemId(WEAPONS[0].id); }}
+              onClick={() => { setStoreCategory("weapons"); setSelectedStoreItemId(WEAPONS[0]?.id ?? ""); }}
               style={{
                 padding: "8px 16px",
                 borderRadius: 6,
@@ -1168,7 +1189,7 @@ export function ShipPackageStudio() {
 
             <button
               type="button"
-              onClick={() => { setStoreCategory("crew"); setSelectedStoreItemId(CREWS[0].id); }}
+              onClick={() => { setStoreCategory("crew"); setSelectedStoreItemId(CREWS[0]?.id ?? ""); }}
               style={{
                 padding: "8px 16px",
                 borderRadius: 6,
@@ -1184,7 +1205,7 @@ export function ShipPackageStudio() {
 
             <button
               type="button"
-              onClick={() => { setStoreCategory("armor"); setSelectedStoreItemId(ARMORS[0].id); }}
+              onClick={() => { setStoreCategory("armor"); setSelectedStoreItemId(ARMORS[0]?.id ?? ""); }}
               style={{
                 padding: "8px 16px",
                 borderRadius: 6,
@@ -1203,7 +1224,7 @@ export function ShipPackageStudio() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 12, marginBottom: 20 }}>
             {currentStoreItems.map((item: any) => {
               const isSel = item.id === selectedStoreItemId;
-              const storeKey = storeCategory === "weapons" ? item.id : `store:${storeCategory === "crew" ? "crew" : "shield"}-${item.id}`;
+              const storeKey = storeSubjectKey(item.id);
               const customArt = artwork[`${storeKey}:idle`] || artwork[`${item.id}:idle`];
               const displayImg = customArt || item.icon;
 

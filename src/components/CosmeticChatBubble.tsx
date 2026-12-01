@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { RANK_ICON, THEMES, bubbleStyle, clampTheme } from "../lib/luxuryCosmetics";
+import { RANK_ICON, bubbleStyle, clampTheme, getTheme } from "../lib/luxuryCosmetics";
 
 const CSS = `@keyframes ccb-sw{0%{transform:translateX(-90px)}60%,100%{transform:translateX(520px)}}
 .ccb-sw{animation:ccb-sw 4.5s ease-in-out infinite}
@@ -20,7 +20,7 @@ interface Props {
 
 export function CosmeticChatBubble({ themeIndex = 0, name, text, time, mine = false, quick = false, avatar }: Props) {
   const i = clampTheme(themeIndex);
-  const t = THEMES[i];
+  const t = getTheme(i);
   const animated = i !== 0;
   const tag: CSSProperties = {
     position: "absolute",

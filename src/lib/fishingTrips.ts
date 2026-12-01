@@ -25,7 +25,7 @@ export function startTrip(code: string) {
 export function rollHaul(code: string, rand = Math.random): Haul[] {
   const ship = fleetCatalog.find((s) => s.code === code);
   if (!ship) return [];
-  return ship.data.fishing.fish.map((f) => {
+  return ship.fish.map((f) => {
     const rank = Math.max(0, RARITY_ORDER.indexOf(f.rarity_ar));
     const max = Math.max(1, 12 - rank * 3);
     return { ...f, qty: 1 + Math.floor(rand() * max) };
