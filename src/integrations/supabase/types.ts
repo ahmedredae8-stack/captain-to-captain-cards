@@ -25,6 +25,7 @@ export type Database = {
           scope: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           agent_name: string
           created_at?: string
@@ -58,6 +59,7 @@ export type Database = {
           subject: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
@@ -88,6 +90,7 @@ export type Database = {
           qty: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           fish_id: string
@@ -108,19 +111,20 @@ export type Database = {
         Row: {
           created_at: string
           id: string
-          lanes: Json
+          lanes: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id: string
-          lanes?: Json
+          lanes?: NonNullable<Json>
           updated_at?: string
         }
         Update: {
           created_at?: string
           id?: string
-          lanes?: Json
+          lanes?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: []
@@ -133,6 +137,7 @@ export type Database = {
           requester_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           addressee_id: string
           created_at?: string
@@ -186,6 +191,7 @@ export type Database = {
           recipient_id: string | null
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -244,6 +250,7 @@ export type Database = {
           user_id: string | null
           username_norm: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_index?: number
           avatar_url?: string | null
@@ -279,6 +286,7 @@ export type Database = {
           product_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           description?: string | null
           hidden?: boolean
@@ -306,6 +314,7 @@ export type Database = {
           rank: string
           tribe_id: string
         }
+        ComputedFields: never
         Insert: {
           contribution?: number
           created_at?: string
@@ -352,6 +361,7 @@ export type Database = {
           player_id: string
           quest_id: string
         }
+        ComputedFields: never
         Insert: {
           claimed_on?: string
           player_id: string
@@ -389,6 +399,7 @@ export type Database = {
           owner_id: string
           score: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           emblem?: string
@@ -430,6 +441,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -455,6 +467,7 @@ export type Database = {
           score: number | null
           theme_id: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_index?: number | null
           avatar_url?: string | null
