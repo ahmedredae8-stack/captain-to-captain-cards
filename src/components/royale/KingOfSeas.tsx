@@ -16,7 +16,7 @@ export const BOT_NAMES = [
   "ريّس الموج", "نجم الشمال", "شبح الضباب", "عقاب الصخور", "رعد الأعماق", "ملاح الفجر",
 ];
 
-export type Seat = { id: string; name: string; isBot: boolean; me?: boolean; avatar_index?: number; avatar_url?: string | null; joined: number };
+export type Seat = { id: string; name: string; isBot: boolean; me?: boolean; avatar_index?: number; avatar_url?: string | null; joined: number; actorNr?: number };
 
 const CDN_FALLBACK = "https://preview--captain-to-captain-cards.lovable.app";
 
