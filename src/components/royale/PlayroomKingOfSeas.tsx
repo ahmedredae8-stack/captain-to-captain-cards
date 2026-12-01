@@ -84,6 +84,7 @@ export function KingOfSeas({ player, playerName, onClose }: { player?: Player | 
         const aId = custom?.id || `actor-${actor.actorNr}`;
         others.push({
           id: aId,
+          actorNr: actor.actorNr,
           name: aName,
           isBot: false,
           avatar_index: custom?.avatar_index ?? actor.actorNr,
@@ -154,13 +155,18 @@ export function KingOfSeas({ player, playerName, onClose }: { player?: Player | 
         syncPhotonActors(client);
       };
 
-      client.onEvent = (code: number, content: any) => {
+      client.onEvent = (code: number, content: any, senderActorNr?: number) => {
         if (cancelled || !content) return;
 
         if (code === KOS_EVENT_START) {
           const remoteSeats = content.seats as RoyaleSeat[] | undefined;
           if (remoteSeats && Array.isArray(remoteSeats)) {
-            const adapted = remoteSeats.map((s) => ({ ...s, me: s.id === myId }));
+            const myActor = client.myActor();
+            const myNr = myActor?.actorNr;
+            const adapted = remoteSeats.map((s) => ({
+              ...s,
+              me: s.id === myId || (myNr && s.actorNr === myNr),
+            }));
             void launchWithSeats(adapted);
           }
         } else if (code === KOS_EVENT_ISLAND) {
@@ -169,6 +175,7 @@ export function KingOfSeas({ player, playerName, onClose }: { player?: Player | 
           frame.current?.contentWindow?.postMessage({
             type: "kos-remote",
             id: content.id,
+            actorNr: content.actorNr || senderActorNr,
             name: content.name,
             state: content.state,
           }, "*");
@@ -262,8 +269,11 @@ export function KingOfSeas({ player, playerName, onClose }: { player?: Player | 
 
   const launch = () => {
     if (launchedRef.current) return;
+    const myActor = clientRef.current?.myActor();
+    const myNr = myActor?.actorNr;
     const fullSeats: RoyaleSeat[] = [...realSeats, ...bots].slice(0, SLOTS).map((s) => ({
       id: s.id,
+      actorNr: s.actorNr || (s.me ? myNr : undefined),
       name: s.name,
       isBot: s.isBot,
       me: !!s.me,
@@ -292,7 +302,12 @@ export function KingOfSeas({ player, playerName, onClose }: { player?: Player | 
 
       if (data.type === "kos-state" && data.state) {
         if (clientRef.current?.isJoinedToRoom?.()) {
-          clientRef.current.raiseEvent(KOS_EVENT_STATE, { id: myId, name: myName, state: data.state }, { receivers: 0 });
+          const myNr = clientRef.current.myActor()?.actorNr;
+          clientRef.current.raiseEvent(
+            KOS_EVENT_STATE,
+            { id: myId, actorNr: myNr, name: myName, state: data.state },
+            { receivers: 0 }
+          );
         }
       } else if (data.type === "kos-hit" && data.hit) {
         if (clientRef.current?.isJoinedToRoom?.()) {
