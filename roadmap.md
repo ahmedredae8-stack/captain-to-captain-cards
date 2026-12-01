@@ -7,3 +7,5 @@
 - [x] Admin auto-granted to first account named "احمد الشبح"
 - [ ] AI training button with difficulty (easy / medium / legendary) in events area
 - [ ] Admin panel: online watch, rooms, broadcasts
+- [ ] Show each captain's saved sea and actual active ships in the visiting-ocean screen
+- [ ] Persist sea selection and equipped ships from the store for visiting captains
