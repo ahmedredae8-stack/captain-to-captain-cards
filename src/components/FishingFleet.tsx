@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 
 import type { SeaEngine } from "@/components/SeaScene";
 import { X } from "lucide-react";
 
-import { fleetCatalog, hulls, type ShipPose } from "@/lib/fleetCatalog";
+import { fleetCatalog, hulls, type ShipPose, getEquippedShipCode } from "@/lib/fleetCatalog";
 import { Anchor, Sailboat, Users, Coins } from "lucide-react";
 import { CREW_ART, CREW_ART_MAP } from "@/lib/art";
 
@@ -57,9 +57,21 @@ export function FishingFleet({ themeId, themeName, seaEngine }: { themeId: strin
   const [hullIndex, setHullIndex] = useState(0);
   const [spray, setSpray] = useState(true);
   const [poseOverride, setPoseOverride] = useState<ShipPose | null>(null);
-  // Lane IDs identify instances, not catalog products: all starter boats use ship-1.
-  const catalogId = [1, 2, 5, 6, 7, 10][hullIndex] ?? 1;
-  const bundledHull = fleetCatalog.find((s) => s.id === catalogId)?.hull ?? hulls[hullIndex] ?? hulls[0] ?? "";
+  // تجهيز السفينة النشطة المملوكة للاعب وتحديثها فوراً عند التبديل أو الترقية
+  const [equippedCode, setEquippedCode] = useState(() => getEquippedShipCode());
+
+  useEffect(() => {
+    const handleActiveChange = (e: any) => {
+      const code = e?.detail?.code || getEquippedShipCode();
+      setEquippedCode(code);
+    };
+    window.addEventListener("tos:active-ship-changed", handleActiveChange);
+    return () => window.removeEventListener("tos:active-ship-changed", handleActiveChange);
+  }, []);
+
+  const equippedShip = fleetCatalog.find((s) => s.code === equippedCode) || fleetCatalog[0]!;
+  const catalogId = equippedShip.id;
+  const bundledHull = equippedShip.hull;
   const activeHull = resolveShipArtwork(artwork, catalogId, "idle", bundledHull);
   const timers = useRef<number[]>([]);
   /** The sea always shows the first boat of the catalog, drawn inside the water by the engine. */
