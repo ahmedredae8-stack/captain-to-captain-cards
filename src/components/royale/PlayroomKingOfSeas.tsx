@@ -271,7 +271,25 @@ export function KingOfSeas({ player, playerName, onClose }: { player?: Player | 
     if (launchedRef.current) return;
     const myActor = clientRef.current?.myActor();
     const myNr = myActor?.actorNr;
-    const fullSeats: RoyaleSeat[] = [...realSeats, ...bots].slice(0, SLOTS).map((s) => ({
+    // ملء المقاعد الـ 10 دائماً بالقباطنة فوراً لضمان وجود 10 سفن بالبحر
+    const curSeats = [...realSeats, ...bots];
+    const needed = SLOTS - curSeats.length;
+    const extraBots: Seat[] = [];
+    if (needed > 0) {
+      const used = new Set(curSeats.map((s) => s.name));
+      const pool = BOT_NAMES.filter((n) => !used.has(n));
+      for (let i = 0; i < needed; i++) {
+        extraBots.push({
+          id: `bot-launch-${i}`,
+          name: pool[i] ?? `قبطان ${curSeats.length + i + 1}`,
+          isBot: true,
+          avatar_index: ((curSeats.length + i) * 3 + 1) % 10,
+          joined: Date.now(),
+        });
+      }
+    }
+
+    const fullSeats: RoyaleSeat[] = [...realSeats, ...bots, ...extraBots].slice(0, SLOTS).map((s) => ({
       id: s.id,
       actorNr: s.actorNr || (s.me ? myNr : undefined),
       name: s.name,
