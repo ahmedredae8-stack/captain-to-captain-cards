@@ -62,29 +62,29 @@ function LuxuryCapsule({
       role={isAction ? "button" : undefined}
       tabIndex={isAction ? 0 : undefined}
       style={{
-        display: "flex",
+        display: "inline-flex",
         alignItems: "center",
         gap: 6,
-        height: 40,
+        height: 38,
         padding: onPlus ? "0 6px 0 10px" : "0 12px",
-        borderRadius: 16,
-        border: `2px solid ${color}`,
+        borderRadius: 14,
+        border: `1.5px solid ${color}`,
         color,
-        background: "rgba(13, 21, 42, 0.88)",
-        boxShadow: `inset 0 0 14px rgba(255,255,255,.08), 0 4px 16px rgba(0,0,0,0.5), 0 0 10px ${color}33`,
+        background: "rgba(10, 14, 28, 0.85)",
+        boxShadow: `inset 0 0 10px rgba(255,255,255,.06), 0 4px 14px rgba(0,0,0,0.5), 0 0 8px ${color}33`,
         backdropFilter: "blur(10px)",
         WebkitBackdropFilter: "blur(10px)",
         cursor: isAction ? "pointer" : "default",
         position: "relative",
         transition: "all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1)",
       }}
-      className={isAction ? "hover:scale-105 active:scale-95" : ""}
+      className={isAction ? "hover:scale-105 active:scale-95 cursor-pointer" : ""}
     >
-      <span style={{ fontSize: 17 }} aria-hidden="true">
+      <span style={{ fontSize: 16 }} aria-hidden="true">
         {icon}
       </span>
       {typeof value === "number" ? (
-        <span style={{ fontSize: 13, fontWeight: 900, minWidth: 40, color: "#fff" }}>
+        <span style={{ fontSize: 13, fontWeight: 900, minWidth: 36, color: "#fff" }}>
           {fmt(value)}
         </span>
       ) : (
@@ -119,7 +119,7 @@ function LuxuryCapsule({
         </button>
       )}
       {badge && (
-        <span className="absolute -top-1 -right-1 flex h-3 w-3">
+        <span className="absolute -top-1 -right-1 flex h-3 w-3 pointer-events-none">
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
           <span className="relative inline-flex rounded-full h-3 w-3 bg-rose-500 border border-white" />
         </span>
@@ -181,27 +181,24 @@ export function TopHud({
   const resolvedDiamond = diamond ?? diamonds ?? 150;
   const showGiftBadge = hasNewGift ?? hasReward;
 
-  const R = 42;
-  const C = 2 * Math.PI * R;
-  const normalizedPct = typeof xpPct === "number" ? Math.min(100, Math.max(0, xpPct)) : null;
-
+  const normalizedPct = typeof xpPct === "number" ? Math.min(100, Math.max(0, xpPct)) : 65;
   const resolvedAvatarSrc = avatarUrl || CAPTAINS[Math.abs(avatar) % CAPTAINS.length];
 
   return (
     <header
       dir="rtl"
-      className="fixed top-2 left-0 right-0 z-40 flex items-center justify-between px-2.5 sm:px-6 py-1.5 mx-auto max-w-7xl font-['Cairo'] select-none pointer-events-none"
+      className="fixed top-2 left-0 right-0 z-40 px-2 sm:px-6 py-1 select-none pointer-events-none font-[Cairo]"
     >
-      {/* القسم الأيمن: صورة القبطان بارزة وكبيرة بالإطار المجهز مع شريط الاسم الفخم */}
-      <div className="pointer-events-auto flex items-center">
-        <div
-          className="relative cursor-pointer flex flex-col items-center justify-center transition-transform hover:scale-105 active:scale-95"
-          onClick={onAvatarClick || onOpenStore}
-          title="تغيير الإطار / إعدادات الحساب"
-        >
-          <div className="relative flex items-center justify-center">
-            {/* إطار فاخر رئيسي بمقاس 78 بكسل ليكون واضحاً ومهيباً */}
-            <CosmeticFrame themeIndex={activeIndex} size={104} pulse={true}>
+      <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 pointer-events-auto">
+        {/* الوحدة الموحدة: إطار الصورة الكبير وبجانبه صفا الموارد والاسم المهيب */}
+        <div className="flex items-center gap-3 sm:gap-4 flex-1 max-w-3xl">
+          {/* 1. إطار صورة القبطان الكبير والمستقل بكامل حركاته وتوهجه */}
+          <div
+            className="relative cursor-pointer transition-transform hover:scale-105 active:scale-95 flex-none"
+            onClick={onAvatarClick || onOpenStore}
+            title="إعدادات الحساب والمتجر"
+          >
+            <CosmeticFrame themeIndex={activeIndex} size={96} pulse={true}>
               {avatarNode ?? (
                 <img
                   src={resolvedAvatarSrc}
@@ -212,137 +209,112 @@ export function TopHud({
               )}
             </CosmeticFrame>
 
-            {normalizedPct !== null && (
-              <svg
-                viewBox="0 0 118 118"
-                width={112}
-                height={112}
-                style={{
-                  position: "absolute",
-                  inset: -3,
-                  pointerEvents: "none",
-                  transform: "rotate(-90deg)",
-                }}
-                aria-hidden="true"
-              >
-                <circle cx={59} cy={59} r={52} fill="none" stroke="rgba(0,0,0,.45)" strokeWidth={3.5} />
-                <circle
-                  cx={54}
-                  cy={54}
-                  r={48}
-                  fill="none"
-                  stroke={theme.f[0]}
-                  strokeWidth={3.5}
-                  strokeLinecap="round"
-                  strokeDasharray={2 * Math.PI * 52}
-                  strokeDashoffset={2 * Math.PI * 52 * (1 - normalizedPct / 100)}
-                />
-              </svg>
-            )}
-
+            {/* شارة المستوى على طرف الإطار */}
             <span
-              className="absolute -bottom-1 -left-1 px-1.5 py-0.5 text-[10px] font-black rounded-full border border-amber-200 shadow-md"
+              className="absolute -bottom-1 -left-1 px-2 py-0.5 text-[11px] font-black rounded-full border border-white/60 shadow-lg"
               style={{
-                background: `linear-gradient(${theme.p[0]}, ${theme.p[1]})`,
+                background: `linear-gradient(135deg, ${theme.f[0]}, ${theme.f[1]})`,
                 color: theme.p[2] || "#000",
+                boxShadow: `0 2px 8px rgba(0,0,0,0.6), 0 0 10px ${theme.gl}`,
               }}
             >
               Lv {level}
             </span>
           </div>
 
-          {/* فقاعة اسم وخبرة القبطان الفخمة والمهيبة بمساحة واسعة */}
-          <div
-            className="flex flex-col items-center justify-center gap-1 px-4 py-1.5 sm:px-6 sm:py-2 mt-1.5 rounded-2xl shadow-2xl border-2 border-amber-300/80 backdrop-blur-md transition-all duration-300"
-            style={{
-              background: `linear-gradient(135deg, ${theme.p[0]}, ${theme.p[1]})`,
-              boxShadow: `0 10px 28px rgba(0,0,0,0.85), 0 0 22px ${theme.gl}`,
-              minWidth: "160px",
-              maxWidth: "280px",
-            }}
-          >
-            <div className="flex items-center justify-between w-full gap-2">
-              <span className="truncate drop-shadow-lg text-amber-100 font-black text-sm sm:text-base tracking-wide">{name}</span>
-              <span className="text-[10px] sm:text-xs font-black px-2.5 py-0.5 rounded-full bg-black/50 text-amber-300 border border-amber-300/60 shadow-inner">
-                {theme.r}
-              </span>
+          {/* 2. الكتلة المجاورة للإطار: مقسومة صفين يملآن ارتفاع الإطار بالكامل */}
+          <div className="flex flex-col justify-between h-[96px] py-1 flex-1 min-w-0">
+            {/* الصف العلوي: أزرار الموارد والمكافأة */}
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+              <LuxuryCapsule
+                icon="🪙"
+                value={resolvedGold}
+                color="#ffd45a"
+                label="الذهب"
+                onPlus={onTopUp ? () => onTopUp("gold") : onOpenStore}
+              />
+              <LuxuryCapsule
+                icon="♦️"
+                value={resolvedRuby}
+                color="#ff6b8a"
+                label="الياقوت"
+                onPlus={onTopUp ? () => onTopUp("ruby") : onOpenStore}
+              />
+              <LuxuryCapsule
+                icon="💎"
+                value={resolvedDiamond}
+                color="#5ee0ff"
+                label="الألماس"
+                onPlus={onTopUp ? () => onTopUp("diamond") : onOpenStore}
+              />
+              <LuxuryCapsule
+                icon="🎁"
+                color="#fbbf24"
+                label="المكافأة"
+                isAction
+                badge={showGiftBadge}
+                onClick={onGiftClick || onOpenRewards}
+              />
+              {typeof fishFound === "number" && typeof fishTotal === "number" && (
+                <div
+                  title="الأسماك المكتشفة"
+                  className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs font-black text-white"
+                  style={{
+                    background: "rgba(10, 14, 28, 0.85)",
+                    borderColor: "rgba(255, 255, 255, 0.3)",
+                  }}
+                >
+                  <span aria-hidden="true">🐟</span>
+                  <span>{fishFound}/{fishTotal}</span>
+                </div>
+              )}
             </div>
 
-            {normalizedPct !== null && (
-              <div className="w-full flex items-center gap-1.5">
-                <div className="flex-1 h-2 rounded-full bg-black/60 overflow-hidden border border-white/20">
+            {/* الصف السفلي: لوحة الاسم الكبيرة الفخمة الممتدة بعرض الموارد لتعكس إطار الثيم */}
+            <div
+              className="flex items-center justify-between gap-3 px-3.5 py-1.5 rounded-xl border shadow-xl backdrop-blur-md transition-all duration-300"
+              style={{
+                background: `linear-gradient(135deg, rgba(14, 18, 38, 0.9), rgba(6, 9, 20, 0.95))`,
+                borderColor: theme.bd,
+                boxShadow: `0 6px 20px rgba(0,0,0,0.65), 0 0 16px ${theme.gl}, inset 0 1px 0 rgba(255,255,255,0.15)`,
+              }}
+            >
+              {/* يمين اللوحة: الرتبة واسم القبطان البارز */}
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  className="px-2 py-0.5 text-[11px] font-black rounded-md shadow-sm shrink-0"
+                  style={{
+                    background: `linear-gradient(135deg, ${theme.p[0]}, ${theme.p[1]})`,
+                    color: theme.p[2] || "#000",
+                    border: `1px solid ${theme.bd}`,
+                  }}
+                >
+                  {theme.r}
+                </span>
+                <span className="text-white font-black text-sm sm:text-base tracking-wide truncate drop-shadow-md">
+                  {name}
+                </span>
+              </div>
+
+              {/* يسار اللوحة: شريط الخبرة XP */}
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="w-16 sm:w-28 h-2 rounded-full bg-black/60 overflow-hidden border border-white/20">
                   <div
                     className="h-full rounded-full transition-all duration-500"
                     style={{
                       width: `${normalizedPct}%`,
-                      background: "linear-gradient(90deg, #f59e0b, #fde047)",
+                      background: `linear-gradient(90deg, ${theme.f[0]}, ${theme.f[1]})`,
+                      boxShadow: `0 0 8px ${theme.gl}`,
                     }}
                   />
                 </div>
-                <span className="text-[10px] font-black text-amber-200 drop-shadow">
+                <span className="text-[10px] sm:text-xs font-black text-white/90">
                   {Math.round(normalizedPct)}% XP
                 </span>
               </div>
-            )}
+            </div>
           </div>
         </div>
-      </div>
-
-      {/* القسم الأيسر: خانات الموارد الثلاث + زر المكافأة */}
-      <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 flex-wrap">
-        {/* خانة الذهب */}
-        <LuxuryCapsule
-          icon="🪙"
-          value={resolvedGold}
-          color="#ffd45a"
-          label="الذهب"
-          onPlus={onTopUp ? () => onTopUp("gold") : onOpenStore}
-        />
-
-        {/* خانة الياقوت */}
-        <LuxuryCapsule
-          icon="♦️"
-          value={resolvedRuby}
-          color="#ff6b8a"
-          label="الياقوت"
-          onPlus={onTopUp ? () => onTopUp("ruby") : onOpenStore}
-        />
-
-        {/* خانة الألماس */}
-        <LuxuryCapsule
-          icon="💎"
-          value={resolvedDiamond}
-          color="#5ee0ff"
-          label="الألماس"
-          onPlus={onTopUp ? () => onTopUp("diamond") : onOpenStore}
-        />
-
-        {/* خانة المكافأة */}
-        <LuxuryCapsule
-          icon="🎁"
-          color="#fbbf24"
-          label="المكافأة"
-          isAction
-          badge={showGiftBadge}
-          onClick={onGiftClick || onOpenRewards}
-        />
-
-        {/* عداد الأسماك إن وجد */}
-        {typeof fishFound === "number" && typeof fishTotal === "number" && (
-          <div
-            title="الأسماك المكتشفة"
-            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full border shadow-md backdrop-blur-sm text-xs sm:text-sm font-black text-white"
-            style={{
-              background: "rgba(13, 21, 42, 0.85)",
-              borderColor: "rgba(255, 255, 255, 0.35)",
-            }}
-          >
-            <span aria-hidden="true">🐟</span>
-            <span>
-              {fishFound}/{fishTotal}
-            </span>
-          </div>
-        )}
       </div>
     </header>
   );
