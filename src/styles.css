@@ -3485,3 +3485,47 @@
     filter: drop-shadow(0 0 12px var(--frame-glow, rgba(255, 215, 0, 0.8)));
   }
 }
+
+/* Animated Frame Details from Luxury Design System */
+.pl {
+  transform-origin: 100px 100px;
+  animation: pl 2.4s ease-in-out infinite;
+}
+@keyframes pl {
+  50% { transform: scale(1.035); filter: brightness(1.18); }
+}
+.gl {
+  transform-origin: 100px 100px;
+  animation: sp 3.6s linear infinite;
+}
+.sp {
+  transform-origin: 100px 100px;
+  animation: sp 30s linear infinite;
+}
+@keyframes sp {
+  to { transform: rotate(360deg); }
+}
+.tw {
+  animation: tw 2s ease-in-out infinite;
+}
+@keyframes tw {
+  50% { opacity: 0.25; }
+}
+
+/* Animated Frame and Avatar Synchronized Pulse */
+.cosmetic-pulse-sync {
+  animation: cosmeticPulseSync 2.8s ease-in-out infinite;
+  transform-origin: center center;
+  will-change: transform, filter;
+}
+
+@keyframes cosmeticPulseSync {
+  0%, 100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 4px var(--frame-glow, rgba(255, 215, 0, 0.4)));
+  }
+  50% {
+    transform: scale(1.045);
+    filter: drop-shadow(0 0 12px var(--frame-glow, rgba(255, 215, 0, 0.8)));
+  }
+}
