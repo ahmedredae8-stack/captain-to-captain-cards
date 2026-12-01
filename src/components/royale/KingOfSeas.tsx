@@ -48,18 +48,11 @@ export function prepareDragon(): Promise<string> {
 /** تجهيز صفحة اللعبة وربط التنين بها */
 export function prepareGame(): Promise<string> {
   if (!gamePromise) {
-    const fetchHtml = fetch("/royale/king_of_seas.html")
-      .then((r) => {
-        if (!r.ok) throw new Error(String(r.status));
-        return r.text();
-      })
-      .catch(() => {
-        const gameSrc = resolveAssetUrl(gameAsset.url);
-        return fetch(gameSrc).then((r) => {
-          if (!r.ok) throw new Error(String(r.status));
-          return r.text();
-        });
-      });
+    const gameSrc = resolveAssetUrl(gameAsset.url);
+    const fetchHtml = fetch(gameSrc).then((r) => {
+      if (!r.ok) throw new Error(String(r.status));
+      return r.text();
+    });
 
     gamePromise = Promise.all([fetchHtml, prepareDragon()])
       .then(([html, dragon]) => {
