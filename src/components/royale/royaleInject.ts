@@ -29,6 +29,20 @@ export function royaleScript(seats: RoyaleSeat[], selfId = "offline"): string {
       b: s.isBot,
     }));
 
+  const FALLBACK_BOTS = [
+    "صقر الخلجان", "الحوت الأسود", "قاهر العواصف", "ذيب اليم", "سيف المرجان",
+    "ريّس الموج", "نجم الشمال", "شبح الضباب", "عقاب الصخور"
+  ];
+  while (others.length < 9) {
+    const idx = others.length;
+    others.push({
+      id: `bot-fallback-${idx}`,
+      actorNr: undefined,
+      n: FALLBACK_BOTS[idx] || `قبطان الأسطول ${idx + 1}`,
+      b: true,
+    });
+  }
+
   const mySeat = seats.find((s) => s.me);
   const myName = mySeat?.name || "أنت";
   const myActorNr = mySeat?.actorNr;
@@ -93,7 +107,7 @@ var SEATS=${JSON.stringify(others)},
     SELF_NAME=${JSON.stringify(myName)},
     SELF_ACTOR_NR=${JSON.stringify(myActorNr || null)};
 
-var bots=[],remote={},hitSeen={},hitSeq=0,ended=false,spectate=false,meDead=false,lastShipPos=null;
+var bots=[],remote={},hitSeen={},hitSeq=0,ended=false,spectate=false,meDead=false,lastShipPos=null,battleStartTime=performance.now(),totalInitialShips=SEATS.length+1;
 
 function rnd(a,b){return a+Math.random()*(b-a)}
 
@@ -149,9 +163,19 @@ dragonTag.style.display="none";
 document.body.appendChild(dragonTag);
 
 /* 5. إنشاء سفن المحاربين في نفس البحر المشترك */
+function makeShipMesh(){
+  try{
+    if(shipRoot && shipRoot.children.length > 0){
+      var cl = shipRoot.children[0].clone(true);
+      cl.traverse(function(o){ if(o.isMesh) o.frustumCulled = false; });
+      return cl;
+    }
+  }catch(e){}
+  try{ return fit(fallbackShip(), CFG.ship.len, true); }catch(e){ return new THREE.Group(); }
+}
+
 SEATS.forEach(function(s,i){
-  var g;
-  try{g=fit(fallbackShip(),CFG.ship.len,true)}catch(e){g=new THREE.Group()}
+  var g = makeShipMesh();
   var a=i/SEATS.length*6.283, d=rnd(70,160);
   g.position.set(Math.cos(a)*d,0,Math.sin(a)*d);
   scene.add(g);
@@ -340,8 +364,11 @@ function triggerIsland(){
 
 function check(){
   if(ended || W.stage==="island") return;
-  if(alive() <= 3){
-    ended=true;
+  var elapsed = (performance.now() - battleStartTime) / 1000;
+  // منع انتهاء المعركة في البداية: يجب مرور 10 ثوانٍ على الأقل وتناقص عدد السفن
+  if(elapsed < 10) return;
+  if(alive() <= 3 && totalInitialShips >= 4){
+    ended = true;
     try{parent.postMessage({type:"kos-trigger-island"},"*")}catch(e){}
     triggerIsland();
   }
@@ -360,6 +387,25 @@ function step(now){
     render();
     modal("غرقت سفينتك","يمكنك متابعة قتال القراصنة المتبقين أو العودة للميناء",[["متابعة المشاهدة",function(){spectate=true}],["الخروج للميناء",exit,1]]);
     check();
+  }
+
+  // ترقية مجسمات الخصوم إلى مجسم السفينة الحقيقي بمجرد اكتمال تحميله
+  if(shipRoot && shipRoot.children.length > 0){
+    bots.forEach(function(b){
+      if(!b.upgraded && b.g && b.alive){
+        try{
+          var pos = b.g.position.clone(), rot = b.g.rotation.clone();
+          scene.remove(b.g);
+          var realMesh = shipRoot.children[0].clone(true);
+          realMesh.position.copy(pos);
+          realMesh.rotation.copy(rot);
+          realMesh.traverse(function(o){ if(o.isMesh) o.frustumCulled = false; });
+          scene.add(realMesh);
+          b.g = realMesh;
+          b.upgraded = true;
+        }catch(e){}
+      }
+    });
   }
 
   var mePos=W.ship && W.ship.pos;
