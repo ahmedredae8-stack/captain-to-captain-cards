@@ -42,7 +42,7 @@ export function royaleScript(seats: RoyaleSeat[], selfId = "offline"): string {
 .ks-tag i{display:block;height:3px;margin-top:2px;background:#35250c;border-radius:2px}
 .ks-tag i b{display:block;height:100%;background:linear-gradient(90deg,#ffd77a,#ff9100);border-radius:2px}
 .ks-modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(5,4,2,.7);direction:rtl}
-.ks-card{width:min(360px,88vw);padding:22px;border-radius:18px;text-align:center;color:#f7e3b0;font-family:system-ui;background:linear-gradient(180deg,#241808,#0f0a03);border:2px solid #d4a24a;box-shadow:0 0 0 2px #5a3d12 inset,0 20px 50px rgba(0,0,0,.7)}
+.ks-card{width:min(400px,92vw);padding:24px;border-radius:24px;text-align:center;color:#f0f8ff;font-family:system-ui;background:radial-gradient(120% 70% at 50% 0%,rgba(255,215,122,0.22),transparent 70%),linear-gradient(165deg,rgba(16,32,54,0.96),rgba(6,14,26,0.99));border:1.5px solid rgba(255,215,122,0.6);box-shadow:0 24px 60px rgba(0,0,0,0.8),inset 0 1px 0 rgba(255,255,255,0.25);backdrop-filter:blur(14px)}
 .ks-card h2{margin:0 0 6px;color:#ffd77a;font-size:24px}
 .ks-card p{margin:0 0 16px;opacity:.85;line-height:1.5}
 .ks-card button{display:block;width:100%;margin:8px 0;padding:12px;border-radius:12px;font:800 15px system-ui;cursor:pointer;border:2px solid #d4a24a;background:linear-gradient(180deg,#f3c75a,#b07a22);color:#2a1a04;box-shadow:0 4px 14px rgba(0,0,0,.4)}
@@ -76,7 +76,8 @@ SEATS.forEach(function(s,i){
   tag.innerHTML=s.n+"<i><b></b></i>";
   document.body.appendChild(tag);
 
-  bots.push({
+  window.royaleShips = bots;
+  var bObj = {
     id:s.id,
     actorNr:s.actorNr,
     n:s.n,
@@ -84,12 +85,43 @@ SEATS.forEach(function(s,i){
     remote:!s.b,
     g:g,
     tag:tag,
-    hp:300,
+    hp:400,
     yaw:rnd(0,6.28),
     turn:0,
     alive:true,
-    cd:rnd(3,7)
-  });
+    cd:rnd(3,7),
+    onHit: function(dmg){
+      if(!this.alive) return;
+      this.hp = Math.max(0, this.hp - dmg);
+      try{ boom(this.g.position.clone(), 28, 8); }catch(e){}
+      if(this.tag){
+        var pct = Math.max(0, this.hp/400*100);
+        var bar = this.tag.querySelector("b");
+        if(bar) bar.style.width = pct + "%";
+      }
+      /* إرسال حدث الإصابة للشبكة عبر فوتون */
+      if(window.parent){
+        window.parent.postMessage({
+          type: "kos-hit",
+          hit: {
+            id: "hit-" + (++hitSeq),
+            shooterId: SELF_ID,
+            shooterActorNr: SELF_ACTOR_NR,
+            targetId: this.id,
+            targetActorNr: this.actorNr,
+            damage: dmg
+          }
+        }, "*");
+      }
+      if(this.hp <= 0){
+        this.alive = false;
+        if(this.tag) this.tag.style.display = "none";
+        try{ boom(this.g.position.clone(), 50, 20); scene.remove(this.g); }catch(e){}
+      }
+    }
+  };
+  bots.push(bObj);
+  window.royaleShips = bots;
 });
 
 /* استقبال تحديثات اللاعبين عبر الشبكة */
