@@ -5,7 +5,57 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>سفن ضد تنين</title>
 <style>
-:root{color-scheme:dark;--bg:#0d2433;--panel:rgba(8,24,36,.82);--ink:#fff;--accent:#f59e0b;--danger:#ff3b2f;box-sizing:border-box}
+:root{
+  color-scheme:dark;
+  --bg:#05101a;
+  --panel:rgba(8, 22, 38, 0.88);
+  --ink:#f0f8ff;
+  --accent:#ffd77a;
+  --gold:linear-gradient(135deg, #ffd77a 0%, #d4a24a 50%, #9e6f1f 100%);
+  --danger:#ff4438;
+  --glow:0 0 16px rgba(255, 215, 122, 0.45);
+  box-sizing:border-box;
+}
+/* Luxury Glass HUD Bar */
+#top, #side, .hud-box {
+  background: radial-gradient(120% 80% at 50% 0%, rgba(255,215,122,0.18), transparent 70%),
+              linear-gradient(165deg, rgba(16, 32, 54, 0.92), rgba(6, 14, 26, 0.96)) !important;
+  border: 1.5px solid rgba(255, 215, 122, 0.5) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+  backdrop-filter: blur(12px) !important;
+  padding: 8px 14px !important;
+}
+.bar {
+  background: rgba(4, 10, 18, 0.85) !important;
+  border: 1px solid rgba(255, 215, 122, 0.3) !important;
+  border-radius: 8px !important;
+  height: 12px !important;
+  overflow: hidden !important;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.6) !important;
+}
+.bar i {
+  background: linear-gradient(90deg, #ff9100, #ffd77a) !important;
+  box-shadow: 0 0 10px rgba(255, 215, 122, 0.7) !important;
+}
+#dbar {
+  background: linear-gradient(90deg, #ff3b2f, #ff8a80, #ffd77a) !important;
+  box-shadow: 0 0 12px rgba(255, 59, 47, 0.8) !important;
+}
+#ammo b {
+  border-radius: 6px !important;
+  background: rgba(255,255,255,0.15) !important;
+  border: 1px solid rgba(255, 215, 122, 0.4) !important;
+}
+#ammo b.on {
+  background: linear-gradient(180deg, #ffd77a, #e69a19) !important;
+  box-shadow: 0 0 10px rgba(255, 215, 122, 0.8) !important;
+}
+#coins {
+  color: #ffd77a !important;
+  font-weight: 900 !important;
+  text-shadow: 0 0 8px rgba(255, 215, 122, 0.5) !important;
+}
 *{box-sizing:inherit}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
@@ -253,6 +303,18 @@ function stepMissiles(dt){const M=CFG.missile,D=CFG.dragon;
   emit(m.pos,V(),.7,0x8a8a8a,.3,2.2,2.2);
   if(d){if(m.pos.distanceTo(W.head)<D.headR){dmgDragon(M.dmg*2,m.pos);say("إصابة في الرأس! ×2");return false;}
    if(m.pos.distanceTo(d.pos)<D.bodyR){dmgDragon(M.dmg*(d.state==="recover"?1.5:1),m.pos);return false;}}
+  /* فحص إصابة سفن اللاعبين الآخرين في نفس البحر المشترك */
+  if(window.royaleShips&&window.royaleShips.length){
+   for(let i=0;i<window.royaleShips.length;i++){
+    const s=window.royaleShips[i];
+    if(s&&s.alive&&s.g&&m.pos.distanceTo(s.g.position)<14){
+     popDmg(M.dmg,m.pos,true);boom(m.pos,22);
+     if(typeof s.onHit==='function')s.onHit(M.dmg);
+     say("أصبت سفينة "+(s.n||"الخصم")+"! -"+M.dmg);
+     return false;
+    }
+   }
+  }
   if(m.u>=1){if(m.mode==="lock"&&d){dmgDragon(CFG.missile.dmg*(m.tgt==="head"?2:(d.state==="recover"?1.5:1)),m.pos);if(m.tgt==="head")say("إصابة في الرأس! ×2");}else splash(m.P);return false;}
   if(m.pos.y<waveH(m.pos.x,m.pos.z,W.t)){splash(m.pos);return false;}
   return m.life>0;});}
@@ -715,15 +777,20 @@ function segDist(p1,q1,p2,q2){const d1=q1.clone().sub(p1),d2=q2.clone().sub(p2),
  return p1.clone().addScaledVector(d1,s).distanceTo(p2.clone().addScaledVector(d2,t));}
 /* ---------- حلّ الضربة: مراوغة / تصدٍّ مثالي / صدّ / إصابة ---------- */
 function meleeResolve(A,T,def,mul){const dx=T.pos.x-A.pos.x,dz=T.pos.z-A.pos.z;
- if(T.inv>0){if(T.st==='dodge'&&T.dodgeT<.32&&!T.perfT){T.perfT=1.4;SFX.chime(T.pos);T.sta=Math.min(100,T.sta+40);T.en=Math.min(300,T.en+35);IS.slowT=.9;IS.slowR=.28;if(T.isP)callout('مراوغة مثالية!','#7df9ff');sparks(chest(T),16,0x7df9ff,5);}return;}
- const front=Math.abs(angDiff(Math.atan2(-dx,-dz)-T.yaw))<1.35;
+ const front=Math.abs(angDiff(Math.atan2(-dx,-dz)-T.yaw))<1.45;
  if(T.st==='guard'&&front){
-  if(T.gT<=.24){A.act=null;A.st='flinch';A.fl=.85;A.hrAmp=1;A.hrS=1;A.bt=0;addPoise(A,45);T.sta=Math.min(100,T.sta+25);T.en=Math.min(300,T.en+30);startAct(T,'parry');IS.slowT=.4;IS.slowR=.3;IS.hs=.09;W.shake=Math.max(W.shake,.5);
-   sparks(V((A.pos.x+T.pos.x)/2,T.pos.y+1.6,(A.pos.z+T.pos.z)/2),30,0xffffff,10);if(T.isP||A.isP)callout(T.isP?'تصدٍّ مثالي!':'تم صدّك!',T.isP?'#ffe27a':'#ff6a4a');return}
-  SFX.block(T.pos);T.sta-=def.dmg*.45;dmgF(T,def.dmg*.1*mul,A,{kb:def.kb*.5,poise:def.poise*.35});sparks(V((A.pos.x+T.pos.x)/2,T.pos.y+1.6,(A.pos.z+T.pos.z)/2),12,0xffe9a0,6);IS.hs=.04;
-  if(T.sta<=0){T.sta=0;T.st='stagger';T.stg=2;T.act=null;T.bt=0;callout(T.isP?'انكسر دفاعك!':'انكسر دفاعه!','#ff6a4a');}return;}
- let m=mul*(T.st==='stagger'?1.4:1)*(A.perfT>0?1.5:1),crit=Math.random()<.1;if(crit)m*=1.5;
- const hv=!!def.heavy,ok=dmgF(T,def.dmg*m,A,{kb:def.kb,poise:def.poise*mul,fl:def.fl,heavy:hv});
+  if(T.gT<=.18){A.act=null;A.st='flinch';A.fl=.75;addPoise(A,35);T.sta=Math.min(100,T.sta+15);startAct(T,'parry');
+   sparks(V((A.pos.x+T.pos.x)/2,T.pos.y+1.6,(A.pos.z+T.pos.z)/2),25,0xffffff,8);if(T.isP||A.isP)callout(T.isP?'تصدٍّ مثالي!':'تم صدّك!',T.isP?'#ffe27a':'#ff6a4a');}
+  SFX.block(T.pos);
+  /* استنزاف سريع للدفاع مع إلحاق ضرر فعلي مباشر 35% لضمان فاعلية كل ضربة */
+  T.sta-=def.dmg*0.8;
+  dmgF(T,Math.max(15,def.dmg*0.35*mul),A,{kb:def.kb*.4,poise:def.poise*.5});
+  sparks(V((A.pos.x+T.pos.x)/2,T.pos.y+1.6,(A.pos.z+T.pos.z)/2),14,0xffe9a0,6);
+  if(T.sta<=0){T.sta=0;T.st='stagger';T.stg=2.4;T.act=null;callout(T.isP?'انكسر دفاعك!':'انكسر دفاعه!','#ff4a2a');}
+  return;
+ }
+ let m=mul*(T.st==='stagger'?1.4:1)*(A.perfT>0?1.4:1),crit=Math.random()<.15;if(crit)m*=1.5;
+ const hv=!!def.heavy,ok=dmgF(T,Math.max(20,def.dmg*m),A,{kb:def.kb,poise:def.poise*mul,fl:def.fl,heavy:hv});
  if(!ok)return;A.cmb++;A.cmbT=2.6;IS.hs=Math.max(IS.hs,hv?.1:.05);W.shake=Math.max(W.shake,hv?.55:.22);W.fovK=hv?1:.4;sparks(chest(T),hv?26:14,crit?0xffd24a:0xfff0b0,hv?10:7);
  if(crit&&A.isP)callout('ضربة قاتلة!','#ffd24a');imbueHit(A,T,def.dmg*m);}
 function imbueHit(A,T,dmg){const el=A.im.el;if(!el)return;
@@ -776,7 +843,7 @@ function stepF(F,I,dt){F.lastI=I;if(dt<=0)return;
  if(F.st==='atk'&&F.act){const a2=F.act,d=a2.def;a2.t+=dt;
   if(d.ev)d.ev.forEach(([t,n])=>{if(a2.t>=t&&!a2.ev.has(n)){a2.ev.add(n);evAct(F,n);}});
   const w=d.act;F.trailOn=!!w&&a2.t>w[0]-.06&&a2.t<w[1]+.08||F.act.id==='exec'&&a2.t>.8&&a2.t<1.3;
-  if(w&&a2.t>=w[0]&&a2.t<=w[1]){const [sa,sb]=swordSeg(F);IS.f.forEach(T=>{if(T===F||!T.alive||a2.hit.has(T)||T.st==='dead')return;const dd=segDist(sa,sb,V(T.pos.x,T.pos.y+.3,T.pos.z),V(T.pos.x,T.pos.y+2.1,T.pos.z));if(dd<.65){a2.hit.add(T);meleeResolve(F,T,d,a2.mul);}});}
+  if(w&&a2.t>=w[0]&&a2.t<=w[1]){const [sa,sb]=swordSeg(F);IS.f.forEach(T=>{if(T===F||!T.alive||a2.hit.has(T)||T.st==='dead')return;const dd=segDist(sa,sb,V(T.pos.x,T.pos.y+.3,T.pos.z),V(T.pos.x,T.pos.y+2.1,T.pos.z));if(dd<1.25){a2.hit.add(T);meleeResolve(F,T,d,a2.mul);}});}
   if(d.cancel&&F.qd&&a2.t>=d.cancel){F.qd=null;F.cmbC=a2.id;F.cmbT2=1.2;const nx={L1:'L2',L2:'L3',L3:'L1'}[a2.id];if(nx&&a2.id[0]==='L'&&F.act===a2){startAct(F,nx);}}
   else if(a2.t>=d.dur){F.cmbC=a2.id[0]==='L'?a2.id:null;F.cmbT2=a2.id[0]==='L'?.5:0;F.act=null;F.st='free';F.trailOn=false;F.bt=0;F.qd=null;if(a2.id==='exec')F.exT=null;}}
  else F.trailOn=false;
