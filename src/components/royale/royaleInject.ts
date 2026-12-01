@@ -2,12 +2,12 @@
  * Script appended to the King of Seas game page at launch. It runs in the game global scope and
  * reuses the game scene, cam, W, fit, fallbackShip, goIsland.
  *
- * Keeps original game mechanics and natural island combat completely intact:
- * - Restores the original dual circular touch controllers (sL for movement on left, sR for aiming on right).
- * - Tapping or holding the right steering control (sR / right pad) triggers cannon fire while aiming.
- * - Single shared arena where all players and captains appear together in one ocean and fight each other.
- * - Robust multiplayer synchronization via Photon actor numbers and seat IDs.
- * - Top 3 survivors transition directly to the Island battle without interrupting kill-screens.
+ * Full AAA Combat Overhaul:
+ * - Floating Combat Damage Numbers (FCT) projected above targets.
+ * - Clear 3D health bars and nameplates above all players, bots, and the mountain dragon.
+ * - Realtime Combat Log / Hit Ticker displaying who attacked whom.
+ * - Multi-ship ocean battle: all ships fight each other and the dragon in the same sea.
+ * - Automatic transition of top 3 survivors to the Island of Fate.
  */
 export type RoyaleSeat = {
   id?: string;
@@ -30,53 +30,137 @@ export function royaleScript(seats: RoyaleSeat[], selfId = "offline"): string {
     }));
 
   const mySeat = seats.find((s) => s.me);
+  const myName = mySeat?.name || "أنت";
   const myActorNr = mySeat?.actorNr;
 
   return `<style>
-.ks-panel{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;z-index:8;min-width:140px;padding:8px 12px;border-radius:14px;background:linear-gradient(180deg,rgba(24,17,7,.92),rgba(10,7,3,.94));border:1.5px solid #d4a24a;box-shadow:0 6px 18px rgba(0,0,0,.6);color:#f7e3b0;font:600 12px system-ui;direction:rtl;pointer-events:none}
-.ks-panel h4{margin:0 0 6px;font-size:13px;color:#ffd77a;display:flex;justify-content:space-between;border-bottom:1px solid rgba(212,162,74,.3);padding-bottom:3px}
-.ks-panel li{list-style:none;display:flex;justify-content:space-between;gap:8px;padding:2px 0;font-size:11px}
+/* ── واجهة الناجين العليا ── */
+.ks-panel{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;z-index:9;min-width:160px;padding:10px 14px;border-radius:16px;background:radial-gradient(120% 70% at 50% 0%,rgba(255,215,122,0.18),transparent 70%),linear-gradient(165deg,rgba(16,32,54,0.94),rgba(6,14,26,0.98));border:1.5px solid rgba(255,215,122,0.55);box-shadow:0 12px 30px rgba(0,0,0,0.7),inset 0 1px 0 rgba(255,255,255,0.25);backdrop-filter:blur(12px);color:#f7e3b0;font:600 12px system-ui;direction:rtl;pointer-events:none}
+.ks-panel h4{margin:0 0 6px;font-size:13px;color:#ffd77a;display:flex;justify-content:space-between;border-bottom:1px solid rgba(212,162,74,0.3);padding-bottom:4px}
+.ks-panel li{list-style:none;display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:11px}
 .ks-panel li.dead{opacity:.35;text-decoration:line-through;color:#ff8a80}
 .ks-panel ul{margin:0;padding:0}
-.ks-tag{position:fixed;z-index:6;transform:translate(-50%,-100%);pointer-events:none;font:700 11px system-ui;color:#ffe9b0;padding:2px 8px;border-radius:8px;background:rgba(18,12,4,.85);border:1px solid #c8963e;box-shadow:0 3px 8px rgba(0,0,0,.5);white-space:nowrap}
-.ks-tag i{display:block;height:3px;margin-top:2px;background:#35250c;border-radius:2px}
-.ks-tag i b{display:block;height:100%;background:linear-gradient(90deg,#ffd77a,#ff9100);border-radius:2px}
-.ks-modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(5,4,2,.7);direction:rtl}
-.ks-card{width:min(400px,92vw);padding:24px;border-radius:24px;text-align:center;color:#f0f8ff;font-family:system-ui;background:radial-gradient(120% 70% at 50% 0%,rgba(255,215,122,0.22),transparent 70%),linear-gradient(165deg,rgba(16,32,54,0.96),rgba(6,14,26,0.99));border:1.5px solid rgba(255,215,122,0.6);box-shadow:0 24px 60px rgba(0,0,0,0.8),inset 0 1px 0 rgba(255,255,255,0.25);backdrop-filter:blur(14px)}
-.ks-card h2{margin:0 0 6px;color:#ffd77a;font-size:24px}
-.ks-card p{margin:0 0 16px;opacity:.85;line-height:1.5}
-.ks-card button{display:block;width:100%;margin:8px 0;padding:12px;border-radius:12px;font:800 15px system-ui;cursor:pointer;border:2px solid #d4a24a;background:linear-gradient(180deg,#f3c75a,#b07a22);color:#2a1a04;box-shadow:0 4px 14px rgba(0,0,0,.4)}
-.ks-card button.ghost{background:transparent;color:#f7e3b0}
+
+/* ── أشرطة الصحة والأسماء العائمة فوق السفن والتنين في الفضاء ثلاثي الأبعاد ── */
+.ks-tag{position:fixed;z-index:7;transform:translate(-50%,-100%);pointer-events:none;font:700 11px system-ui;color:#ffe9b0;padding:4px 8px;border-radius:10px;background:rgba(8,18,30,0.92);border:1.5px solid rgba(255,215,122,0.65);box-shadow:0 6px 16px rgba(0,0,0,0.75);white-space:nowrap;text-align:center;min-width:85px;transition:opacity .2s}
+.ks-tag .tag-name{display:block;font-size:11px;margin-bottom:2px;font-weight:800}
+.ks-tag .tag-hp-num{font-size:9px;color:#ffd77a;margin-top:2px;display:block;opacity:.9}
+.ks-tag i{display:block;height:5px;background:rgba(0,0,0,0.8);border-radius:3px;overflow:hidden;border:1px solid rgba(255,255,255,0.15)}
+.ks-tag i b{display:block;height:100%;width:100%;background:linear-gradient(90deg,#22c55e,#84cc16);border-radius:2px;transition:width .2s,background .3s}
+.ks-tag i b.mid{background:linear-gradient(90deg,#f59e0b,#fbbf24)}
+.ks-tag i b.low{background:linear-gradient(90deg,#ef4444,#f87171)}
+
+.ks-dragon-tag{position:fixed;z-index:7;transform:translate(-50%,-100%);pointer-events:none;font:800 12px system-ui;color:#ff8a80;padding:5px 12px;border-radius:12px;background:rgba(32,10,10,0.92);border:1.5px solid #ff4438;box-shadow:0 0 16px rgba(255,68,56,0.65);white-space:nowrap;text-align:center;min-width:110px}
+.ks-dragon-tag .dtag-name{display:block;margin-bottom:3px;color:#ff9100;font-size:12px}
+.ks-dragon-tag i{display:block;height:6px;background:rgba(0,0,0,0.85);border-radius:3px;overflow:hidden;border:1px solid rgba(255,100,80,0.3)}
+.ks-dragon-tag i b{display:block;height:100%;background:linear-gradient(90deg,#ff3b2f,#ffd77a);border-radius:2px;transition:width .2s}
+
+/* ── أرقام ومؤشرات الضرر العائمة فوق الأهداف ── */
+.ks-dmg-num{position:fixed;z-index:18;pointer-events:none;font:900 19px system-ui,sans-serif;color:#ff5252;text-shadow:0 0 10px rgba(255,60,60,0.9),0 2px 4px rgba(0,0,0,0.9);transform:translate(-50%,-50%);animation:ksFloatDmg 1.1s cubic-bezier(0.2,0.8,0.2,1) forwards;direction:ltr;will-change:transform,opacity}
+.ks-dmg-num.crit{font-size:25px;color:#ffd700;text-shadow:0 0 14px rgba(255,215,0,0.95),0 2px 6px rgba(0,0,0,0.95)}
+.ks-dmg-num.dragon{font-size:23px;color:#ff9100;text-shadow:0 0 14px rgba(255,145,0,0.9),0 2px 6px rgba(0,0,0,0.9)}
+@keyframes ksFloatDmg{
+  0%{opacity:0;transform:translate(-50%,0) scale(0.6)}
+  20%{opacity:1;transform:translate(-50%,-16px) scale(1.2)}
+  40%{transform:translate(-50%,-32px) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-70px) scale(0.85)}
+}
+
+/* ── سجل المعركة المباشر (Combat Log) ── */
+.ks-combat-log{position:fixed;bottom:max(85px,env(safe-area-inset-bottom,85px));left:12px;z-index:8;max-width:min(280px,78vw);pointer-events:none;direction:rtl;font:600 11px system-ui}
+.ks-log-title{font-size:11px;color:#ffd77a;padding:2px 6px;margin-bottom:4px;text-shadow:0 1px 4px rgba(0,0,0,0.8);font-weight:800;display:flex;align-items:center;gap:4px}
+.ks-log-list{display:flex;flex-direction:column;gap:4px}
+.ks-log-row{padding:5px 9px;border-radius:10px;background:rgba(8,20,34,0.88);border-right:3.5px solid #ffd77a;color:#f0f8ff;box-shadow:0 4px 12px rgba(0,0,0,0.55);backdrop-filter:blur(8px);animation:ksLogRowIn 0.25s ease-out;transition:opacity 0.4s ease}
+.ks-log-row.kill{border-right-color:#ef4444;color:#fca5a5;font-weight:800}
+.ks-log-row.dragon{border-right-color:#f59e0b;color:#fef08a}
+.ks-log-row.island{border-right-color:#10b981;color:#6ee7b7;font-weight:800;border:1px solid #10b981}
+@keyframes ksLogRowIn{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:translateX(0)}}
+
+/* ── نافذة الانتقال والنتائج الفاخرة ── */
+.ks-modal{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:rgba(3,8,16,0.78);backdrop-filter:blur(8px);direction:rtl}
+.ks-card{width:min(420px,92vw);padding:26px 20px;border-radius:24px;text-align:center;color:#f0f8ff;font-family:system-ui;background:radial-gradient(120% 70% at 50% 0%,rgba(255,215,122,0.25),transparent 70%),linear-gradient(165deg,rgba(16,32,54,0.98),rgba(6,14,26,0.99));border:1.5px solid rgba(255,215,122,0.65);box-shadow:0 24px 60px rgba(0,0,0,0.85),inset 0 1px 0 rgba(255,255,255,0.25);backdrop-filter:blur(16px)}
+.ks-card h2{margin:0 0 8px;color:#ffd77a;font-size:23px;font-weight:900}
+.ks-card p{margin:0 0 16px;opacity:.9;line-height:1.55;font-size:14px}
+.ks-card button{display:block;width:100%;margin:8px 0;padding:12px;border-radius:12px;font:900 15px system-ui;cursor:pointer;border:2px solid #d4a24a;background:linear-gradient(180deg,#f3c75a,#b07a22);color:#2a1a04;box-shadow:0 4px 16px rgba(0,0,0,0.45);transition:transform .15s}
+.ks-card button:active{transform:scale(0.98)}
+.ks-card button.ghost{background:transparent;color:#f7e3b0;border-color:rgba(212,162,74,0.4)}
 #over{display:none!important}
 </style>
 <script>
 (function(){
 var SEATS=${JSON.stringify(others)},
     SELF_ID=${JSON.stringify(selfId)},
+    SELF_NAME=${JSON.stringify(myName)},
     SELF_ACTOR_NR=${JSON.stringify(myActorNr || null)};
 
 var bots=[],remote={},hitSeen={},hitSeq=0,ended=false,spectate=false,meDead=false,lastShipPos=null;
 
 function rnd(a,b){return a+Math.random()*(b-a)}
 
+/* 1. قائمة الناجين */
 var panel=document.createElement("div");
 panel.className="ks-panel";
 document.body.appendChild(panel);
 
-/* إنشاء سفن المحاربين في نفس البحر المشترك */
+/* 2. سجل المعركة المباشر */
+var combatLog=document.createElement("div");
+combatLog.className="ks-combat-log";
+combatLog.innerHTML="<div class=\"ks-log-title\">⚔️ سجل المعركة</div><div class=\"ks-log-list\"></div>";
+document.body.appendChild(combatLog);
+
+function logCombat(text,type){
+  var list=combatLog.querySelector(".ks-log-list");
+  if(!list)return;
+  var row=document.createElement("div");
+  row.className="ks-log-row "+(type||"hit");
+  row.innerHTML=text;
+  list.appendChild(row);
+  while(list.children.length>5){
+    list.removeChild(list.firstChild);
+  }
+  setTimeout(function(){
+    row.style.opacity="0";
+    setTimeout(function(){if(row.parentNode)row.remove()},400);
+  },4800);
+}
+
+/* 3. إطلاق أرقام ومؤشرات الضرر العائمة فوق الأهداف */
+function spawnFloatingDmg(text,worldPos,isCrit,isDragon){
+  try{
+    if(!worldPos||!cam)return;
+    var v=worldPos.clone().project(cam);
+    if(v.z>=1||Math.abs(v.x)>1.1||Math.abs(v.y)>1.1)return;
+    var d=document.createElement("div");
+    d.className="ks-dmg-num"+(isCrit?" crit":"")+(isDragon?" dragon":"");
+    d.textContent=text;
+    d.style.left=((v.x+1)/2*innerWidth)+"px";
+    d.style.top=((1-v.y)/2*innerHeight)+"px";
+    document.body.appendChild(d);
+    d.addEventListener("animationend",function(){d.remove()});
+    setTimeout(function(){if(d.parentNode)d.remove()},1200);
+  }catch(e){}
+}
+
+/* 4. وسم التنين العائم */
+var dragonTag=document.createElement("div");
+dragonTag.className="ks-dragon-tag";
+dragonTag.innerHTML="<span class=\"dtag-name\">🐉 التنين الجبلي</span><i><b></b></i>";
+dragonTag.style.display="none";
+document.body.appendChild(dragonTag);
+
+/* 5. إنشاء سفن المحاربين في نفس البحر المشترك */
 SEATS.forEach(function(s,i){
   var g;
   try{g=fit(fallbackShip(),CFG.ship.len,true)}catch(e){g=new THREE.Group()}
-  var a=i/SEATS.length*6.283, d=rnd(65,150);
+  var a=i/SEATS.length*6.283, d=rnd(70,160);
   g.position.set(Math.cos(a)*d,0,Math.sin(a)*d);
   scene.add(g);
 
   var tag=document.createElement("div");
   tag.className="ks-tag";
-  tag.innerHTML=s.n+"<i><b></b></i>";
+  tag.innerHTML="<span class=\"tag-name\">"+s.n+"</span><i><b></b></i><span class=\"tag-hp-num\">400 HP</span>";
   document.body.appendChild(tag);
 
-  window.royaleShips = bots;
   var bObj = {
     id:s.id,
     actorNr:s.actorNr,
@@ -86,18 +170,28 @@ SEATS.forEach(function(s,i){
     g:g,
     tag:tag,
     hp:400,
+    maxHp:400,
     yaw:rnd(0,6.28),
     turn:0,
     alive:true,
-    cd:rnd(3,7),
-    onHit: function(dmg){
+    cd:rnd(2.5,6),
+    onHit: function(dmg,shooterName){
       if(!this.alive) return;
       this.hp = Math.max(0, this.hp - dmg);
       try{ boom(this.g.position.clone(), 28, 8); }catch(e){}
+      spawnFloatingDmg("-"+dmg, this.g.position.clone().add(new THREE.Vector3(0,10,0)), dmg>=60, false);
+      if(shooterName){
+        logCombat("💥 <b>"+shooterName+"</b> أصاب <b>"+this.n+"</b> بـ "+dmg+" ضرر");
+      }
       if(this.tag){
-        var pct = Math.max(0, this.hp/400*100);
+        var pct = Math.max(0, this.hp/this.maxHp*100);
         var bar = this.tag.querySelector("b");
-        if(bar) bar.style.width = pct + "%";
+        if(bar){
+          bar.style.width = pct + "%";
+          bar.className = pct > 60 ? "" : pct > 30 ? "mid" : "low";
+        }
+        var num = this.tag.querySelector(".tag-hp-num");
+        if(num) num.textContent = Math.ceil(this.hp) + " HP";
       }
       /* إرسال حدث الإصابة للشبكة عبر فوتون */
       if(window.parent){
@@ -106,6 +200,7 @@ SEATS.forEach(function(s,i){
           hit: {
             id: "hit-" + (++hitSeq),
             shooterId: SELF_ID,
+            shooterName: SELF_NAME,
             shooterActorNr: SELF_ACTOR_NR,
             targetId: this.id,
             targetActorNr: this.actorNr,
@@ -114,15 +209,13 @@ SEATS.forEach(function(s,i){
         }, "*");
       }
       if(this.hp <= 0){
-        this.alive = false;
-        if(this.tag) this.tag.style.display = "none";
-        try{ boom(this.g.position.clone(), 50, 20); scene.remove(this.g); }catch(e){}
+        kill(this, shooterName || "قذيفة مجهولة");
       }
     }
   };
   bots.push(bObj);
-  window.royaleShips = bots;
 });
+window.royaleShips = bots;
 
 /* استقبال تحديثات اللاعبين عبر الشبكة */
 window.addEventListener("message",function(e){
@@ -142,17 +235,21 @@ window.addEventListener("message",function(e){
 
     var isMe = (h.targetId===SELF_ID) || (SELF_ACTOR_NR&&h.targetActorNr===SELF_ACTOR_NR);
     if(isMe && W.ship && typeof W.ship.hp==="number"){
-      W.ship.hp=Math.max(0, W.ship.hp-(h.damage||50));
+      var dmg = h.damage || 50;
+      W.ship.hp=Math.max(0, W.ship.hp-dmg);
       try{boom(W.ship.pos.clone(),35,10)}catch(err){}
-      if(W.ship.hp<=0) W.over=true;
+      spawnFloatingDmg("-"+dmg, W.ship.pos.clone().add(new THREE.Vector3(0,10,0)), dmg>=60, false);
+      logCombat("💥 <b>"+(h.shooterName||"قبطان منافس")+"</b> أصاب سفينتك بـ "+dmg+" ضرر", "kill");
+      if(W.ship.hp<=0){
+        W.over=true;
+        logCombat("☠️ <b>غرفت سفينتك</b> بيد "+(h.shooterName||"الأعداء"), "kill");
+      }
     } else {
       var t=bots.find(function(x){
         return x.id===h.targetId || (x.actorNr&&x.actorNr===h.targetActorNr);
       });
       if(t && t.alive){
-        t.hp=Math.max(0, t.hp-(h.damage||50));
-        try{boom(t.g.position.clone(),35,10)}catch(err){}
-        if(t.hp<=0) kill(t);
+        t.onHit(h.damage || 50, h.shooterName);
       }
     }
   }
@@ -186,18 +283,20 @@ function alive(){
 
 function render(){
   var rows=bots.map(function(b){
-    return "<li class=\""+(b.alive?"":"dead")+"\"><span>"+b.n+"</span><span>"+(b.alive?Math.ceil(b.hp/3)+"%":"غرق")+"</span></li>";
+    return "<li class=\""+(b.alive?"":"dead")+"\"><span>"+b.n+"</span><span>"+(b.alive?Math.ceil(b.hp/b.maxHp*100)+"%":"غرق")+"</span></li>";
   }).join("");
-  panel.innerHTML="<h4><span>الناجون</span><span>"+alive()+" / "+(bots.length+1)+"</span></h4><ul><li class=\""+(meDead?"dead":"")+"\"><span>أنت</span><span>"+(meDead?"غرق":Math.max(0,Math.ceil((W.ship?W.ship.hp:100)/3))+"%")+"</span></li>"+rows+"</ul>";
+  var myHpPct = (meDead ? 0 : Math.max(0, Math.ceil((W.ship ? W.ship.hp : 400)/4)));
+  panel.innerHTML="<h4><span>الناجون في البحر</span><span>"+alive()+" / "+(bots.length+1)+"</span></h4><ul><li class=\""+(meDead?"dead":"")+"\"><span>أنت ("+SELF_NAME+")</span><span>"+(meDead?"غرق":myHpPct+"%")+"</span></li>"+rows+"</ul>";
 }
 
-function kill(b){
+function kill(b,byName){
   if(!b.alive)return;
   b.alive=false;
   b.hp=0;
   scene.remove(b.g);
-  b.tag.remove();
-  try{boom(b.g.position.clone(),60,14)}catch(e){}
+  if(b.tag) b.tag.remove();
+  try{boom(b.g.position.clone(),65,16)}catch(e){}
+  logCombat("☠️ سقطت سفينة <b>"+b.n+"</b>"+(byName?" بيد "+byName:" غرقاً!"), "kill");
   render();
   check();
 }
@@ -222,14 +321,17 @@ function modal(t,p,btns){
 }
 
 function triggerIsland(){
+  logCombat("⚡ بدء الانتقال الجماعي لأقوى 3 قراصنة إلى جزيرة المصير!", "island");
   setTimeout(function(){
     bots.forEach(function(b){
       if(b.g.parent)scene.remove(b.g);
-      b.tag.remove();
+      if(b.tag) b.tag.remove();
     });
     panel.style.display="none";
+    combatLog.style.display="none";
+    if(dragonTag) dragonTag.style.display="none";
     if(meDead){
-      modal("انتهت معركة البحر","انتقل الناجون الثلاثة إلى جزيرة المصير",[["الخروج للميناء",exit]]);
+      modal("انتهت المعركة البحرية","انتقل أقوى 3 ناجين إلى جزيرة المصير للمبارزة النهائية",[["الخروج للميناء",exit]]);
       return;
     }
     try{goIsland()}catch(err){console.error(err)}
@@ -245,7 +347,7 @@ function check(){
   }
 }
 
-/* حلقة اللعب وتحديث حركة السفن والمقذوفات في البحر المشترك */
+/* حلقة اللعب والمحاكاة: الرماية، حركة السفن، وفحص التنين */
 var last=performance.now(), v=new THREE.Vector3();
 function step(now){
   requestAnimationFrame(step);
@@ -256,11 +358,40 @@ function step(now){
   if(!meDead && W.over && W.ship && W.ship.hp<=0){
     meDead=true;
     render();
-    modal("غرقت سفينتك","يمكنك متابعة قتال القراصنة أو الخروج للميناء",[["متابعة المشاهدة",function(){spectate=true}],["الخروج",exit,1]]);
+    modal("غرقت سفينتك","يمكنك متابعة قتال القراصنة المتبقين أو العودة للميناء",[["متابعة المشاهدة",function(){spectate=true}],["الخروج للميناء",exit,1]]);
     check();
   }
 
-  var me=W.ship && W.ship.pos;
+  var mePos=W.ship && W.ship.pos;
+  var d=W.dragon;
+
+  // تحديث شريط التنين العائم في 3D
+  if(d && d.pos && dragonTag){
+    v.set(d.pos.x, d.pos.y+16, d.pos.z).project(cam);
+    var dOn = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
+    dragonTag.style.display = dOn ? "block" : "none";
+    if(dOn){
+      dragonTag.style.left = ((v.x+1)/2*innerWidth)+"px";
+      dragonTag.style.top = ((1-v.y)/2*innerHeight)+"px";
+      var dPct = Math.max(0, d.hp/d.maxHp*100);
+      var dBar = dragonTag.querySelector("b");
+      if(dBar) dBar.style.width = dPct + "%";
+    }
+  } else if(dragonTag) {
+    dragonTag.style.display = "none";
+  }
+
+  // فحص إصابات قذائف اللاعب على التنين
+  if(W.missiles && d && d.pos){
+    W.missiles.forEach(function(m){
+      if(m.P && !m.dragonLogged && Math.hypot(m.P.x - d.pos.x, m.P.z - d.pos.z) < 22 && Math.abs(m.P.y - d.pos.y) < 24){
+        m.dragonLogged = true;
+        var dmgVal = 65;
+        spawnFloatingDmg("-"+dmgVal+" 🐉", d.pos.clone().add(new THREE.Vector3(0,12,0)), true, true);
+        logCombat("🐉 <b>"+SELF_NAME+"</b> أصاب التنين بـ "+dmgVal+" ضرر!", "dragon");
+      }
+    });
+  }
 
   bots.forEach(function(b){
     if(!b.alive) return;
@@ -270,7 +401,7 @@ function step(now){
       var r=remote[b.id] || (b.actorNr ? remote["actor-"+b.actorNr] : null) || remote["name-"+b.n];
       if(r && r.state){
         var st=r.state;
-        if(st.alive===false){kill(b);return}
+        if(st.alive===false){kill(b, "الأعداء");return}
         if(st.pos){
           p.x += (st.pos.x - p.x) * 0.35;
           p.y += (st.pos.y - p.y) * 0.35;
@@ -282,10 +413,10 @@ function step(now){
         }
       }
     } else {
-      // إبحار ومناورة البوتات الذاتية
+      // إبحار ومناورة البوتات الذاتية بذكاء
       b.turn -= dt;
       if(b.turn <= 0){
-        b.turn = rnd(1.5, 3.5);
+        b.turn = rnd(2.0, 4.0);
         b.ty = rnd(0, 6.28);
       }
       var R=Math.hypot(p.x, p.z);
@@ -297,15 +428,32 @@ function step(now){
       try{p.y=waveH(p.x, p.z, W.t||0)*.6}catch(e){}
       b.g.rotation.y = -b.yaw + Math.PI/2;
 
-      // إطلاق نيران المدافع
+      // إطلاق نيران المدافع بين السفن ومع التنين
       b.cd -= dt;
       if(b.cd <= 0){
-        b.cd = rnd(3.5, 7);
-        var foes = bots.filter(function(o){return o.alive && o!==b && !o.remote});
-        if(foes.length){
-          var f=foes[(Math.random()*foes.length)|0];
-          f.hp -= rnd(30, 65);
-          if(f.hp <= 0) kill(f);
+        b.cd = rnd(3.5, 6.5);
+        // استهداف التنين أو أقرب سفينة منافسة
+        if(d && Math.random() < 0.45){
+          var dmgToDragon = Math.floor(rnd(35, 65));
+          d.hp = Math.max(0, d.hp - dmgToDragon);
+          spawnFloatingDmg("-"+dmgToDragon, d.pos.clone().add(new THREE.Vector3(0,10,0)), false, true);
+          logCombat("💥 <b>"+b.n+"</b> قصف التنين بـ "+dmgToDragon+" ضرر", "dragon");
+          try{boom(d.pos.clone(), 30, 8)}catch(e){}
+        } else {
+          var foes = bots.filter(function(o){return o.alive && o!==b});
+          if(mePos && !meDead && Math.random() < 0.35) {
+            // استهداف سفينة اللاعب
+            var myDmg = Math.floor(rnd(25, 45));
+            W.ship.hp = Math.max(0, W.ship.hp - myDmg);
+            spawnFloatingDmg("-"+myDmg, mePos.clone().add(new THREE.Vector3(0,8,0)), false, false);
+            logCombat("💥 <b>"+b.n+"</b> أصاب سفينتك بـ "+myDmg+" ضرر", "kill");
+            try{boom(mePos.clone(), 25, 6)}catch(e){}
+            if(W.ship.hp <= 0) W.over = true;
+          } else if(foes.length){
+            var targetFoe = foes[(Math.random()*foes.length)|0];
+            var fDmg = Math.floor(rnd(30, 60));
+            targetFoe.onHit(fDmg, b.n);
+          }
         }
       }
     }
@@ -313,38 +461,29 @@ function step(now){
     // تصادم قذائف اللاعب مع سفن المحاربين الآخرين
     if(W.missiles){
       W.missiles.forEach(function(m){
-        if(m.P && !m.ksHit && Math.hypot(m.P.x - p.x, m.P.z - p.z) < 13 && m.P.y < 20){
+        if(m.P && !m.ksHit && Math.hypot(m.P.x - p.x, m.P.z - p.z) < 14 && m.P.y < 22){
           m.ksHit = true;
           m.life = 0;
-          b.hp -= 50;
-          try{boom(m.P.clone(), 30, 8)}catch(e){}
-
-          if(b.remote){
-            var hit={
-              id:SELF_ID+"-"+(++hitSeq),
-              shooterId:SELF_ID,
-              shooterActorNr:SELF_ACTOR_NR,
-              targetId:b.id,
-              targetActorNr:b.actorNr,
-              damage:50
-            };
-            hitSeen[hit.id]=true;
-            parent.postMessage({type:"kos-hit", hit:hit}, "*");
-          }
-
-          if(b.hp <= 0) kill(b);
+          b.onHit(55, SELF_NAME);
         }
       });
     }
 
-    // شريط صحة واسم السفينة في الفضاء ثلاثي الأبعاد
-    v.set(p.x, p.y+14, p.z).project(cam);
-    var on = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 && Math.hypot(p.x-(me?me.x:0), p.z-(me?me.z:0)) < 420;
+    // موقع وتحديث شريط صحة واسم السفينة في الفضاء ثلاثي الأبعاد
+    v.set(p.x, p.y+15, p.z).project(cam);
+    var on = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 && Math.hypot(p.x-(mePos?mePos.x:0), p.z-(mePos?mePos.z:0)) < 440;
     b.tag.style.display = on ? "block" : "none";
     if(on){
       b.tag.style.left = ((v.x+1)/2*innerWidth)+"px";
       b.tag.style.top = ((1-v.y)/2*innerHeight)+"px";
-      b.tag.querySelector("b").style.width = Math.max(0, b.hp/3)+"%";
+      var pct = Math.max(0, b.hp/b.maxHp*100);
+      var bar = b.tag.querySelector("b");
+      if(bar){
+        bar.style.width = pct + "%";
+        bar.className = pct > 60 ? "" : pct > 30 ? "mid" : "low";
+      }
+      var num = b.tag.querySelector(".tag-hp-num");
+      if(num) num.textContent = Math.ceil(b.hp) + " HP";
     }
   });
 
