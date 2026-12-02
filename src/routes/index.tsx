@@ -23,13 +23,13 @@ import { FishingFleet } from "@/components/FishingFleet";
 import { CALIB_EVENT } from "@/components/FleetCalibrator";
 import { usePlayer } from "@/hooks/usePlayer";
 import { useStageScale } from "@/hooks/useStageScale";
-import { saveThemeToAccount } from "@/lib/player";
+import { saveActiveFleetToAccount, saveSeaWorldToAccount, saveThemeToAccount } from "@/lib/player";
 import { isMuted, playAmbient, playSfx, setMuted, stopAllSounds } from "@/lib/sound";
 import { FishMarket } from "@/routes/fish-market";
 import { Shipyard } from "@/routes/shipyard";
 import { ChatPage } from "@/routes/chat";
 import { SettingsPage } from "@/routes/settings";
-import { PirateProfile } from "@/components/battle/PirateProfile";
+import { CaptainOceanVisit } from "@/components/CaptainOceanVisit";
 import { BattleScreen } from "@/components/battle/BattleScreen";
 import { KingOfSeasButton, prepareGame } from "@/components/royale/KingOfSeas";
 import { KingOfSeas } from "@/components/royale/PlayroomKingOfSeas";
@@ -37,6 +37,8 @@ import { useDuelHub } from "@/components/DuelHub";
 import { touchPresence } from "@/lib/player";
 import { DuelRequests } from "@/components/DuelRequests";
 import { isDecoy } from "@/components/LiveDuels";
+import { activeFleetIds, fleetForShip, preloadCaptainOcean } from "@/lib/captainOcean";
+import { fleetCatalog, getEquippedShip, getEquippedShipCode, setEquippedShipCode } from "@/lib/fleetCatalog";
 import {
   currentPhase,
   defaultTheme,
@@ -130,6 +132,8 @@ function Index() {
   const [seaParams, setSeaParams] = useState<SeaParams>({});
   const seaWorld = getSeaWorld(seaWorldId);
   const seaEngine = useRef<SeaEngine | null>(null);
+  const syncedOceanOwner = useRef<string | null>(null);
+  const syncedFleetOwner = useRef<string | null>(null);
   useEffect(() => {
     // Studio edits (scene + water dials) drive the home sea; ship placement stays on its lanes.
     const applyStudio = (c: StudioConfig) => { setSeaParams(c.params); setSeaWorldId(c.themeId); };
@@ -154,6 +158,44 @@ function Index() {
       saveThemeId(player.theme_id);
     }
   }, [player?.theme_id]);
+
+  useEffect(() => {
+    if (!player?.id || syncedOceanOwner.current === player.id) return;
+    syncedOceanOwner.current = player.id;
+    const selectedWorld = player.sea_world || loadSeaWorldId();
+    setSeaWorldId(selectedWorld);
+    saveSeaWorldId(selectedWorld);
+    if (!player.sea_world) void saveSeaWorldToAccount(player.id, selectedWorld);
+  }, [player?.id, player?.sea_world]);
+
+  useEffect(() => {
+    if (!player?.id || syncedFleetOwner.current === player.id) return;
+    syncedFleetOwner.current = player.id;
+    if (Array.isArray(player.active_fleet) && player.active_fleet.length > 0) {
+      const selectedId = activeFleetIds(player.active_fleet)[0];
+      const savedShip = fleetCatalog.find((ship) => ship.id === selectedId);
+      if (savedShip) {
+        setEquippedShipCode(savedShip.code);
+        return;
+      }
+    }
+    const localShip = fleetCatalog.find((ship) => ship.code === getEquippedShipCode()) ?? getEquippedShip();
+    void saveActiveFleetToAccount(player.id, fleetForShip(localShip.id));
+  }, [player?.id, player?.active_fleet]);
+
+  useEffect(() => {
+    if (!player?.id) return;
+    const onActiveShipChange = (event: Event) => {
+      const eventCode = (event as CustomEvent<{ code?: string }>).detail?.code;
+      const code = typeof eventCode === "string" ? eventCode : getEquippedShipCode();
+      const baseShip = fleetCatalog.find((ship) => ship.code === code);
+      const customId = /^custom-ship-(\d+)$/.exec(code)?.[1];
+      const shipId = baseShip?.id ?? (customId ? Number(customId) : null);
+      if (shipId && Number.isInteger(shipId)) void saveActiveFleetToAccount(player.id, fleetForShip(shipId));
+    };
+    window.addEventListener("tos:active-ship-changed", onActiveShipChange);
+    return () => window.removeEventListener("tos:active-ship-changed", onActiveShipChange);
+  }, [player?.id]);
 
   const selectTheme = (id: string) => {
     setThemeId(id);
@@ -257,6 +299,7 @@ function Index() {
       {shopOpen && (
         <GameStore
           activeId={themeId}
+          playerId={player?.id}
           onSelect={selectTheme}
           onClose={() => setShopOpen(false)}
           gold={(player as any)?.coins ?? (player as any)?.gold ?? 100000}
@@ -295,13 +338,13 @@ function Index() {
           <ChatPage key={chatPeer?.id ?? "none"} peer={chatPeer} />
         </GameWindow>
       )}
-      {win === "stats" && <GameWindow title="سجل القباطنة" size="lg" onClose={() => setWin(null)}><RankingsWindow me={player} online={lobby.others} onPick={(p) => { setWin(null); setProfile(p); }} /></GameWindow>}
-      {profile && !foe && <PirateProfile player={profile} live={lobby.others.some((o) => o.id === profile.id)} isMe={profile.id === player?.id} onClose={() => setProfile(null)} onMessage={() => { if (isDecoy(profile.id)) { setDuelNotice(`${profile.name} في وسط معركة الآن — جرّب مراسلته لاحقاً`); setProfile(null); return; } setChatPeer(profile); setProfile(null); setWin("chat"); }} onAttack={() => { void attack(profile); }} />}
+      {win === "stats" && <GameWindow title="سجل القباطنة" size="lg" onClose={() => setWin(null)}><RankingsWindow me={player} online={lobby.others} onPick={(p) => { preloadCaptainOcean(p); setWin(null); setProfile(p); }} /></GameWindow>}
+      {profile && !foe && <CaptainOceanVisit player={profile} live={lobby.others.some((o) => o.id === profile.id)} isMe={profile.id === player?.id} onClose={() => setProfile(null)} onMessage={() => { if (isDecoy(profile.id)) { setDuelNotice(`${profile.name} في وسط معركة الآن — جرّب مراسلته لاحقاً`); setProfile(null); return; } setChatPeer(profile); setProfile(null); setWin("chat"); }} onAttack={() => { void attack(profile); }} />}
       <DuelRequests incoming={null} outgoing={null} notice={duelNotice} onCancel={lobby.cancelOutgoing} onDismiss={() => setDuelNotice(null)} onAnswer={() => undefined} />
       {foe && player && <BattleScreen me={player} foe={foe} {...(duel ? { online: duel } : {})} onClose={() => { setFoe(null); setDuel(null); setProfile(null); }} />}
       {win === "bag" && <GameWindow title="مخزن العتاد" size="lg" onClose={() => setWin(null)}><InventoryWindow player={player} /></GameWindow>}
       {win === "alerts" && <GameWindow title="التنبيهات" size="lg" onClose={() => setWin(null)}><AlertsWindow /></GameWindow>}
-      {win === "enemies" && <GameWindow title="البحث عن القراصنة" hint="ابحث عن قرصان واضغط لعرض ملفه" size="lg" onClose={() => setWin(null)}><RankingsWindow me={player} online={lobby.others} onRefresh={lobby.refresh} initial="events" onPick={(p) => { setWin(null); setProfile(p); }} /></GameWindow>}
+      {win === "enemies" && <GameWindow title="البحث عن القراصنة" hint="ابحث عن قرصان واضغط لزيارة محيطه" size="lg" onClose={() => setWin(null)}><RankingsWindow me={player} online={lobby.others} onRefresh={lobby.refresh} initial="events" onPick={(p) => { preloadCaptainOcean(p); setWin(null); setProfile(p); }} /></GameWindow>}
        {win === "tribe" && <GameWindow title="القبيلة" size="xl" onClose={() => setWin(null)}><TribesPage /></GameWindow>}
       {win === "settings" && (
         <GameWindow title="الإعدادات" size="md" onClose={() => setWin(null)}>

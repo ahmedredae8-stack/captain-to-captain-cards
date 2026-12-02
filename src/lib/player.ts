@@ -9,8 +9,8 @@ export type Player = {
   avatar_index?: number;
   avatar_url?: string | null;
   score?: number;
-  sea_world?: string;
-  active_fleet?: number[];
+  sea_world?: string | null;
+  active_fleet?: number[] | null;
   coins?: number;
   gems?: number;
 };
@@ -103,11 +103,11 @@ export async function saveAvatarUrl(id: string, url: string | null) {
 }
 
 export async function saveSeaWorldToAccount(id: string, worldId: string) {
-  await supabase.from("players").update({ sea_world: worldId } as never).eq("id", id);
+  await supabase.from("players").update({ sea_world: worldId }).eq("id", id);
 }
 
 export async function saveActiveFleetToAccount(id: string, fleetIds: number[]) {
-  await supabase.from("players").update({ active_fleet: fleetIds } as never).eq("id", id);
+  await supabase.from("players").update({ active_fleet: fleetIds }).eq("id", id);
 }
 
 export async function buyShipOnAccount(playerId: string, catalogId: number, price: number, currency: string) {

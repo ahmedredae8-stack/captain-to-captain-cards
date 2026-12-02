@@ -239,6 +239,7 @@ export type Database = {
       }
       players: {
         Row: {
+          active_fleet: number[] | null
           avatar_index: number
           avatar_url: string | null
           created_at: string
@@ -246,12 +247,14 @@ export type Database = {
           last_seen: string
           name: string
           score: number
+          sea_world: string | null
           theme_id: string
           user_id: string | null
           username_norm: string | null
         }
         ComputedFields: never
         Insert: {
+          active_fleet?: number[] | null
           avatar_index?: number
           avatar_url?: string | null
           created_at?: string
@@ -259,11 +262,13 @@ export type Database = {
           last_seen?: string
           name: string
           score?: number
+          sea_world?: string | null
           theme_id?: string
           user_id?: string | null
           username_norm?: string | null
         }
         Update: {
+          active_fleet?: number[] | null
           avatar_index?: number
           avatar_url?: string | null
           created_at?: string
@@ -271,6 +276,7 @@ export type Database = {
           last_seen?: string
           name?: string
           score?: number
+          sea_world?: string | null
           theme_id?: string
           user_id?: string | null
           username_norm?: string | null
@@ -458,6 +464,7 @@ export type Database = {
     Views: {
       player_public_profiles: {
         Row: {
+          active_fleet: number[] | null
           avatar_index: number | null
           avatar_url: string | null
           created_at: string | null
@@ -465,10 +472,12 @@ export type Database = {
           last_seen: string | null
           name: string | null
           score: number | null
+          sea_world: string | null
           theme_id: string | null
         }
         ComputedFields: never
         Insert: {
+          active_fleet?: number[] | null
           avatar_index?: number | null
           avatar_url?: string | null
           created_at?: string | null
@@ -476,9 +485,11 @@ export type Database = {
           last_seen?: string | null
           name?: string | null
           score?: number | null
+          sea_world?: string | null
           theme_id?: string | null
         }
         Update: {
+          active_fleet?: number[] | null
           avatar_index?: number | null
           avatar_url?: string | null
           created_at?: string | null
@@ -486,6 +497,7 @@ export type Database = {
           last_seen?: string | null
           name?: string | null
           score?: number | null
+          sea_world?: string | null
           theme_id?: string | null
         }
         Relationships: []

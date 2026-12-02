@@ -16,6 +16,8 @@ export type LobbyMeta = {
   avatar_index?: number | undefined;
   avatar_url?: string | null | undefined;
   score?: number | undefined;
+  sea_world?: string | null | undefined;
+  active_fleet?: number[] | null | undefined;
   waiting: boolean;
   where?: string | undefined;
   ts: number;
@@ -67,6 +69,8 @@ export function metaOf(player: Player, waiting: boolean, where?: string): LobbyM
     avatar_index: player.avatar_index,
     avatar_url: player.avatar_url,
     score: player.score ?? 0,
+    sea_world: player.sea_world,
+    active_fleet: player.active_fleet,
     waiting,
     where,
     ts: Date.now(),
@@ -84,6 +88,8 @@ export function playerFromMeta(m: LobbyMeta): Player {
     avatar_index: m.avatar_index ?? 0,
     avatar_url: m.avatar_url ?? null,
     score: m.score ?? 0,
+    sea_world: m.sea_world ?? null,
+    active_fleet: m.active_fleet ?? null,
   };
 }
 

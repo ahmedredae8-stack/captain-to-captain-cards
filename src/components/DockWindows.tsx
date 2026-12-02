@@ -37,7 +37,7 @@ export function RankingsWindow({ onPick, me, online = [], onRefresh: _onRefresh,
       } catch { /* public view may be unavailable */ }
       if (!rows.length) {
         try {
-          const { data, error } = await supabase.from("players").select("id,name,theme_id,avatar_index,score,last_seen,created_at,avatar_url").order("score", { ascending: false }).limit(30);
+          const { data, error } = await supabase.from("players").select("id,name,theme_id,avatar_index,score,last_seen,created_at,avatar_url,sea_world,active_fleet").order("score", { ascending: false }).limit(30);
           if (!error && Array.isArray(data)) rows = data.filter((p) => p?.id && p?.name) as unknown as Player[];
         } catch { /* public read may be restricted */ }
       }

@@ -39,7 +39,7 @@ export function LiveDuels({ me, online = [], onPick }: {
       if (!rows.length) {
         try {
           const { data, error } = await supabase.from("players")
-            .select("id,name,theme_id,avatar_index,score,last_seen,created_at,avatar_url")
+            .select("id,name,theme_id,avatar_index,score,last_seen,created_at,avatar_url,sea_world,active_fleet")
             .order("last_seen", { ascending: false }).limit(200);
           if (!error && Array.isArray(data)) rows = data.filter((p) => p?.id && p?.name) as unknown as Player[];
         } catch { /* public read may be restricted */ }

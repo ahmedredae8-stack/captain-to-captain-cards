@@ -21,18 +21,47 @@ type ShieldInfo = { tier: 1 | 2 | 3 | 4 | 5; id: string; name_ar: string; blocks
 export const SHIELDS = shieldData.shields as unknown as ShieldInfo[];
 const BLOCK_AR: Record<string, string> = { kinetic: "المقذوفات", fire: "النار", ice: "الجليد", electric: "البرق", pierce: "الاختراق", ultimate: "الضربة القاضية" };
 
-function SeaWorlds() {
+function SeaWorlds({ playerId, ships, art }: { playerId?: string; ships: LiveShip[]; art: ReturnType<typeof useArtworkMap> }) {
   const [id, setId] = useState(SEA_WORLDS[0]!.id);
-  useEffect(() => setId(loadSeaWorldId()), []);
+  const [shipCode, setShipCode] = useState(fleetCatalog[0]?.code ?? "T01_01");
+  const [lanes, setLanes] = useState(defaultLanes);
+  useEffect(() => {
+    setId(loadSeaWorldId());
+    setShipCode(getEquippedShipCode());
+    const onShipChange = (event: Event) => {
+      const code = (event as CustomEvent<{ code?: string }>).detail?.code;
+      setShipCode(typeof code === "string" ? code : getEquippedShipCode());
+    };
+    window.addEventListener("tos:active-ship-changed", onShipChange);
+    return () => window.removeEventListener("tos:active-ship-changed", onShipChange);
+  }, []);
+  useEffect(() => {
+    let active = true;
+    setLanes(cachedLanes(id));
+    void fetchLanes(id).then((next) => {
+      if (active && next.length) setLanes(next);
+    });
+    return () => { active = false; };
+  }, [id]);
   const world = getSeaWorld(id);
+  const selectedShip = ships.find((ship) => ship.code === shipCode) ?? fleetCatalog.find((ship) => ship.code === shipCode) ?? ships[0] ?? fleetCatalog[0];
+  const previewShips = selectedShip ? lanes.slice(0, 3).map((lane, index) => ({
+    id: `store-preview-${index}`,
+    src: resolveShipArtwork(art, selectedShip.id, "idle", selectedShip.hull),
+    x: lane.dockX / 100,
+    y: lane.dockY / 100,
+    width: lane.size / 100,
+    waterline: 0.86,
+    visible: true,
+  })) : [];
   return (
     <>
       <p className="store-section-note">بحر حي يتحرك مع سفينتك — اختر عالمك</p>
-      <div className="sea-world-live"><SeaScene theme={world} ships={[]} style={{ aspectRatio: "16 / 10", width: "100%" }} /><span>{world.name}</span></div>
+      <div className="sea-world-live"><SeaScene theme={world} ships={previewShips} style={{ aspectRatio: "16 / 10", width: "100%" }} /><span>{world.name} · {selectedShip?.name ?? "سفن القبطان"}</span></div>
       <ul className="store-grid store-worlds">
         {SEA_WORLDS.map((w) => (
           <li key={w.id}>
-            <Button variant="ghost" onClick={() => { playSfx("click", 0.6); setId(w.id); saveSeaWorldId(w.id); }} className={w.id === id ? "store-product world-card selected" : "store-product world-card"}>
+            <Button variant="ghost" onClick={() => { playSfx("click", 0.6); setId(w.id); saveSeaWorldId(w.id); if (playerId) void saveSeaWorldToAccount(playerId, w.id); }} className={w.id === id ? "store-product world-card selected" : "store-product world-card"}>
               <span className="world-preview"><img src={w.thumb} alt="" loading="lazy" /></span>
               <span className="product-copy"><strong>{w.name}</strong><small>{w.id === id ? "العالم الحالي" : "مجاني"}</small></span>
               {w.id === id && <Check className="product-check" />}
@@ -43,10 +72,12 @@ function SeaWorlds() {
     </>
   );
 }
-import { tripLabel } from "@/lib/fleetCatalog";
+import { fleetCatalog, getEquippedShipCode, tripLabel } from "@/lib/fleetCatalog";
 import { useLiveShips, type LiveShip } from "@/lib/shipOverrides";
 import { ShipCard, isShipOwned } from "@/components/ShipCard";
 import { fmt } from "@/lib/ships";
+import { cachedLanes, defaultLanes, fetchLanes } from "@/lib/fleetLayout";
+import { saveSeaWorldToAccount } from "@/lib/player";
 
 import { currentPhase, phaseLabel, themes } from "@/lib/themes";
 import { playSfx } from "@/lib/sound";
@@ -80,6 +111,7 @@ export function GameStore({
   gems = 0,
   avatarUrl,
   avatarIndex = 0,
+  playerId,
   onSpend,
 }: {
   activeId: string;
@@ -89,6 +121,7 @@ export function GameStore({
   gems?: number;
   avatarUrl?: string | null | undefined;
   avatarIndex?: number;
+  playerId?: string;
   onSpend?: (kind: "gold" | "gems", amount: number) => boolean;
 }) {
   const resolvedAvatarSrc = avatarUrl || CAPTAINS[Math.abs(avatarIndex) % CAPTAINS.length];
@@ -139,7 +172,7 @@ export function GameStore({
         </nav>
         <p className="store-banner">{sectionTitle[tab]}</p>
         <div className="store-body">
-          {tab === "worlds" && <SeaWorlds />}
+          {tab === "worlds" && <SeaWorlds playerId={playerId} ships={liveShips} art={art} />}
           {tab === "gems" && <GemPacks />}
           {tab === "frames" && (
             <FramesTab
