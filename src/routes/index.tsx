@@ -17,7 +17,7 @@ import { QuestBoard } from "@/components/QuestBoard";
 import { CaptainGate } from "@/components/CaptainGate";
 import { SeaStudio, loadStudio, hasSavedStudio, STUDIO_EVENT, type StudioConfig } from "@/components/SeaStudio";
 import SeaScene, { type SeaEngine, type SeaParams } from "@/components/SeaScene";
-import { SEA_WORLDS, SEA_WORLD_EVENT, getSeaWorld, loadSeaWorldId } from "@/lib/seaWorld";
+import { SEA_WORLDS, SEA_WORLD_EVENT, getSeaWorld, loadSeaWorldId, saveSeaWorldId } from "@/lib/seaWorld";
 import { BottomDock, type DockAction } from "@/components/BottomDock";
 import { FishingFleet } from "@/components/FishingFleet";
 import { CALIB_EVENT } from "@/components/FleetCalibrator";
@@ -43,7 +43,6 @@ import {
   currentPhase,
   defaultTheme,
   getAmbient,
-
   getTheme,
   hotspots,
   loadThemeId,
@@ -87,7 +86,7 @@ function Index() {
   const [intro, setIntro] = useState(true);
   const [themeId, setThemeId] = useState(defaultTheme.id);
   const [shopOpen, setShopOpen] = useState(false);
-    const [royale, setRoyale] = useState(false);
+  const [royale, setRoyale] = useState(false);
   const [questsOpen, setQuestsOpen] = useState(false);
   const [win, setWin] = useState<Win>(null);
   const [profile, setProfile] = useState<import("@/lib/player").Player | null>(null);
