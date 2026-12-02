@@ -16,7 +16,7 @@ export const BOT_NAMES = [
   "ريّس الموج", "نجم الشمال", "شبح الضباب", "عقاب الصخور", "رعد الأعماق", "ملاح الفجر",
 ];
 
-export type Seat = { id: string; name: string; isBot: boolean; me?: boolean; avatar_index?: number; avatar_url?: string | null; joined: number; actorNr?: number };
+export type Seat = { id: string; name: string; isBot: boolean; me?: boolean; avatar_index?: number; avatar_url?: string | null; frameIndex?: number; joined: number; actorNr?: number };
 
 const CDN_FALLBACK = "https://preview--captain-to-captain-cards.lovable.app";
 
@@ -61,7 +61,23 @@ export function prepareGame(): Promise<string> {
           .split("location.search").join(JSON.stringify(search))
           // وصول التنين وقربه لقتاله
           .replace("spawnIn:5,", "spawnIn:2,")
-          .replace("V(s.pos.x+Math.cos(a)*260,45,s.pos.z+Math.sin(a)*260)", "V(s.pos.x+Math.cos(a)*130,45,s.pos.z+Math.sin(a)*130)");
+          .replace("V(s.pos.x+Math.cos(a)*260,45,s.pos.z+Math.sin(a)*260)", "V(s.pos.x+Math.cos(a)*130,45,s.pos.z+Math.sin(a)*130)")
+          // إتاحة الكائنات للسكربت المدمج
+          .replace("const shipRoot=new THREE.Group()", "const shipRoot=new THREE.Group();window.shipRoot=shipRoot;")
+          .replace("const dragonRoot=new THREE.Group()", "const dragonRoot=new THREE.Group();window.dragonRoot=dragonRoot;")
+          // توسيع مساحة ونصف قطر الجزيرة
+          .replace("const GR=52,", "window.GR=115;const GR=115,")
+          .replace("new THREE.PlaneGeometry(150,150,130,130)", "new THREE.PlaneGeometry(280,280,140,140)")
+          // إصلاح تسجيل كل ضربة بالجزيرة دون استثناء حتى للواقف دون حركة
+          .replace(
+            "if(dd<1.25){a2.hit.add(T);meleeResolve(F,T,d,a2.mul);}",
+            "const hitDist=Math.hypot(T.pos.x-F.pos.x,T.pos.z-F.pos.z);if(dd<2.6||hitDist<=3.6){a2.hit.add(T);meleeResolve(F,T,d,a2.mul);}"
+          )
+          // استبدال أزرار نهاية المعركة بزر الخروج النهائي
+          .replace(
+            `<button id="pAgain">إعادة المواجهة</button> <button id="pSea">العودة للبحر</button>`,
+            `<button id="pExit" class="kos-gold-exit-btn" style="width:100%;padding:14px;font-size:18px;font-weight:bold;margin-top:16px;background:linear-gradient(135deg, #ffd77a, #d4a24a);color:#0a1826;border:none;border-radius:12px;cursor:pointer;">الخروج من البطولة</button>`
+          );
       })
       .catch((e) => { gamePromise = null; throw e; });
   }
