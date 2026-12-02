@@ -16,6 +16,7 @@ type Props = {
   level?: number;
   xpPct?: number;
   rank?: string;
+  score?: number;
   coins?: number;
   rubies?: number;
   diamonds?: number;
@@ -33,6 +34,12 @@ type Props = {
   onOpenRewards?: () => void;
   hasReward?: boolean;
   hasNewGift?: boolean;
+  /* نمط الزيارة لمحيط قبطان آخر */
+  isVisitor?: boolean;
+  onMessage?: () => void;
+  onRetreat?: () => void;
+  onAttack?: () => void;
+  isLive?: boolean;
 };
 
 const fmt = (n: number) => n.toLocaleString("en-US");
@@ -46,6 +53,7 @@ function LuxuryCapsule({
   isAction,
   onClick,
   badge,
+  disabled,
 }: {
   icon: string;
   value?: number;
@@ -55,12 +63,13 @@ function LuxuryCapsule({
   isAction?: boolean;
   onClick?: (() => void) | undefined;
   badge?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <div
-      onClick={onClick}
-      role={isAction ? "button" : undefined}
-      tabIndex={isAction ? 0 : undefined}
+      onClick={disabled ? undefined : onClick}
+      role={isAction && !disabled ? "button" : undefined}
+      tabIndex={isAction && !disabled ? 0 : undefined}
       style={{
         display: "inline-flex",
         alignItems: "center",
@@ -74,11 +83,12 @@ function LuxuryCapsule({
         boxShadow: `inset 0 0 10px rgba(255,255,255,.06), 0 4px 14px rgba(0,0,0,0.5), 0 0 8px ${color}33`,
         backdropFilter: "blur(10px)",
         WebkitBackdropFilter: "blur(10px)",
-        cursor: isAction ? "pointer" : "default",
+        cursor: isAction && !disabled ? "pointer" : "default",
+        opacity: disabled ? 0.6 : 1,
         position: "relative",
         transition: "all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1)",
       }}
-      className={isAction ? "hover:scale-105 active:scale-95 cursor-pointer" : ""}
+      className={isAction && !disabled ? "hover:scale-105 active:scale-95 cursor-pointer" : ""}
     >
       <span style={{ fontSize: 16 }} aria-hidden="true">
         {icon}
@@ -135,6 +145,7 @@ export function TopHud({
   avatarNode,
   level = 1,
   xpPct,
+  score,
   coins,
   rubies,
   diamonds,
@@ -151,6 +162,11 @@ export function TopHud({
   onOpenRewards,
   hasReward = true,
   hasNewGift,
+  isVisitor = false,
+  onMessage,
+  onRetreat,
+  onAttack,
+  isLive = false,
 }: Props) {
   const equippedHookIndex = useEquippedFrame();
   const [frameIndex, setFrameIndex] = useState<number>(() => propFrameIndex ?? equippedHookIndex);
@@ -164,6 +180,7 @@ export function TopHud({
   }, [propFrameIndex, equippedHookIndex]);
 
   useEffect(() => {
+    if (isVisitor) return;
     const handler = (e: any) => {
       if (typeof e?.detail?.index === "number") {
         setFrameIndex(e.detail.index);
@@ -171,7 +188,7 @@ export function TopHud({
     };
     window.addEventListener("c2c:frame_changed", handler);
     return () => window.removeEventListener("c2c:frame_changed", handler);
-  }, []);
+  }, [isVisitor]);
 
   const activeIndex = clampTheme(frameIndex);
   const theme: LuxuryTheme = useMemo(() => getTheme(activeIndex), [activeIndex]);
@@ -194,9 +211,9 @@ export function TopHud({
         <div className="flex items-center gap-3 sm:gap-4 flex-1 max-w-3xl">
           {/* 1. إطار صورة القبطان الكبير والمستقل بكامل حركاته وتوهجه */}
           <div
-            className="relative cursor-pointer transition-transform hover:scale-105 active:scale-95 flex-none"
-            onClick={onAvatarClick || onOpenStore}
-            title="إعدادات الحساب والمتجر"
+            className={`relative transition-transform ${isVisitor ? "" : "cursor-pointer hover:scale-105 active:scale-95"} flex-none`}
+            onClick={isVisitor ? undefined : (onAvatarClick || onOpenStore)}
+            title={isVisitor ? `قبطان المحيط: ${name}` : "إعدادات الحساب والمتجر"}
           >
             <CosmeticFrame themeIndex={activeIndex} size={96} pulse={true}>
               {avatarNode ?? (
@@ -224,49 +241,84 @@ export function TopHud({
 
           {/* 2. الكتلة المجاورة للإطار: مقسومة صفين يملآن ارتفاع الإطار بالكامل */}
           <div className="flex flex-col justify-between h-[96px] py-1 flex-1 min-w-0">
-            {/* الصف العلوي: أزرار الموارد والمكافأة */}
+            {/* الصف العلوي: أزرار الموارد للمالك، أو أزرار التفاعل (مراسلة، تحدي، انسحاب) للزائر */}
             <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-              <LuxuryCapsule
-                icon="🪙"
-                value={resolvedGold}
-                color="#ffd45a"
-                label="الذهب"
-                onPlus={onTopUp ? () => onTopUp("gold") : onOpenStore}
-              />
-              <LuxuryCapsule
-                icon="♦️"
-                value={resolvedRuby}
-                color="#ff6b8a"
-                label="الياقوت"
-                onPlus={onTopUp ? () => onTopUp("ruby") : onOpenStore}
-              />
-              <LuxuryCapsule
-                icon="💎"
-                value={resolvedDiamond}
-                color="#5ee0ff"
-                label="الألماس"
-                onPlus={onTopUp ? () => onTopUp("diamond") : onOpenStore}
-              />
-              <LuxuryCapsule
-                icon="🎁"
-                color="#fbbf24"
-                label="المكافأة"
-                isAction
-                badge={showGiftBadge}
-                onClick={onGiftClick || onOpenRewards}
-              />
-              {typeof fishFound === "number" && typeof fishTotal === "number" && (
-                <div
-                  title="الأسماك المكتشفة"
-                  className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs font-black text-white"
-                  style={{
-                    background: "rgba(10, 14, 28, 0.85)",
-                    borderColor: "rgba(255, 255, 255, 0.3)",
-                  }}
-                >
-                  <span aria-hidden="true">🐟</span>
-                  <span>{fishFound}/{fishTotal}</span>
-                </div>
+              {isVisitor ? (
+                <>
+                  {onMessage && (
+                    <LuxuryCapsule
+                      icon="💬"
+                      color="#5ee0ff"
+                      label="مراسلة"
+                      isAction
+                      onClick={onMessage}
+                    />
+                  )}
+                  {onAttack && (
+                    <LuxuryCapsule
+                      icon="⚔️"
+                      color={isLive ? "#ff6b8a" : "#64748b"}
+                      label={isLive ? "تحدٍ للنزال" : "غير متصل"}
+                      isAction={isLive}
+                      disabled={!isLive}
+                      onClick={isLive ? onAttack : undefined}
+                    />
+                  )}
+                  {onRetreat && (
+                    <LuxuryCapsule
+                      icon="🚪"
+                      color="#ffd45a"
+                      label="انسحاب"
+                      isAction
+                      onClick={onRetreat}
+                    />
+                  )}
+                </>
+              ) : (
+                <>
+                  <LuxuryCapsule
+                    icon="🪙"
+                    value={resolvedGold}
+                    color="#ffd45a"
+                    label="الذهب"
+                    onPlus={onTopUp ? () => onTopUp("gold") : onOpenStore}
+                  />
+                  <LuxuryCapsule
+                    icon="♦️"
+                    value={resolvedRuby}
+                    color="#ff6b8a"
+                    label="الياقوت"
+                    onPlus={onTopUp ? () => onTopUp("ruby") : onOpenStore}
+                  />
+                  <LuxuryCapsule
+                    icon="💎"
+                    value={resolvedDiamond}
+                    color="#5ee0ff"
+                    label="الألماس"
+                    onPlus={onTopUp ? () => onTopUp("diamond") : onOpenStore}
+                  />
+                  <LuxuryCapsule
+                    icon="🎁"
+                    color="#fbbf24"
+                    label="المكافأة"
+                    isAction
+                    badge={showGiftBadge}
+                    onClick={onGiftClick || onOpenRewards}
+                  />
+                  {typeof fishFound === "number" && typeof fishTotal === "number" && (
+                    <div
+                      title="الأسماك المكتشفة"
+                      className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs font-black text-white"
+                      style={{
+                        background: "rgba(10, 14, 28, 0.85)",
+                        borderColor: "rgba(255, 255, 255, 0.3)",
+                      }}
+                    >
+                      <span aria-hidden="true">🐟</span>
+                      <span>{fishFound}/{fishTotal}</span>
+                    </div>
+                  )}
+                </>
               )}
             </div>
 
@@ -296,21 +348,29 @@ export function TopHud({
                 </span>
               </div>
 
-              {/* يسار اللوحة: شريط الخبرة XP */}
+              {/* يسار اللوحة: شريط الخبرة أو المجد */}
               <div className="flex items-center gap-2 shrink-0">
-                <div className="w-16 sm:w-28 h-2 rounded-full bg-black/60 overflow-hidden border border-white/20">
-                  <div
-                    className="h-full rounded-full transition-all duration-500"
-                    style={{
-                      width: `${normalizedPct}%`,
-                      background: `linear-gradient(90deg, ${theme.f[0]}, ${theme.f[1]})`,
-                      boxShadow: `0 0 8px ${theme.gl}`,
-                    }}
-                  />
-                </div>
-                <span className="text-[10px] sm:text-xs font-black text-white/90">
-                  {Math.round(normalizedPct)}% XP
-                </span>
+                {typeof score === "number" ? (
+                  <span className="text-[11px] sm:text-xs font-black text-amber-300 drop-shadow">
+                    🏆 {score.toLocaleString("ar")} مجد
+                  </span>
+                ) : (
+                  <>
+                    <div className="w-16 sm:w-28 h-2 rounded-full bg-black/60 overflow-hidden border border-white/20">
+                      <div
+                        className="h-full rounded-full transition-all duration-500"
+                        style={{
+                          width: `${normalizedPct}%`,
+                          background: `linear-gradient(90deg, ${theme.f[0]}, ${theme.f[1]})`,
+                          boxShadow: `0 0 8px ${theme.gl}`,
+                        }}
+                      />
+                    </div>
+                    <span className="text-[10px] sm:text-xs font-black text-white/90">
+                      {Math.round(normalizedPct)}% XP
+                    </span>
+                  </>
+                )}
               </div>
             </div>
           </div>
