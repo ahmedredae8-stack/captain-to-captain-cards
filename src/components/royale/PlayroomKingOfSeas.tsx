@@ -3,6 +3,7 @@ import crest from "@/assets/royale/kos-crest.png";
 import { playSfx } from "@/lib/sound";
 import { CaptainAvatar, nameSeed } from "@/components/GameSprite";
 import type { Player } from "@/lib/player";
+import { useEquippedFrame } from "@/lib/equippedFrame";
 import { prepareGame, openGame, BOT_NAMES, type Seat } from "@/components/royale/KingOfSeas";
 import type { RoyaleSeat } from "@/components/royale/royaleInject";
 
@@ -43,6 +44,7 @@ export function KingOfSeas({ player, playerName, onClose }: { player?: Player | 
   const myName = playerName || player?.name || "القبطان";
   const myAvatarIndex = player?.avatar_index ?? nameSeed(myName);
   const myAvatarUrl = player?.avatar_url ?? null;
+  const equippedFrame = useEquippedFrame();
 
   const me: Seat = useMemo(() => ({
     id: myId,
@@ -51,8 +53,9 @@ export function KingOfSeas({ player, playerName, onClose }: { player?: Player | 
     me: true,
     avatar_index: myAvatarIndex,
     avatar_url: myAvatarUrl,
+    frameIndex: equippedFrame,
     joined: joinedAt,
-  }), [myId, myName, myAvatarIndex, myAvatarUrl, joinedAt]);
+  }), [myId, myName, myAvatarIndex, myAvatarUrl, equippedFrame, joinedAt]);
 
   // تحميل HTML اللعبة ومجسم التنين قبل بدء القتال
   useEffect(() => {
@@ -89,6 +92,7 @@ export function KingOfSeas({ player, playerName, onClose }: { player?: Player | 
           isBot: false,
           avatar_index: custom?.avatar_index ?? actor.actorNr,
           avatar_url: custom?.avatar_url ?? null,
+          frameIndex: custom?.frameIndex ?? 0,
           joined: joinedAt - 1000,
         });
       }
@@ -132,6 +136,7 @@ export function KingOfSeas({ player, playerName, onClose }: { player?: Player | 
                 name: myName,
                 avatar_index: myAvatarIndex,
                 avatar_url: myAvatarUrl,
+                frameIndex: equippedFrame,
               },
             });
           }
@@ -145,9 +150,15 @@ export function KingOfSeas({ player, playerName, onClose }: { player?: Player | 
         playSfx("click", 0.4);
       };
 
-      client.onActorLeave = () => {
+      client.onActorLeave = (actor: any) => {
         if (cancelled) return;
         syncPhotonActors(client);
+        // إذا غادر لاعب حقيقي أثناء القتال، يتولى روبوت يحمل اسمه قيادة سفينته
+        frame.current?.contentWindow?.postMessage({
+          type: "kos-player-left",
+          actorNr: actor?.actorNr,
+          name: actor?.name,
+        }, "*");
       };
 
       client.onActorPropertiesChange = () => {
@@ -218,33 +229,12 @@ export function KingOfSeas({ player, playerName, onClose }: { player?: Player | 
   const left = Math.max(0, Math.ceil((roomStart + LOBBY_SECONDS * 1000 - now) / 1000));
   const realSeats = [me, ...humans].slice(0, SLOTS);
 
-  // ملء المقاعد الفارغة بقباطنة آليين قبل انتهاء العداد
+  // لا نضيف روبوتات في الردهة — فقط اللاعبون الحقيقيون المتصلون
   useEffect(() => {
     if (phase !== "lobby") return;
-    const free = SLOTS - realSeats.length;
-    const want = left <= 2
-      ? free
-      : Math.min(free - 1, Math.floor(((LOBBY_SECONDS - left) / LOBBY_SECONDS) * free * 0.9));
-
-    if (want > bots.length) {
-      setBots((cur) => {
-        const used = new Set([...realSeats, ...cur].map((s) => s.name));
-        const pool = BOT_NAMES.filter((n) => !used.has(n));
-        const add: Seat[] = [];
-        for (let i = cur.length; i < want; i++) {
-          add.push({
-            id: `bot-${i}`,
-            name: pool[i - cur.length] ?? `قبطان ${i + 1}`,
-            isBot: true,
-            avatar_index: (i * 3 + 1) % 10,
-            joined: Date.now(),
-          });
-        }
-        if (add.length) playSfx("click", 0.35);
-        return [...cur, ...add];
-      });
+    if (left <= 0 && realSeats.length > 0) {
+      launch();
     }
-    if (left <= 0) launch();
   }, [left, phase, realSeats.length]);
 
   const launchWithSeats = async (seatsList: RoyaleSeat[]) => {
@@ -271,34 +261,19 @@ export function KingOfSeas({ player, playerName, onClose }: { player?: Player | 
     if (launchedRef.current) return;
     const myActor = clientRef.current?.myActor();
     const myNr = myActor?.actorNr;
-    // ملء المقاعد الـ 10 دائماً بالقباطنة فوراً لضمان وجود 10 سفن بالبحر
-    const curSeats = [...realSeats, ...bots];
-    const needed = SLOTS - curSeats.length;
-    const extraBots: Seat[] = [];
-    if (needed > 0) {
-      const used = new Set(curSeats.map((s) => s.name));
-      const pool = BOT_NAMES.filter((n) => !used.has(n));
-      for (let i = 0; i < needed; i++) {
-        extraBots.push({
-          id: `bot-launch-${i}`,
-          name: pool[i] ?? `قبطان ${curSeats.length + i + 1}`,
-          isBot: true,
-          avatar_index: ((curSeats.length + i) * 3 + 1) % 10,
-          joined: Date.now(),
-        });
-      }
-    }
 
-    const fullSeats: RoyaleSeat[] = [...realSeats, ...bots, ...extraBots].slice(0, SLOTS).map((s) => {
+    // تبدأ المعركة باللاعبين الحقيقيين المتصلين فقط دون إضافة روبوتات مسبقة
+    const fullSeats: RoyaleSeat[] = realSeats.map((s) => {
       const actorNr = s.actorNr ?? (s.me ? myNr : undefined);
       return {
         id: s.id,
         name: s.name,
-        isBot: s.isBot,
+        isBot: false,
         me: !!s.me,
         ...(actorNr !== undefined ? { actorNr } : {}),
         ...(s.avatar_index !== undefined ? { avatar_index: s.avatar_index } : {}),
         ...(s.avatar_url !== undefined ? { avatar_url: s.avatar_url } : {}),
+        frameIndex: s.frameIndex ?? (s.me ? equippedFrame : 0),
       };
     });
 
@@ -319,7 +294,14 @@ export function KingOfSeas({ player, playerName, onClose }: { player?: Player | 
 
     const onMessage = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow) return;
-      const data = event.data as { type?: string; state?: SeaState; hit?: SeaHit };
+      const data = event.data as any;
+      if (!data || !data.type) return;
+
+      if (data.type === "kos-exit") {
+        onClose();
+        return;
+      }
+      const dataState = event.data as { type?: string; state?: SeaState; hit?: SeaHit };
 
       if (data.type === "kos-state" && data.state) {
         if (clientRef.current?.isJoinedToRoom?.()) {
