@@ -160,7 +160,7 @@ export function TopHud({
   onTopUp,
   onOpenStore,
   onOpenRewards,
-  hasReward = true,
+  hasReward = false,
   hasNewGift,
   isVisitor = false,
   onMessage,
@@ -193,12 +193,12 @@ export function TopHud({
   const activeIndex = clampTheme(frameIndex);
   const theme: LuxuryTheme = useMemo(() => getTheme(activeIndex), [activeIndex]);
 
-  const resolvedGold = gold ?? coins ?? 100000;
-  const resolvedRuby = ruby ?? rubies ?? 500;
-  const resolvedDiamond = diamond ?? diamonds ?? 150;
+  // لا قيم وهمية: ما يظهر هو رصيد الحساب الحقيقي فقط (0 أثناء التحميل)
+  const resolvedGold = gold ?? coins ?? 0;
+  const resolvedDiamond = diamond ?? diamonds ?? 0;
   const showGiftBadge = hasNewGift ?? hasReward;
 
-  const normalizedPct = typeof xpPct === "number" ? Math.min(100, Math.max(0, xpPct)) : 65;
+  const normalizedPct = typeof xpPct === "number" ? Math.min(100, Math.max(0, xpPct)) : 0;
   const resolvedAvatarSrc = avatarUrl || CAPTAINS[Math.abs(avatar) % CAPTAINS.length];
 
   return (
@@ -284,17 +284,10 @@ export function TopHud({
                     onPlus={onTopUp ? () => onTopUp("gold") : onOpenStore}
                   />
                   <LuxuryCapsule
-                    icon="♦️"
-                    value={resolvedRuby}
-                    color="#ff6b8a"
-                    label="الياقوت"
-                    onPlus={onTopUp ? () => onTopUp("ruby") : onOpenStore}
-                  />
-                  <LuxuryCapsule
                     icon="💎"
                     value={resolvedDiamond}
                     color="#5ee0ff"
-                    label="الألماس"
+                    label="الجواهر"
                     onPlus={onTopUp ? () => onTopUp("diamond") : onOpenStore}
                   />
                   <LuxuryCapsule
