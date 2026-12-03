@@ -31,3 +31,4 @@ use the editor.
 
 ## Project architecture
 - Public captain-ocean previews expose only the selected sea and active hull IDs through `player_public_profiles`; keep account identifiers private so visitors can render real oceans safely.
+- Keep direct game-artwork reads uploader-scoped; issue signed links for published images only after validating their publication record, so unpublished uploads stay private.

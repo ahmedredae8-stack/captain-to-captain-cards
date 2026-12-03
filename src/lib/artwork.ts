@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { getPublishedArtworkUrl } from "@/lib/artwork.functions";
 
 export type ArtworkPose = {
   id: string;
@@ -24,9 +25,7 @@ export async function listArtwork() {
 }
 
 export async function artworkUrl(path: string) {
-  const { data, error } = await supabase.storage.from("game-artwork").createSignedUrl(path, 3600);
-  if (error) throw error;
-  return data.signedUrl;
+  return getPublishedArtworkUrl({ data: { path } });
 }
 
 /** Map of "<itemKey>:<pose>" → signed image URL for admin-published art. */

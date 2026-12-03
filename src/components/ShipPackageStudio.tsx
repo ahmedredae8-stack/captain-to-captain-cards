@@ -520,9 +520,6 @@ export function ShipPackageStudio() {
           .upload(storagePath, newShipBlob, { contentType: "image/png", upsert: true });
 
         if (!upErr) {
-          const { data: urlData } = supabase.storage.from("game-artwork").getPublicUrl(storagePath);
-          if (urlData?.publicUrl) uploadedPhotoUrl = urlData.publicUrl;
-
           await supabase.from("artwork_poses").insert({
             category: "ship",
             subject: `ship-${customId}`,
