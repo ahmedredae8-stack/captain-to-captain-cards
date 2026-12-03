@@ -1,70 +1,57 @@
 /**
- * equippedFrame.ts — حالة الإطارات (المملوكة + المجهّزة) محفوظة في localStorage
- * تتحدّث فورياً في كل المكونات (وبين التابات) عبر useSyncExternalStore.
- * ملاحظة: localStorage يخص جهاز اللاعب فقط. عشان باقي اللاعبين يشوفوا إطارك،
- * احفظ الرقم المجهّز في ملف اللاعب على السيرفر ومرّره لـ CaptainAvatar كـ frameIndex.
+ * equippedFrame.ts — الإطارات المملوكة والمجهّزة تُقرأ من حساب اللاعب في Supabase
+ * (players.owned_frames و players.frame_index). لم يعد هناك أي حفظ في localStorage،
+ * لذلك ما تراه أنت هو نفسه ما يراه باقي اللاعبين، وعلى أي جهاز.
  */
 import { useSyncExternalStore } from "react";
 import { clampTheme } from "./luxuryCosmetics";
+import { getPlayerSnapshot, patchPlayer, subscribePlayerStore } from "@/hooks/usePlayer";
+import { buyFrame, equipFrameOnServer, type RpcResult } from "@/lib/economy";
 
-const KEY_EQ = "cosmetic.frame.equipped";
-const KEY_OWN = "cosmetic.frame.owned";
 type Snap = { equipped: number; owned: number[] };
 
-function read<T>(key: string, fallback: T): T {
-  try {
-    const v = typeof localStorage === "undefined" ? null : localStorage.getItem(key);
-    return v ? (JSON.parse(v) as T) : fallback;
-  } catch {
-    return fallback;
+const EMPTY: Snap = { equipped: 0, owned: [0] };
+let lastPlayer: unknown = undefined;
+let lastSnap: Snap = EMPTY;
+
+function getSnap(): Snap {
+  const p = getPlayerSnapshot();
+  if (p === lastPlayer) return lastSnap;
+  lastPlayer = p;
+  if (!p) {
+    lastSnap = EMPTY;
+    return lastSnap;
   }
-}
-function load(): Snap {
-  const owned = read<number[]>(KEY_OWN, [0]).map(clampTheme);
-  const equipped = clampTheme(read<number>(KEY_EQ, 0));
-  return { equipped: owned.includes(equipped) ? equipped : 0, owned: Array.from(new Set([0, ...owned])) };
-}
-
-let snap: Snap = load();
-const listeners = new Set<() => void>();
-const emit = () => listeners.forEach((l) => l());
-function save(next: Snap) {
-  snap = next;
-  try {
-    localStorage.setItem(KEY_EQ, JSON.stringify(next.equipped));
-    localStorage.setItem(KEY_OWN, JSON.stringify(next.owned));
-  } catch {
-    /* التخزين غير متاح — الحالة تبقى في الذاكرة */
-  }
-  emit();
-}
-function subscribe(cb: () => void) {
-  listeners.add(cb);
-  const onStorage = (e: StorageEvent) => {
-    if (e.key === KEY_EQ || e.key === KEY_OWN) {
-      snap = load();
-      cb();
-    }
-  };
-  if (typeof window !== "undefined") window.addEventListener("storage", onStorage);
-  return () => {
-    listeners.delete(cb);
-    if (typeof window !== "undefined") window.removeEventListener("storage", onStorage);
-  };
+  const owned = Array.from(new Set([0, ...((p.owned_frames ?? []) as number[]).map(clampTheme)]));
+  const eq = clampTheme(p.frame_index ?? 0);
+  lastSnap = { equipped: owned.includes(eq) ? eq : 0, owned };
+  return lastSnap;
 }
 
-export const grantFrame = (i: number) => {
+/** شراء إطار من الخادم (يخصم السعر ويجهّزه). */
+export async function purchaseFrame(i: number): Promise<RpcResult<{ frame: number }>> {
+  return buyFrame(clampTheme(i));
+}
+
+/** @deprecated الإطار يُمنح فقط عبر purchaseFrame بعد الدفع على الخادم. */
+export const grantFrame = (_i: number) => undefined;
+
+/** تجهيز إطار تملكه — يُحفظ في حسابك ويظهر للجميع فوراً. */
+export const equipFrame = async (i: number): Promise<RpcResult<number>> => {
   const k = clampTheme(i);
-  if (!snap.owned.includes(k)) save({ ...snap, owned: [...snap.owned, k] });
+  const snap = getSnap();
+  if (!snap.owned.includes(k)) return { ok: false, error: "لا تملك هذا الإطار" };
+  if (snap.equipped === k) return { ok: true, data: k };
+  const before = snap.equipped;
+  patchPlayer({ frame_index: k });
+  const r = await equipFrameOnServer(k);
+  if (!r.ok) patchPlayer({ frame_index: before });
+  return r;
 };
-export const equipFrame = (i: number) => {
-  const k = clampTheme(i);
-  if (snap.owned.includes(k) && snap.equipped !== k) save({ ...snap, equipped: k });
-};
-export const getEquippedFrame = () => snap.equipped;
 
-const getSnap = () => snap;
-const getServerSnap = (): Snap => ({ equipped: 0, owned: [0] });
-export const useFrameState = (): Snap => useSyncExternalStore(subscribe, getSnap, getServerSnap);
+export const getEquippedFrame = () => getSnap().equipped;
+
+const getServerSnap = (): Snap => EMPTY;
+export const useFrameState = (): Snap => useSyncExternalStore(subscribePlayerStore, getSnap, getServerSnap);
 /** رقم الإطار المجهّز حالياً للاعب الحالي */
 export const useEquippedFrame = (): number => useFrameState().equipped;
