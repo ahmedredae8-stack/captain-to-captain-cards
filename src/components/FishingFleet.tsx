@@ -5,16 +5,18 @@ import { X } from "lucide-react";
 import { fleetCatalog, hulls, type ShipPose, getEquippedShipCode } from "@/lib/fleetCatalog";
 import { Anchor, Sailboat, Users, Coins, Swords, ShieldAlert, Hammer } from "lucide-react";
 import { CREW_ART, CREW_ART_MAP } from "@/lib/art";
+import { STORE_ITEMS, CREW_FOR_OTHERS, ROLE_ICON, type StoreItem } from "@/lib/storeCatalog";
+import { hireCrew, timeLeftLabel, useCrewOn, useGear, type CrewAssignment } from "@/lib/gear";
+import "@/styles/game-systems.css";
 
 import { FleetCalibrator } from "@/components/FleetCalibrator";
 import { Button } from "@/components/ui/button";
-import { CREWS } from "@/lib/items";
 import { cachedLanes, defaultLanes, fetchLanes, type Lane } from "@/lib/fleetLayout";
 import { fmt } from "@/lib/ships";
 import { playSfx } from "@/lib/sound";
 import { useArtworkMap } from "@/lib/artwork";
 import { resolveShipArtwork } from "@/lib/shipArtwork";
-import { FISH, CATCHES_UPDATED } from "@/lib/catches";
+import { FISH, CATCHES_UPDATED, fishForShip, fishImgStyle } from "@/lib/catches";
 import { claimFishingTrip, plunderShip, sellShip, startFishingTrip, supportShip } from "@/lib/economy";
 import catchArt from "@/assets/catch-return.jpg";
 import { useLiveShips } from "@/lib/shipOverrides";
@@ -203,6 +205,10 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
   }, [visitor, remote]);
 
   const hpOf = (index: number): OceanShip | undefined => remote?.ships[index];
+  /** الطاقم المفعّل على أرصفة هذا المحيط (حارس، مصلح، بحار، لص...) */
+  const crewHere = useCrewOn(visitor ? visitor.targetId : playerId);
+  const crewAt = (berth: number) => crewHere.filter((c) => c.berth === berth);
+  const shipFish = fishForShip(catalogId);
 
   const pop = (berth: number, text: string) => {
     const id = Date.now() + Math.random();
@@ -216,15 +222,19 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
     if (type === "attack") {
       if (!visitor.attackerId) { visitor.onNotice?.("سجّل دخولك أولاً لتهاجم", "info"); return; }
       playSfx("click", 0.9);
+      const before = hpOf(index) ? effectiveHp(hpOf(index)!, Date.now()) : null;
       const { hp, error } = await damageEnemyShipVerbose(visitor.attackerId, visitor.targetId, index);
       if (hp === null) { visitor.onNotice?.(error ?? "تعذّرت الضربة، حاول مرة أخرى", "info"); return; }
-      pop(index, `-${CANNON_DAMAGE}`);
+      // الضرر الفعلي يحسبه الخادم (سلاحك النشط − درع الخصم)
+      const dealt = before !== null ? Math.max(0, before - hp) : CANNON_DAMAGE;
+      pop(index, `-${dealt || CANNON_DAMAGE}`);
       visitor.onNotice?.(hp <= 0 ? "أغرقت السفينة! صارت خراباً" : `أصبت السفينة ${index + 1} · الصحة ${hp}`, "attack");
     } else if (type === "plunder") {
       if (!visitor.attackerId) { visitor.onNotice?.("سجّل دخولك أولاً", "info"); return; }
       playSfx("click", 0.8);
       const r = await plunderShip(visitor.attackerId, visitor.targetId, index);
       if (!r.ok) { visitor.onNotice?.(r.error, "info"); return; }
+      if (r.data < 0) { pop(index, "🛡️"); visitor.onNotice?.(`🛡️ حارس يحمي السفينة ${index + 1} — لا يمكن سرقتها`, "info"); return; }
       pop(index, `🪙 ${fmt(r.data)}`);
       visitor.onNotice?.(r.data > 0 ? `نهبت ${fmt(r.data)} ذهب من السفينة ${index + 1}` : "خزنة هذا القبطان فارغة", "plunder");
     } else {
@@ -343,6 +353,11 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
               const fx = shipFx(s, now);
               return fx === "normal" ? null : <span className={`ship-fx ship-fx-${fx}`} aria-hidden="true"><i /><i /><i /></span>;
             })()}
+            {crewAt(index).length > 0 && (
+              <span className="ship-crew-badges" aria-label="طاقم مفعّل">
+                {crewAt(index).map((c) => <b key={c.id} className={c.role} title={`${STORE_ITEMS.find((i) => i.id === c.item_id)?.name ?? c.role} · ${timeLeftLabel(c.expires_at)}`}>{ROLE_ICON[c.role] ?? "👤"}</b>)}
+              </span>
+            )}
             {floats.filter((f) => f.berth === index).map((f) => (
               <span key={f.id} className={f.text.startsWith("+") ? "ship-float ship-float-heal" : "ship-float"}>{f.text}</span>
             ))}
@@ -370,6 +385,10 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
                 <button type="button" role="menuitem" className="ship-orb ship-orb-sail" onClick={() => void visitorAct(index, "support")} title="دعم">
                   <i><ShieldAlert /></i>
                   <span>دعم</span>
+                </button>
+                <button type="button" role="menuitem" className="ship-orb ship-orb-crew" onClick={() => { setSelected(null); if (!visitor.attackerId) { visitor.onNotice?.("سجّل دخولك أولاً", "info"); return; } setCrewFor(ship.id); playSfx("click", 0.65); }} title="أرسل حارسًا أو مُصلحًا">
+                  <i><Users /></i>
+                  <span>طاقم</span>
                 </button>
               </div>
             )}
@@ -443,7 +462,17 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
         onPoseChange={setPoseOverride}
       />}
 
-      {crewFor !== null && <CrewPanel shipId={crewFor} onClose={() => setCrewFor(null)} />}
+      {crewFor !== null && (
+        <CrewPanel
+          shipId={crewFor}
+          ownerId={visitor ? visitor.attackerId : (playerId ?? null)}
+          targetId={visitor ? visitor.targetId : null}
+          active={crewAt(crewFor - 1)}
+          fishName={shipFish?.name}
+          onDone={(text) => { if (visitor) visitor.onNotice?.(text, "support"); else note(text); }}
+          onClose={() => setCrewFor(null)}
+        />
+      )}
       {sellFor !== null && (
         <div className="fleet-modal" role="dialog" aria-modal="true" aria-label="بيع السفينة" onClick={() => setSellFor(null)}>
           <section className="sell-panel" dir="rtl" onClick={(event) => event.stopPropagation()}>
@@ -466,7 +495,7 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
             <img className="tos-haul-art" src={catchArt} alt="القارب عاد بالصيد إلى الشاطئ" width={1024} height={640} />
             <h2>عاد القارب بالصيد!</h2>
             <ul>
-              {haul.map((h) => { const f = FISH.find((x) => x.id === h.id) ?? FISH[0]; return <li key={h.id}><img src={f.img} alt="" /><strong>{f.name}</strong><span>×{h.qty}</span></li>; })}
+              {haul.map((h) => { const f = FISH.find((x) => x.id === h.id) ?? FISH[0]!; return <li key={h.id}><img src={f.img} alt="" style={fishImgStyle(f)} /><strong>{f.name}</strong><span>×{h.qty}</span></li>; })}
             </ul>
             <p>{haulSaved === false ? "سجّل دخولك لحفظ صيدك في سوق السمك" : "أُضيف الصيد إلى سوق السمك"}</p>
             <button type="button" className="tos-btn" onClick={() => setHaul(null)}>استلام</button>
@@ -477,35 +506,71 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
   );
 }
 
-function CrewPanel({ shipId, onClose }: { shipId: number; onClose: () => void }) {
-  const [active, setActive] = useState<string | null>(null);
+/**
+ * غرفة الطاقم: تفعيل طاقم اشتريته من المتجر على هذه السفينة.
+ * - على سفنك: كل الأنواع (بحار، حظ، لص، حارس، مصلح).
+ * - على سفينة قبطان آخر: الحارس والمصلح فقط (هدية دعم).
+ */
+function CrewPanel({ shipId, ownerId, targetId, active, fishName, onDone, onClose }: {
+  shipId: number;
+  ownerId: string | null;
+  targetId: string | null;
+  active: CrewAssignment[];
+  fishName?: string | undefined;
+  onDone: (text: string) => void;
+  onClose: () => void;
+}) {
   const art = useArtworkMap();
+  const gear = useGear(ownerId);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const forOther = !!targetId;
+  const list = STORE_ITEMS.filter((i) => i.category === "crew" && (!forOther || CREW_FOR_OTHERS.includes(i.role as never)));
+
+  const activate = async (item: StoreItem) => {
+    setBusy(item.id); setMsg(null);
+    const r = await hireCrew(item.id, targetId, shipId - 1);
+    setBusy(null);
+    if (!r.ok) { setMsg(r.error); return; }
+    playSfx("click", 0.8);
+    const text = r.data.role === "repair"
+      ? `🔧 ${item.name} أصلح السفينة ${shipId} (+${r.data.healed ?? 0})`
+      : `${ROLE_ICON[r.data.role] ?? "✓"} ${item.name} يعمل على السفينة ${shipId}${forOther ? " عند صديقك" : ""}`;
+    onDone(text);
+    onClose();
+  };
+
   return (
-    <div className="daily-overlay" role="dialog" aria-modal="true" aria-label={`طاقم السفينة ${shipId}`} onClick={onClose} dir="rtl" style={{ pointerEvents: "auto" }}>
-      <div className="daily-panel crew-war" onClick={(event) => event.stopPropagation()}>
-        <button type="button" aria-label="إغلاق" onClick={onClose} className="tos-x"><X className="h-4 w-4" /></button>
-        <header className="daily-head">
-          <span className="daily-kicker">نداء الحرب · السفينة {shipId}</span>
-          <h2 className="daily-title">غرفة الطاقم</h2>
-          <div className="daily-streak"><b>{active ? 1 : 0}</b><span>/ 1 بحار على السطح</span></div>
+    <div className="fleet-modal" role="dialog" aria-modal="true" aria-label={`طاقم السفينة ${shipId}`} onClick={onClose} dir="rtl" style={{ pointerEvents: "auto" }}>
+      <section className="crew-lux" onClick={(event) => event.stopPropagation()}>
+        <button type="button" aria-label="إغلاق" onClick={onClose} className="crew-x"><X className="h-4 w-4" /></button>
+        <header>
+          <span>{forOther ? "أرسل دعمًا لقبطان صديق" : `السفينة ${shipId}${fishName ? ` · تصطاد ${fishName}` : ""}`}</span>
+          <h2>غرفة الطاقم</h2>
         </header>
-        <ul className="crew-war-list">
-          {CREWS.map((crew, index) => {
-            const on = active === crew.id;
+        <div className="crew-active">
+          {active.length ? active.map((c) => (
+            <span key={c.id} className="crew-chip">{ROLE_ICON[c.role] ?? "👤"} {STORE_ITEMS.find((i) => i.id === c.item_id)?.name ?? c.role} · {timeLeftLabel(c.expires_at)}</span>
+          )) : <span className="crew-chip" style={{ opacity: 0.7 }}>لا يوجد طاقم على هذه السفينة</span>}
+        </div>
+        {msg && <p className="crew-msg" role="alert">{msg}</p>}
+        <ul>
+          {list.map((item, index) => {
+            const have = gear.items[item.id] ?? 0;
             return (
-              <li key={crew.id} className={on ? "crew-war-card on" : "crew-war-card"} style={{ animationDelay: `${index * 90}ms` }}>
-                <span className="crew-war-photo"><img src={art[`store:crew-${crew.id}:idle`] || CREW_ART_MAP[crew.id] || CREW_ART[index % CREW_ART.length]} alt="" /></span>
-                <strong>{crew.name}</strong>
-                <small>{crew.desc}</small>
-                <span className="crew-war-meta">{crew.hours} ساعات · {fmt(crew.price)}</span>
-                <button type="button" className="tos-btn crew-war-btn" disabled title="تجنيد الطاقم سيُفعّل مع نظام سرعة الصيد">
-                  قريباً
+              <li key={item.id} style={{ animationDelay: `${index * 60}ms` }}>
+                <img src={art[`store:${item.id}:idle`] || CREW_ART_MAP[item.art] || CREW_ART[index % CREW_ART.length]} alt="" />
+                <strong>{ROLE_ICON[item.role]} {item.name}</strong>
+                <small>{item.desc}{item.hours ? ` · ${item.hours} ساعة` : " · فوري"}</small>
+                <span className="crew-have">{have > 0 ? `عندك ×${have}` : `المتجر: ${fmt(item.price)} ${item.currency === "gem" ? "💎" : "🪙"}`}</span>
+                <button type="button" className="gear-btn" disabled={have <= 0 || busy !== null} onClick={() => void activate(item)}>
+                  {busy === item.id ? "..." : have > 0 ? (forOther ? "إرسال" : "تفعيل") : "اشترِ من المتجر"}
                 </button>
               </li>
             );
           })}
         </ul>
-      </div>
+      </section>
     </div>
   );
 }
