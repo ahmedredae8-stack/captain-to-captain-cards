@@ -87,8 +87,7 @@ export function PrivateMessageToast({ me, onOpenChat }: PrivateMessageToastProps
 
   if (!toast) return null;
 
-  const senderFrameIndex =
-    (toast.sender as Player & { frame_index?: number }).frame_index ?? 0;
+  const senderFrameIndex = (toast.sender as Player & { frame_index?: number | null }).frame_index ?? undefined;
 
   return (
     <aside
@@ -119,6 +118,7 @@ export function PrivateMessageToast({ me, onOpenChat }: PrivateMessageToastProps
           url={toast.sender.avatar_url}
           size={48}
           frameIndex={senderFrameIndex}
+          playerId={toast.sender.id}
           isSelf={false}
           className="pm-toast-avatar"
         />
