@@ -6,7 +6,7 @@
     "ملحمي",
     "أسطوري"
   ],
-  "note": "كتالوج السفن الشامل للمستويات من 1 إلى 10 مع مدد الصيد والأسلحة والأسعار",
+  "note": "كتالوج السفن الشامل للمستويات من 1 إلى 10 — لكل سفينة نوع سمك واحد خاص بها (src/data/fish.json)",
   "ships": [
     {
       "id": "T01_01",
@@ -25,14 +25,12 @@
         "fish": [
           {
             "name_ar": "سردين",
-            "rarity_ar": "شائع"
-          },
-          {
-            "name_ar": "أنشوجة",
-            "rarity_ar": "شائع"
+            "rarity_ar": "شائع",
+            "id": "fish_t01_01"
           }
         ]
-      }
+      },
+      "catalog_id": 1
     },
     {
       "id": "T01_02",
@@ -50,15 +48,13 @@
         "trip_minutes": 22,
         "fish": [
           {
-            "name_ar": "سردين",
-            "rarity_ar": "شائع"
-          },
-          {
             "name_ar": "أنشوجة",
-            "rarity_ar": "شائع"
+            "rarity_ar": "شائع",
+            "id": "fish_t01_02"
           }
         ]
-      }
+      },
+      "catalog_id": 2
     },
     {
       "id": "T01_03",
@@ -76,15 +72,13 @@
         "trip_minutes": 24,
         "fish": [
           {
-            "name_ar": "سردين",
-            "rarity_ar": "شائع"
-          },
-          {
-            "name_ar": "أنشوجة",
-            "rarity_ar": "شائع"
+            "name_ar": "بلطي",
+            "rarity_ar": "شائع",
+            "id": "fish_t01_03"
           }
         ]
-      }
+      },
+      "catalog_id": 3
     },
     {
       "id": "T01_04",
@@ -102,15 +96,13 @@
         "trip_minutes": 26,
         "fish": [
           {
-            "name_ar": "سردين",
-            "rarity_ar": "شائع"
-          },
-          {
-            "name_ar": "أنشوجة",
-            "rarity_ar": "شائع"
+            "name_ar": "بوري",
+            "rarity_ar": "شائع",
+            "id": "fish_t01_04"
           }
         ]
-      }
+      },
+      "catalog_id": 4
     },
     {
       "id": "T01_05",
@@ -128,15 +120,13 @@
         "trip_minutes": 28,
         "fish": [
           {
-            "name_ar": "سردين",
-            "rarity_ar": "شائع"
-          },
-          {
-            "name_ar": "أنشوجة",
-            "rarity_ar": "شائع"
+            "name_ar": "ماكريل",
+            "rarity_ar": "شائع",
+            "id": "fish_t01_05"
           }
         ]
-      }
+      },
+      "catalog_id": 5
     },
     {
       "id": "T01_06",
@@ -154,15 +144,13 @@
         "trip_minutes": 30,
         "fish": [
           {
-            "name_ar": "سردين",
-            "rarity_ar": "شائع"
-          },
-          {
-            "name_ar": "أنشوجة",
-            "rarity_ar": "شائع"
+            "name_ar": "رنجة",
+            "rarity_ar": "شائع",
+            "id": "fish_t01_06"
           }
         ]
-      }
+      },
+      "catalog_id": 6
     },
     {
       "id": "T01_07",
@@ -180,15 +168,13 @@
         "trip_minutes": 32,
         "fish": [
           {
-            "name_ar": "سردين",
-            "rarity_ar": "شائع"
-          },
-          {
-            "name_ar": "أنشوجة",
-            "rarity_ar": "شائع"
+            "name_ar": "سكمبري",
+            "rarity_ar": "شائع",
+            "id": "fish_t01_07"
           }
         ]
-      }
+      },
+      "catalog_id": 7
     },
     {
       "id": "T01_08",
@@ -206,15 +192,13 @@
         "trip_minutes": 34,
         "fish": [
           {
-            "name_ar": "سردين",
-            "rarity_ar": "شائع"
-          },
-          {
-            "name_ar": "أنشوجة",
-            "rarity_ar": "شائع"
+            "name_ar": "مرجان",
+            "rarity_ar": "شائع",
+            "id": "fish_t01_08"
           }
         ]
-      }
+      },
+      "catalog_id": 8
     },
     {
       "id": "T01_09",
@@ -232,15 +216,13 @@
         "trip_minutes": 36,
         "fish": [
           {
-            "name_ar": "سردين",
-            "rarity_ar": "شائع"
-          },
-          {
-            "name_ar": "أنشوجة",
-            "rarity_ar": "شائع"
+            "name_ar": "شعور",
+            "rarity_ar": "شائع",
+            "id": "fish_t01_09"
           }
         ]
-      }
+      },
+      "catalog_id": 9
     },
     {
       "id": "T01_10",
@@ -258,15 +240,13 @@
         "trip_minutes": 35,
         "fish": [
           {
-            "name_ar": "سردين",
-            "rarity_ar": "شائع"
-          },
-          {
-            "name_ar": "أنشوجة",
-            "rarity_ar": "شائع"
+            "name_ar": "كنعد",
+            "rarity_ar": "شائع",
+            "id": "fish_t01_10"
           }
         ]
-      }
+      },
+      "catalog_id": 10
     },
     {
       "id": "T02_01",
@@ -285,15 +265,13 @@
         "trip_minutes": 25,
         "fish": [
           {
-            "name_ar": "رنجة",
-            "rarity_ar": "شائع"
-          },
-          {
             "name_ar": "قاروص",
-            "rarity_ar": "غير شائع"
+            "rarity_ar": "شائع",
+            "id": "fish_t02_01"
           }
         ]
-      }
+      },
+      "catalog_id": 11
     },
     {
       "id": "T02_02",
@@ -312,15 +290,13 @@
         "trip_minutes": 27,
         "fish": [
           {
-            "name_ar": "رنجة",
-            "rarity_ar": "شائع"
-          },
-          {
-            "name_ar": "قاروص",
-            "rarity_ar": "غير شائع"
+            "name_ar": "دنيس",
+            "rarity_ar": "شائع",
+            "id": "fish_t02_02"
           }
         ]
-      }
+      },
+      "catalog_id": 12
     },
     {
       "id": "T02_03",
@@ -339,15 +315,13 @@
         "trip_minutes": 29,
         "fish": [
           {
-            "name_ar": "رنجة",
-            "rarity_ar": "شائع"
-          },
-          {
-            "name_ar": "قاروص",
-            "rarity_ar": "غير شائع"
+            "name_ar": "بربوني",
+            "rarity_ar": "شائع",
+            "id": "fish_t02_03"
           }
         ]
-      }
+      },
+      "catalog_id": 13
     },
     {
       "id": "T02_04",
@@ -366,15 +340,13 @@
         "trip_minutes": 31,
         "fish": [
           {
-            "name_ar": "رنجة",
-            "rarity_ar": "شائع"
-          },
-          {
-            "name_ar": "قاروص",
-            "rarity_ar": "غير شائع"
+            "name_ar": "موسى",
+            "rarity_ar": "شائع",
+            "id": "fish_t02_04"
           }
         ]
-      }
+      },
+      "catalog_id": 14
     },
     {
       "id": "T02_05",
@@ -393,15 +365,13 @@
         "trip_minutes": 33,
         "fish": [
           {
-            "name_ar": "رنجة",
-            "rarity_ar": "شائع"
-          },
-          {
-            "name_ar": "قاروص",
-            "rarity_ar": "غير شائع"
+            "name_ar": "حريد",
+            "rarity_ar": "شائع",
+            "id": "fish_t02_05"
           }
         ]
-      }
+      },
+      "catalog_id": 15
     },
     {
       "id": "T02_06",
@@ -420,15 +390,13 @@
         "trip_minutes": 35,
         "fish": [
           {
-            "name_ar": "رنجة",
-            "rarity_ar": "شائع"
-          },
-          {
-            "name_ar": "قاروص",
-            "rarity_ar": "غير شائع"
+            "name_ar": "سيجان",
+            "rarity_ar": "شائع",
+            "id": "fish_t02_06"
           }
         ]
-      }
+      },
+      "catalog_id": 16
     },
     {
       "id": "T02_07",
@@ -447,15 +415,13 @@
         "trip_minutes": 45,
         "fish": [
           {
-            "name_ar": "رنجة",
-            "rarity_ar": "شائع"
-          },
-          {
-            "name_ar": "قاروص",
-            "rarity_ar": "غير شائع"
+            "name_ar": "لوت",
+            "rarity_ar": "غير شائع",
+            "id": "fish_t02_07"
           }
         ]
-      }
+      },
+      "catalog_id": 17
     },
     {
       "id": "T03_01",
@@ -474,15 +440,13 @@
         "trip_minutes": 30,
         "fish": [
           {
-            "name_ar": "دنيس",
-            "rarity_ar": "غير شائع"
-          },
-          {
-            "name_ar": "سلمون",
-            "rarity_ar": "نادر"
+            "name_ar": "هامور",
+            "rarity_ar": "شائع",
+            "id": "fish_t03_01"
           }
         ]
-      }
+      },
+      "catalog_id": 18
     },
     {
       "id": "T03_02",
@@ -501,15 +465,13 @@
         "trip_minutes": 32,
         "fish": [
           {
-            "name_ar": "دنيس",
-            "rarity_ar": "غير شائع"
-          },
-          {
             "name_ar": "سلمون",
-            "rarity_ar": "نادر"
+            "rarity_ar": "شائع",
+            "id": "fish_t03_02"
           }
         ]
-      }
+      },
+      "catalog_id": 19
     },
     {
       "id": "T03_03",
@@ -528,15 +490,13 @@
         "trip_minutes": 34,
         "fish": [
           {
-            "name_ar": "دنيس",
-            "rarity_ar": "غير شائع"
-          },
-          {
-            "name_ar": "سلمون",
-            "rarity_ar": "نادر"
+            "name_ar": "تراوت",
+            "rarity_ar": "شائع",
+            "id": "fish_t03_03"
           }
         ]
-      }
+      },
+      "catalog_id": 20
     },
     {
       "id": "T03_04",
@@ -555,15 +515,13 @@
         "trip_minutes": 36,
         "fish": [
           {
-            "name_ar": "دنيس",
-            "rarity_ar": "غير شائع"
-          },
-          {
-            "name_ar": "سلمون",
-            "rarity_ar": "نادر"
+            "name_ar": "قد",
+            "rarity_ar": "شائع",
+            "id": "fish_t03_04"
           }
         ]
-      }
+      },
+      "catalog_id": 21
     },
     {
       "id": "T03_05",
@@ -582,15 +540,13 @@
         "trip_minutes": 38,
         "fish": [
           {
-            "name_ar": "دنيس",
-            "rarity_ar": "غير شائع"
-          },
-          {
-            "name_ar": "سلمون",
-            "rarity_ar": "نادر"
+            "name_ar": "هلبوت",
+            "rarity_ar": "غير شائع",
+            "id": "fish_t03_05"
           }
         ]
-      }
+      },
+      "catalog_id": 22
     },
     {
       "id": "T03_06",
@@ -609,15 +565,13 @@
         "trip_minutes": 40,
         "fish": [
           {
-            "name_ar": "دنيس",
-            "rarity_ar": "غير شائع"
-          },
-          {
-            "name_ar": "سلمون",
-            "rarity_ar": "نادر"
+            "name_ar": "سلطان إبراهيم",
+            "rarity_ar": "غير شائع",
+            "id": "fish_t03_06"
           }
         ]
-      }
+      },
+      "catalog_id": 23
     },
     {
       "id": "T03_07",
@@ -636,15 +590,13 @@
         "trip_minutes": 55,
         "fish": [
           {
-            "name_ar": "دنيس",
-            "rarity_ar": "غير شائع"
-          },
-          {
-            "name_ar": "سلمون",
-            "rarity_ar": "نادر"
+            "name_ar": "مارلين أزرق",
+            "rarity_ar": "غير شائع",
+            "id": "fish_t03_07"
           }
         ]
-      }
+      },
+      "catalog_id": 24
     },
     {
       "id": "T04_01",
@@ -664,15 +616,13 @@
         "trip_minutes": 35,
         "fish": [
           {
-            "name_ar": "تونة صفراء",
-            "rarity_ar": "نادر"
-          },
-          {
-            "name_ar": "باراكودا",
-            "rarity_ar": "نادر"
+            "name_ar": "جمبري ملكي",
+            "rarity_ar": "غير شائع",
+            "id": "fish_t04_01"
           }
         ]
-      }
+      },
+      "catalog_id": 25
     },
     {
       "id": "T04_02",
@@ -692,15 +642,13 @@
         "trip_minutes": 37,
         "fish": [
           {
-            "name_ar": "تونة صفراء",
-            "rarity_ar": "نادر"
-          },
-          {
-            "name_ar": "باراكودا",
-            "rarity_ar": "نادر"
+            "name_ar": "كابوريا زرقاء",
+            "rarity_ar": "غير شائع",
+            "id": "fish_t04_02"
           }
         ]
-      }
+      },
+      "catalog_id": 26
     },
     {
       "id": "T04_03",
@@ -720,15 +668,13 @@
         "trip_minutes": 39,
         "fish": [
           {
-            "name_ar": "تونة صفراء",
-            "rarity_ar": "نادر"
-          },
-          {
-            "name_ar": "باراكودا",
-            "rarity_ar": "نادر"
+            "name_ar": "حبار",
+            "rarity_ar": "غير شائع",
+            "id": "fish_t04_03"
           }
         ]
-      }
+      },
+      "catalog_id": 27
     },
     {
       "id": "T04_04",
@@ -749,14 +695,12 @@
         "fish": [
           {
             "name_ar": "تونة صفراء",
-            "rarity_ar": "نادر"
-          },
-          {
-            "name_ar": "باراكودا",
-            "rarity_ar": "نادر"
+            "rarity_ar": "غير شائع",
+            "id": "fish_t04_04"
           }
         ]
-      }
+      },
+      "catalog_id": 28
     },
     {
       "id": "T04_05",
@@ -776,15 +720,13 @@
         "trip_minutes": 43,
         "fish": [
           {
-            "name_ar": "تونة صفراء",
-            "rarity_ar": "نادر"
-          },
-          {
             "name_ar": "باراكودا",
-            "rarity_ar": "نادر"
+            "rarity_ar": "غير شائع",
+            "id": "fish_t04_05"
           }
         ]
-      }
+      },
+      "catalog_id": 29
     },
     {
       "id": "T04_06",
@@ -804,15 +746,13 @@
         "trip_minutes": 45,
         "fish": [
           {
-            "name_ar": "تونة صفراء",
-            "rarity_ar": "نادر"
-          },
-          {
-            "name_ar": "باراكودا",
-            "rarity_ar": "نادر"
+            "name_ar": "أبو سيف",
+            "rarity_ar": "غير شائع",
+            "id": "fish_t04_06"
           }
         ]
-      }
+      },
+      "catalog_id": 30
     },
     {
       "id": "T04_07",
@@ -832,15 +772,13 @@
         "trip_minutes": 65,
         "fish": [
           {
-            "name_ar": "تونة صفراء",
-            "rarity_ar": "نادر"
-          },
-          {
-            "name_ar": "باراكودا",
-            "rarity_ar": "نادر"
+            "name_ar": "ثعبان البحر",
+            "rarity_ar": "غير شائع",
+            "id": "fish_t04_07"
           }
         ]
-      }
+      },
+      "catalog_id": 31
     },
     {
       "id": "T05_01",
@@ -862,14 +800,12 @@
         "fish": [
           {
             "name_ar": "أخطبوط عملاق",
-            "rarity_ar": "نادر"
-          },
-          {
-            "name_ar": "أبو سيف",
-            "rarity_ar": "ملحمي"
+            "rarity_ar": "غير شائع",
+            "id": "fish_t05_01"
           }
         ]
-      }
+      },
+      "catalog_id": 32
     },
     {
       "id": "T05_02",
@@ -890,15 +826,13 @@
         "trip_minutes": 42,
         "fish": [
           {
-            "name_ar": "أخطبوط عملاق",
-            "rarity_ar": "نادر"
-          },
-          {
-            "name_ar": "أبو سيف",
-            "rarity_ar": "ملحمي"
+            "name_ar": "سمكة الشمس",
+            "rarity_ar": "غير شائع",
+            "id": "fish_t05_02"
           }
         ]
-      }
+      },
+      "catalog_id": 33
     },
     {
       "id": "T05_03",
@@ -919,15 +853,13 @@
         "trip_minutes": 44,
         "fish": [
           {
-            "name_ar": "أخطبوط عملاق",
-            "rarity_ar": "نادر"
-          },
-          {
-            "name_ar": "أبو سيف",
-            "rarity_ar": "ملحمي"
+            "name_ar": "راي لاسع",
+            "rarity_ar": "غير شائع",
+            "id": "fish_t05_03"
           }
         ]
-      }
+      },
+      "catalog_id": 34
     },
     {
       "id": "T05_04",
@@ -948,15 +880,13 @@
         "trip_minutes": 46,
         "fish": [
           {
-            "name_ar": "أخطبوط عملاق",
-            "rarity_ar": "نادر"
-          },
-          {
-            "name_ar": "أبو سيف",
-            "rarity_ar": "ملحمي"
+            "name_ar": "سمكة الببغاء",
+            "rarity_ar": "غير شائع",
+            "id": "fish_t05_04"
           }
         ]
-      }
+      },
+      "catalog_id": 35
     },
     {
       "id": "T05_05",
@@ -977,15 +907,13 @@
         "trip_minutes": 48,
         "fish": [
           {
-            "name_ar": "أخطبوط عملاق",
-            "rarity_ar": "نادر"
-          },
-          {
-            "name_ar": "أبو سيف",
-            "rarity_ar": "ملحمي"
+            "name_ar": "سمكة المهرج",
+            "rarity_ar": "غير شائع",
+            "id": "fish_t05_05"
           }
         ]
-      }
+      },
+      "catalog_id": 36
     },
     {
       "id": "T05_06",
@@ -1006,15 +934,13 @@
         "trip_minutes": 50,
         "fish": [
           {
-            "name_ar": "أخطبوط عملاق",
-            "rarity_ar": "نادر"
-          },
-          {
-            "name_ar": "أبو سيف",
-            "rarity_ar": "ملحمي"
+            "name_ar": "سمكة الأسد",
+            "rarity_ar": "غير شائع",
+            "id": "fish_t05_06"
           }
         ]
-      }
+      },
+      "catalog_id": 37
     },
     {
       "id": "T05_07",
@@ -1035,15 +961,13 @@
         "trip_minutes": 75,
         "fish": [
           {
-            "name_ar": "أخطبوط عملاق",
-            "rarity_ar": "نادر"
-          },
-          {
-            "name_ar": "أبو سيف",
-            "rarity_ar": "ملحمي"
+            "name_ar": "سمكة القمر",
+            "rarity_ar": "نادر",
+            "id": "fish_t05_07"
           }
         ]
-      }
+      },
+      "catalog_id": 38
     },
     {
       "id": "T06_01",
@@ -1065,15 +989,13 @@
         "trip_minutes": 45,
         "fish": [
           {
-            "name_ar": "قرش النمر",
-            "rarity_ar": "ملحمي"
-          },
-          {
-            "name_ar": "حوت العنبر الصغير",
-            "rarity_ar": "ملحمي"
+            "name_ar": "قرش الشعاب",
+            "rarity_ar": "غير شائع",
+            "id": "fish_t06_01"
           }
         ]
-      }
+      },
+      "catalog_id": 39
     },
     {
       "id": "T06_02",
@@ -1095,15 +1017,13 @@
         "trip_minutes": 47,
         "fish": [
           {
-            "name_ar": "قرش النمر",
-            "rarity_ar": "ملحمي"
-          },
-          {
-            "name_ar": "حوت العنبر الصغير",
-            "rarity_ar": "ملحمي"
+            "name_ar": "قرش المطرقة",
+            "rarity_ar": "نادر",
+            "id": "fish_t06_02"
           }
         ]
-      }
+      },
+      "catalog_id": 40
     },
     {
       "id": "T06_03",
@@ -1126,14 +1046,12 @@
         "fish": [
           {
             "name_ar": "قرش النمر",
-            "rarity_ar": "ملحمي"
-          },
-          {
-            "name_ar": "حوت العنبر الصغير",
-            "rarity_ar": "ملحمي"
+            "rarity_ar": "نادر",
+            "id": "fish_t06_03"
           }
         ]
-      }
+      },
+      "catalog_id": 41
     },
     {
       "id": "T06_04",
@@ -1155,15 +1073,13 @@
         "trip_minutes": 51,
         "fish": [
           {
-            "name_ar": "قرش النمر",
-            "rarity_ar": "ملحمي"
-          },
-          {
-            "name_ar": "حوت العنبر الصغير",
-            "rarity_ar": "ملحمي"
+            "name_ar": "سلحفاة خضراء",
+            "rarity_ar": "نادر",
+            "id": "fish_t06_04"
           }
         ]
-      }
+      },
+      "catalog_id": 42
     },
     {
       "id": "T06_05",
@@ -1185,15 +1101,13 @@
         "trip_minutes": 53,
         "fish": [
           {
-            "name_ar": "قرش النمر",
-            "rarity_ar": "ملحمي"
-          },
-          {
-            "name_ar": "حوت العنبر الصغير",
-            "rarity_ar": "ملحمي"
+            "name_ar": "دولفين فضي",
+            "rarity_ar": "نادر",
+            "id": "fish_t06_05"
           }
         ]
-      }
+      },
+      "catalog_id": 43
     },
     {
       "id": "T06_06",
@@ -1215,15 +1129,13 @@
         "trip_minutes": 55,
         "fish": [
           {
-            "name_ar": "قرش النمر",
-            "rarity_ar": "ملحمي"
-          },
-          {
             "name_ar": "حوت العنبر الصغير",
-            "rarity_ar": "ملحمي"
+            "rarity_ar": "نادر",
+            "id": "fish_t06_06"
           }
         ]
-      }
+      },
+      "catalog_id": 44
     },
     {
       "id": "T06_07",
@@ -1245,15 +1157,13 @@
         "trip_minutes": 85,
         "fish": [
           {
-            "name_ar": "قرش النمر",
-            "rarity_ar": "ملحمي"
-          },
-          {
-            "name_ar": "حوت العنبر الصغير",
-            "rarity_ar": "ملحمي"
+            "name_ar": "سمكة الشبح",
+            "rarity_ar": "نادر",
+            "id": "fish_t06_07"
           }
         ]
-      }
+      },
+      "catalog_id": 45
     },
     {
       "id": "T07_01",
@@ -1276,15 +1186,13 @@
         "trip_minutes": 50,
         "fish": [
           {
-            "name_ar": "قرش أبيض كبير",
-            "rarity_ar": "ملحمي"
-          },
-          {
-            "name_ar": "تنين البحر الأزرق",
-            "rarity_ar": "أسطوري"
+            "name_ar": "أنقليس كهربائي",
+            "rarity_ar": "نادر",
+            "id": "fish_t07_01"
           }
         ]
-      }
+      },
+      "catalog_id": 46
     },
     {
       "id": "T07_02",
@@ -1307,15 +1215,13 @@
         "trip_minutes": 52,
         "fish": [
           {
-            "name_ar": "قرش أبيض كبير",
-            "rarity_ar": "ملحمي"
-          },
-          {
-            "name_ar": "تنين البحر الأزرق",
-            "rarity_ar": "أسطوري"
+            "name_ar": "سمكة الفانوس",
+            "rarity_ar": "نادر",
+            "id": "fish_t07_02"
           }
         ]
-      }
+      },
+      "catalog_id": 47
     },
     {
       "id": "T07_03",
@@ -1338,15 +1244,13 @@
         "trip_minutes": 54,
         "fish": [
           {
-            "name_ar": "قرش أبيض كبير",
-            "rarity_ar": "ملحمي"
-          },
-          {
-            "name_ar": "تنين البحر الأزرق",
-            "rarity_ar": "أسطوري"
+            "name_ar": "حبار عملاق",
+            "rarity_ar": "نادر",
+            "id": "fish_t07_03"
           }
         ]
-      }
+      },
+      "catalog_id": 48
     },
     {
       "id": "T07_04",
@@ -1370,14 +1274,12 @@
         "fish": [
           {
             "name_ar": "قرش أبيض كبير",
-            "rarity_ar": "ملحمي"
-          },
-          {
-            "name_ar": "تنين البحر الأزرق",
-            "rarity_ar": "أسطوري"
+            "rarity_ar": "نادر",
+            "id": "fish_t07_04"
           }
         ]
-      }
+      },
+      "catalog_id": 49
     },
     {
       "id": "T07_05",
@@ -1400,15 +1302,13 @@
         "trip_minutes": 58,
         "fish": [
           {
-            "name_ar": "قرش أبيض كبير",
-            "rarity_ar": "ملحمي"
-          },
-          {
-            "name_ar": "تنين البحر الأزرق",
-            "rarity_ar": "أسطوري"
+            "name_ar": "مانتا عملاقة",
+            "rarity_ar": "نادر",
+            "id": "fish_t07_05"
           }
         ]
-      }
+      },
+      "catalog_id": 50
     },
     {
       "id": "T07_06",
@@ -1431,15 +1331,13 @@
         "trip_minutes": 60,
         "fish": [
           {
-            "name_ar": "قرش أبيض كبير",
-            "rarity_ar": "ملحمي"
-          },
-          {
-            "name_ar": "تنين البحر الأزرق",
-            "rarity_ar": "أسطوري"
+            "name_ar": "كركند ذهبي",
+            "rarity_ar": "نادر",
+            "id": "fish_t07_06"
           }
         ]
-      }
+      },
+      "catalog_id": 51
     },
     {
       "id": "T07_07",
@@ -1462,15 +1360,13 @@
         "trip_minutes": 95,
         "fish": [
           {
-            "name_ar": "قرش أبيض كبير",
-            "rarity_ar": "ملحمي"
-          },
-          {
-            "name_ar": "تنين البحر الأزرق",
-            "rarity_ar": "أسطوري"
+            "name_ar": "حورية الظلام",
+            "rarity_ar": "ملحمي",
+            "id": "fish_t07_07"
           }
         ]
-      }
+      },
+      "catalog_id": 52
     },
     {
       "id": "T08_01",
@@ -1494,15 +1390,13 @@
         "trip_minutes": 55,
         "fish": [
           {
-            "name_ar": "كراكن الأعماق",
-            "rarity_ar": "أسطوري"
-          },
-          {
-            "name_ar": "سمكة اللهب النارية",
-            "rarity_ar": "أسطوري"
+            "name_ar": "تنين البحر الأزرق",
+            "rarity_ar": "نادر",
+            "id": "fish_t08_01"
           }
         ]
-      }
+      },
+      "catalog_id": 53
     },
     {
       "id": "T08_02",
@@ -1526,15 +1420,13 @@
         "trip_minutes": 57,
         "fish": [
           {
-            "name_ar": "كراكن الأعماق",
-            "rarity_ar": "أسطوري"
-          },
-          {
-            "name_ar": "سمكة اللهب النارية",
-            "rarity_ar": "أسطوري"
+            "name_ar": "قنديل البرق",
+            "rarity_ar": "نادر",
+            "id": "fish_t08_02"
           }
         ]
-      }
+      },
+      "catalog_id": 54
     },
     {
       "id": "T08_03",
@@ -1559,14 +1451,12 @@
         "fish": [
           {
             "name_ar": "كراكن الأعماق",
-            "rarity_ar": "أسطوري"
-          },
-          {
-            "name_ar": "سمكة اللهب النارية",
-            "rarity_ar": "أسطوري"
+            "rarity_ar": "نادر",
+            "id": "fish_t08_03"
           }
         ]
-      }
+      },
+      "catalog_id": 55
     },
     {
       "id": "T08_04",
@@ -1590,15 +1480,13 @@
         "trip_minutes": 61,
         "fish": [
           {
-            "name_ar": "كراكن الأعماق",
-            "rarity_ar": "أسطوري"
-          },
-          {
             "name_ar": "سمكة اللهب النارية",
-            "rarity_ar": "أسطوري"
+            "rarity_ar": "ملحمي",
+            "id": "fish_t08_04"
           }
         ]
-      }
+      },
+      "catalog_id": 56
     },
     {
       "id": "T08_05",
@@ -1622,15 +1510,13 @@
         "trip_minutes": 63,
         "fish": [
           {
-            "name_ar": "كراكن الأعماق",
-            "rarity_ar": "أسطوري"
-          },
-          {
-            "name_ar": "سمكة اللهب النارية",
-            "rarity_ar": "أسطوري"
+            "name_ar": "حوت الجليد",
+            "rarity_ar": "ملحمي",
+            "id": "fish_t08_05"
           }
         ]
-      }
+      },
+      "catalog_id": 57
     },
     {
       "id": "T08_06",
@@ -1654,15 +1540,13 @@
         "trip_minutes": 65,
         "fish": [
           {
-            "name_ar": "كراكن الأعماق",
-            "rarity_ar": "أسطوري"
-          },
-          {
-            "name_ar": "سمكة اللهب النارية",
-            "rarity_ar": "أسطوري"
+            "name_ar": "ثعبان الأعماق",
+            "rarity_ar": "ملحمي",
+            "id": "fish_t08_06"
           }
         ]
-      }
+      },
+      "catalog_id": 58
     },
     {
       "id": "T08_07",
@@ -1686,15 +1570,13 @@
         "trip_minutes": 105,
         "fish": [
           {
-            "name_ar": "كراكن الأعماق",
-            "rarity_ar": "أسطوري"
-          },
-          {
-            "name_ar": "سمكة اللهب النارية",
-            "rarity_ar": "أسطوري"
+            "name_ar": "تنين المرجان",
+            "rarity_ar": "أسطوري",
+            "id": "fish_t08_07"
           }
         ]
-      }
+      },
+      "catalog_id": 59
     },
     {
       "id": "T09_01",
@@ -1718,15 +1600,13 @@
         "trip_minutes": 60,
         "fish": [
           {
-            "name_ar": "سمكة التنين الذهبية",
-            "rarity_ar": "أسطوري"
-          },
-          {
-            "name_ar": "حوت المحيط الملكي",
-            "rarity_ar": "أسطوري"
+            "name_ar": "سمكة البلور",
+            "rarity_ar": "ملحمي",
+            "id": "fish_t09_01"
           }
         ]
-      }
+      },
+      "catalog_id": 60
     },
     {
       "id": "T09_02",
@@ -1750,15 +1630,13 @@
         "trip_minutes": 62,
         "fish": [
           {
-            "name_ar": "سمكة التنين الذهبية",
-            "rarity_ar": "أسطوري"
-          },
-          {
-            "name_ar": "حوت المحيط الملكي",
-            "rarity_ar": "أسطوري"
+            "name_ar": "محار اللؤلؤ الأسود",
+            "rarity_ar": "ملحمي",
+            "id": "fish_t09_02"
           }
         ]
-      }
+      },
+      "catalog_id": 61
     },
     {
       "id": "T09_03",
@@ -1783,14 +1661,12 @@
         "fish": [
           {
             "name_ar": "سمكة التنين الذهبية",
-            "rarity_ar": "أسطوري"
-          },
-          {
-            "name_ar": "حوت المحيط الملكي",
-            "rarity_ar": "أسطوري"
+            "rarity_ar": "ملحمي",
+            "id": "fish_t09_03"
           }
         ]
-      }
+      },
+      "catalog_id": 62
     },
     {
       "id": "T09_04",
@@ -1814,15 +1690,13 @@
         "trip_minutes": 66,
         "fish": [
           {
-            "name_ar": "سمكة التنين الذهبية",
-            "rarity_ar": "أسطوري"
-          },
-          {
             "name_ar": "حوت المحيط الملكي",
-            "rarity_ar": "أسطوري"
+            "rarity_ar": "ملحمي",
+            "id": "fish_t09_04"
           }
         ]
-      }
+      },
+      "catalog_id": 63
     },
     {
       "id": "T09_05",
@@ -1846,15 +1720,13 @@
         "trip_minutes": 68,
         "fish": [
           {
-            "name_ar": "سمكة التنين الذهبية",
-            "rarity_ar": "أسطوري"
-          },
-          {
-            "name_ar": "حوت المحيط الملكي",
-            "rarity_ar": "أسطوري"
+            "name_ar": "ليفياثان الصغير",
+            "rarity_ar": "ملحمي",
+            "id": "fish_t09_05"
           }
         ]
-      }
+      },
+      "catalog_id": 64
     },
     {
       "id": "T09_06",
@@ -1878,15 +1750,13 @@
         "trip_minutes": 70,
         "fish": [
           {
-            "name_ar": "سمكة التنين الذهبية",
-            "rarity_ar": "أسطوري"
-          },
-          {
-            "name_ar": "حوت المحيط الملكي",
-            "rarity_ar": "أسطوري"
+            "name_ar": "سمكة النجم الساقط",
+            "rarity_ar": "ملحمي",
+            "id": "fish_t09_06"
           }
         ]
-      }
+      },
+      "catalog_id": 65
     },
     {
       "id": "T09_07",
@@ -1910,15 +1780,13 @@
         "trip_minutes": 72,
         "fish": [
           {
-            "name_ar": "سمكة التنين الذهبية",
-            "rarity_ar": "أسطوري"
-          },
-          {
-            "name_ar": "حوت المحيط الملكي",
-            "rarity_ar": "أسطوري"
+            "name_ar": "أفعى بوسيدون",
+            "rarity_ar": "ملحمي",
+            "id": "fish_t09_07"
           }
         ]
-      }
+      },
+      "catalog_id": 66
     },
     {
       "id": "T09_08",
@@ -1942,15 +1810,284 @@
         "trip_minutes": 115,
         "fish": [
           {
-            "name_ar": "سمكة التنين الذهبية",
-            "rarity_ar": "أسطوري"
-          },
-          {
-            "name_ar": "حوت المحيط الملكي",
-            "rarity_ar": "أسطوري"
+            "name_ar": "تاج بوسيدون",
+            "rarity_ar": "أسطوري",
+            "id": "fish_t09_08"
           }
         ]
-      }
+      },
+      "catalog_id": 67
+    },
+    {
+      "class": "tier_10",
+      "class_ar": "أسطول الأساطير",
+      "file": "tier-10/level_10_ship_01.png",
+      "id": "T10_01",
+      "name_ar": "سفينة الأساطير #1 (مستوى 10)",
+      "shield_max": 700,
+      "tier": 10,
+      "weapon_slots": 5,
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell",
+        "sun"
+      ],
+      "fishing": {
+        "trip_minutes": 65,
+        "fish": [
+          {
+            "name_ar": "قرش العاصفة",
+            "rarity_ar": "ملحمي",
+            "id": "fish_t10_01"
+          }
+        ]
+      },
+      "catalog_id": 68
+    },
+    {
+      "class": "tier_10",
+      "class_ar": "أسطول الأساطير",
+      "file": "tier-10/level_10_ship_02.png",
+      "id": "T10_02",
+      "name_ar": "سفينة الأساطير #2 (مستوى 10)",
+      "shield_max": 700,
+      "tier": 10,
+      "weapon_slots": 5,
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell",
+        "sun"
+      ],
+      "fishing": {
+        "trip_minutes": 67,
+        "fish": [
+          {
+            "name_ar": "سمكة الياقوت",
+            "rarity_ar": "أسطوري",
+            "id": "fish_t10_02"
+          }
+        ]
+      },
+      "catalog_id": 69
+    },
+    {
+      "class": "tier_10",
+      "class_ar": "أسطول الأساطير",
+      "file": "tier-10/level_10_ship_03.png",
+      "id": "T10_03",
+      "name_ar": "سفينة الأساطير #3 (مستوى 10)",
+      "shield_max": 700,
+      "tier": 10,
+      "weapon_slots": 5,
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell",
+        "sun"
+      ],
+      "fishing": {
+        "trip_minutes": 69,
+        "fish": [
+          {
+            "name_ar": "سمكة الزمرد",
+            "rarity_ar": "أسطوري",
+            "id": "fish_t10_03"
+          }
+        ]
+      },
+      "catalog_id": 70
+    },
+    {
+      "class": "tier_10",
+      "class_ar": "أسطول الأساطير",
+      "file": "tier-10/level_10_ship_04.png",
+      "id": "T10_04",
+      "name_ar": "سفينة الأساطير #4 (مستوى 10)",
+      "shield_max": 700,
+      "tier": 10,
+      "weapon_slots": 5,
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell",
+        "sun"
+      ],
+      "fishing": {
+        "trip_minutes": 71,
+        "fish": [
+          {
+            "name_ar": "حوت السماء",
+            "rarity_ar": "أسطوري",
+            "id": "fish_t10_04"
+          }
+        ]
+      },
+      "catalog_id": 71
+    },
+    {
+      "class": "tier_10",
+      "class_ar": "أسطول الأساطير",
+      "file": "tier-10/level_10_ship_05.png",
+      "id": "T10_05",
+      "name_ar": "سفينة الأساطير #5 (مستوى 10)",
+      "shield_max": 700,
+      "tier": 10,
+      "weapon_slots": 5,
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell",
+        "sun"
+      ],
+      "fishing": {
+        "trip_minutes": 73,
+        "fish": [
+          {
+            "name_ar": "كراكن الإمبراطور",
+            "rarity_ar": "أسطوري",
+            "id": "fish_t10_05"
+          }
+        ]
+      },
+      "catalog_id": 72
+    },
+    {
+      "class": "tier_10",
+      "class_ar": "أسطول الأساطير",
+      "file": "tier-10/level_10_ship_06.png",
+      "id": "T10_06",
+      "name_ar": "سفينة الأساطير #6 (مستوى 10)",
+      "shield_max": 700,
+      "tier": 10,
+      "weapon_slots": 5,
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell",
+        "sun"
+      ],
+      "fishing": {
+        "trip_minutes": 75,
+        "fish": [
+          {
+            "name_ar": "سمكة العرش",
+            "rarity_ar": "أسطوري",
+            "id": "fish_t10_06"
+          }
+        ]
+      },
+      "catalog_id": 73
+    },
+    {
+      "class": "tier_10",
+      "class_ar": "أسطول الأساطير",
+      "file": "tier-10/level_10_ship_07.png",
+      "id": "T10_07",
+      "name_ar": "سفينة الأساطير #7 (مستوى 10)",
+      "shield_max": 700,
+      "tier": 10,
+      "weapon_slots": 5,
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell",
+        "sun"
+      ],
+      "fishing": {
+        "trip_minutes": 77,
+        "fish": [
+          {
+            "name_ar": "ليفياثان الأسطوري",
+            "rarity_ar": "أسطوري",
+            "id": "fish_t10_07"
+          }
+        ]
+      },
+      "catalog_id": 74
+    },
+    {
+      "class": "tier_10",
+      "class_ar": "أسطول الأساطير",
+      "file": "tier-10/level_10_ship_08.png",
+      "id": "T10_08",
+      "name_ar": "سفينة الأساطير #8 (مستوى 10)",
+      "shield_max": 700,
+      "tier": 10,
+      "weapon_slots": 5,
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell",
+        "sun"
+      ],
+      "fishing": {
+        "trip_minutes": 79,
+        "fish": [
+          {
+            "name_ar": "فينيق البحار",
+            "rarity_ar": "أسطوري",
+            "id": "fish_t10_08"
+          }
+        ]
+      },
+      "catalog_id": 75
+    },
+    {
+      "class": "tier_10",
+      "class_ar": "أسطول الأساطير",
+      "file": "tier-10/level_10_boss_09.png",
+      "id": "T10_09",
+      "name_ar": "زعيم المستوى 10: عرش البحار",
+      "shield_max": 1500,
+      "tier": 10,
+      "weapon_slots": 6,
+      "is_boss": true,
+      "weapons": [
+        "cannon",
+        "mortar",
+        "missile",
+        "fire_barrel",
+        "torpedo",
+        "frost_shell",
+        "sun"
+      ],
+      "fishing": {
+        "trip_minutes": 125,
+        "fish": [
+          {
+            "name_ar": "قلب المحيط",
+            "rarity_ar": "أسطوري",
+            "id": "fish_t10_09"
+          }
+        ]
+      },
+      "catalog_id": 76
     }
   ]
 }
