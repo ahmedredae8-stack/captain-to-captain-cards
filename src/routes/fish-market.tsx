@@ -3,8 +3,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Info } from "lucide-react";
 
 import marketHero from "@/assets/fish-market-hero.jpg";
-import { CATCHES_UPDATED, FISH, loadInventory, priceCurve, sellFishQty } from "@/lib/catches";
-import { loadLedger, saveLedger } from "@/lib/market";
+import { CATCHES_UPDATED, FISH, loadInventory, priceCurve } from "@/lib/catches";
+import { fishMarketPrices, sellFish, walletOf, type FishPrices } from "@/lib/economy";
+import { usePlayer } from "@/hooks/usePlayer";
 import { fmt } from "@/lib/ships";
 import { playSfx } from "@/lib/sound";
 
@@ -26,23 +27,38 @@ export function FishMarket() {
   const [stock, setStock] = useState<Record<string, number> | null>(null);
   const [fishId, setFishId] = useState<string>(FISH[0].id);
   const [qty, setQty] = useState(0);
-  const [coins, setCoins] = useState(0);
+  const { player } = usePlayer();
+  const coins = walletOf(player).gold; // نفس محفظة الهيدر
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [prices, setPrices] = useState<FishPrices | null>(null);
 
   useEffect(() => {
-    setCoins(loadLedger().coins);
     const load = () => void loadInventory().then(setStock);
+    const loadPrices = () => void fishMarketPrices().then((r) => { if (r.ok) setPrices(r.data); });
     load();
+    loadPrices();
+    const t = window.setInterval(loadPrices, 5 * 60_000);
     window.addEventListener(CATCHES_UPDATED, load);
-    return () => window.removeEventListener(CATCHES_UPDATED, load);
+    return () => { window.clearInterval(t); window.removeEventListener(CATCHES_UPDATED, load); };
   }, []);
 
   const fish = FISH.find((f) => f.id === fishId) ?? FISH[0];
   const have = stock?.[fish.id] ?? 0;
   useEffect(() => setQty(have), [have, fish.id]);
 
-  const curve = useMemo(() => priceCurve(fish.price / 20), [fish.id]);
+  // السعر يأتي من الخادم (نفس السعر لكل اللاعبين ونفس السعر الذي يُدفع عند البيع).
+  const curve = useMemo(() => {
+    const h = prices?.[fish.id]?.history;
+    if (h?.length) {
+      return h.map((pt) => {
+        const d = new Date(pt.at);
+        const hr = d.getHours();
+        return { label: `${hr % 12 || 12}\n${hr < 12 ? "am" : "pm"}`, price: Number(pt.price) };
+      });
+    }
+    return priceCurve(fish.price);
+  }, [fish.id, prices]);
   const now = curve[curve.length - 1]!.price;
   const hi = Math.max(...curve.map((p) => p.price));
   const lo = Math.min(...curve.map((p) => p.price));
@@ -57,14 +73,10 @@ export function FishMarket() {
     if (busy || qty <= 0) return;
     setBusy(true);
     playSfx("click", 0.8);
-    const ok = await sellFishQty(fish.id, qty, have);
-    if (ok) {
-      const l = loadLedger();
-      l.coins += gain;
-      saveLedger(l);
-      setCoins(l.coins);
-      setNote(`بعت ${fmt(qty)} × ${fish.name} مقابل ${fmt(gain)}`);
-    } else setNote("تعذّر البيع — سجّل دخولك أولاً");
+    const r = await sellFish(fish.id, qty);
+    window.dispatchEvent(new Event(CATCHES_UPDATED));
+    if (r.ok) setNote(`بعت ${fmt(qty)} × ${fish.name} مقابل ${fmt(r.data.gain)} 🪙`);
+    else setNote(r.error);
     setBusy(false);
   };
 
@@ -92,7 +104,7 @@ export function FishMarket() {
           {ticks.map((t) => (
             <g key={t}>
               <line x1={28} x2={W - 6} y1={py(t)} y2={py(t)} className="fm-grid" />
-              <text x={2} y={py(t) + 3} className="fm-axis">{t}$</text>
+              <text x={2} y={py(t) + 3} className="fm-axis">{t}</text>
             </g>
           ))}
           <polyline points={curve.map((p, i) => `${px(i)},${py(p.price)}`).join(" ")} className="fm-line" />
@@ -109,7 +121,7 @@ export function FishMarket() {
       <div className="fm-qty">
         <span>{fmt(qty)}/{fmt(have)}</span>
         <input type="range" min={0} max={have} value={qty} disabled={have === 0} onChange={(e) => setQty(Number(e.target.value))} aria-label="الكمية المراد بيعها" />
-        <span className="fm-gain"><img src="/__l5e/assets-v1/afe90962-2727-41b7-8733-7fd86bc63bf6/coin.png" alt="" /> {fmt(gain)}</span>
+        <span className="fm-gain">🪙 {fmt(gain)}</span>
         <small className="fm-wallet">رصيدك: {fmt(coins)}</small>
       </div>
 
