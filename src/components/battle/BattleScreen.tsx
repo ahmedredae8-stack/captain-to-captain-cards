@@ -576,7 +576,7 @@ function Arena({ me, foe, seed, onClose, lab, online }: { me: Player; foe: Playe
     const movable = side === myS && s.alive && !over && !card && !s.frozen && !(s.lock > 0);
     return (
       <div key={i}>
-        {s.alive && (
+        {s.alive && !targetable && (
           <div className={s.hp <= s.max * 0.3 ? "bt-hp low" : "bt-hp"} style={{ left: p.x, top: p.y }}>
             <i style={{ width: `${(s.hp / s.max) * 100}%` }} />
             <b>{s.hp}</b>
@@ -618,7 +618,6 @@ function Arena({ me, foe, seed, onClose, lab, online }: { me: Player; foe: Playe
       </div>
     );
   });
-
   const mm = Math.floor(left / 60), ss = Math.floor(left % 60);
 
   return (
