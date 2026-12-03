@@ -32,8 +32,8 @@ export function LuxuryPlayerProfile({
   }, [player.theme_id, player.id, player.name]);
   const theme = getTheme(themeIndex);
 
-  const coins = player.coins ?? 1450000;
-  const gems = player.gems ?? 2850;
+  const coins = player.coins ?? 0;
+  const gems = player.gems ?? 0;
   const score = player.score ?? 18200;
 
   return (
