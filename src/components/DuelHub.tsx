@@ -75,7 +75,7 @@ function DuelInvite({ incoming, outgoing, onAnswer, onCancel }: {
             <h2 className="daily-title">وصلك تحدٍّ للنزال!</h2>
           </header>
           <div className="duel-invite-foe">
-            <CaptainAvatar seed={incoming.from.avatar_index ?? 0} url={incoming.from.avatar_url} className="duel-invite-avatar" />
+            <CaptainAvatar seed={incoming.from.avatar_index ?? 0} url={incoming.from.avatar_url} playerId={incoming.from.id} className="duel-invite-avatar" />
             <b>{incoming.from.name}</b>
             <span>نقاط المجد: {incoming.from.score ?? 0}</span>
           </div>
