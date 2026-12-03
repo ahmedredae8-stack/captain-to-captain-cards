@@ -36,6 +36,15 @@ const MESSAGES: Record<string, string> = {
   unknown_fish: "سمك غير معروف",
   bad_qty: "كمية غير صحيحة",
   bad_berth: "رصيف غير صحيح",
+  unknown_item: "هذا المنتج غير متاح",
+  not_equippable: "هذا العنصر لا يُجهَّز",
+  no_crew: "لا تملك هذا الطاقم — اشتره من المتجر أولاً",
+  crew_self_only: "هذا الطاقم يعمل على سفنك فقط — للأصدقاء أرسل حارسًا أو مصلحًا",
+  ship_full_hp: "السفينة سليمة بالكامل",
+  cannot_gift_self: "لا يمكنك إهداء نفسك",
+  gift_limit: "وصلت للحد اليومي للهدايا (5 هدايا)",
+  unknown_player: "هذا القبطان غير موجود",
+  guarded: "حارس يحمي هذه السفينة من السرقة",
 };
 
 /** يحوّل خطأ الخادم لرسالة عربية مفهومة. */
@@ -43,7 +52,7 @@ export function economyError(error: unknown): string {
   const raw = String((error as { message?: string } | null)?.message ?? error ?? "");
   for (const key of Object.keys(MESSAGES)) if (raw.includes(key)) return MESSAGES[key]!;
   if (raw.includes("Could not find the function") || raw.includes("PGRST202")) {
-    return "قاعدة البيانات تحتاج تحديث: شغّل ملف 0005_real_economy.sql في Supabase";
+    return "قاعدة البيانات تحتاج تحديث: شغّل ملف 0006_store_gear_crew_fish_tribe.sql في Supabase";
   }
   return "تعذّرت العملية، حاول مرة أخرى";
 }
@@ -92,7 +101,7 @@ export const startFishingTrip = (berth: number) => call<number>("start_fishing_t
 export const claimFishingTrip = (berth: number) => call<{ id: string; qty: number }[]>("claim_fishing_trip", { _berth: berth });
 export const sellFish = (fishId: string, qty: number) => call<{ gain: number; price: number }>("sell_fish", { _fish_id: fishId, _qty: qty });
 
-export type FishPrices = Record<string, { now: number; history: { at: string; price: number }[] }>;
+export type FishPrices = Record<string, { now: number; base?: number; history: { at: string; price: number }[] }>;
 export const fishMarketPrices = () => call<FishPrices>("fish_market_prices", {}, false);
 
 /* ---------------- المكافآت والمهام ---------------- */
@@ -107,6 +116,7 @@ export function canClaimDaily(p: Player | null | undefined) {
 }
 
 /* ---------------- المحيط: نهب ودعم ---------------- */
+/** يرجع الغنيمة، أو -1 إذا كان حارس يحمي السفينة. */
 export const plunderShip = (me: string, target: string, berth: number) =>
   call<number>("ocean_plunder", { _attacker: me, _target: target, _berth: berth });
 export const supportShip = (me: string, target: string, berth: number) =>
