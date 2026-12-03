@@ -15,9 +15,12 @@ export type OceanShip = {
   hpAt: number;
   repairedAt?: number;
   hitAt?: number;
+  /** نهاية رحلة الصيد الحالية (ms) — يحددها الخادم. */
+  tripEndsAt?: number | null;
+  tripStartedAt?: number | null;
 };
 
-export type OceanState = { player_id: string; ship_id: number; ships: OceanShip[]; updated_at: string };
+export type OceanState = { player_id: string; ship_id: number; ships: OceanShip[]; updated_at: string; profile_rev?: string };
 
 /** التعافي التلقائي: 2% من الصحة القصوى كل دقيقة (نفس معادلة قاعدة البيانات). */
 export const REGEN_PER_MIN = 0.02;
@@ -71,6 +74,8 @@ function cleanShips(raw: unknown): OceanShip[] {
       hpAt: num(o["hpAt"], now),
       repairedAt: num(o["repairedAt"], 0),
       hitAt: num(o["hitAt"], 0),
+      tripEndsAt: typeof o["tripEndsAt"] === "number" ? (o["tripEndsAt"] as number) : null,
+      tripStartedAt: typeof o["tripStartedAt"] === "number" ? (o["tripStartedAt"] as number) : null,
     };
   });
 }
@@ -83,6 +88,7 @@ function cleanState(row: unknown): OceanState | null {
     ship_id: typeof r["ship_id"] === "number" ? r["ship_id"] : 1,
     ships: cleanShips(r["ships"]),
     updated_at: String(r["updated_at"] ?? ""),
+    profile_rev: String(r["profile_rev"] ?? ""),
   };
 }
 
@@ -114,9 +120,18 @@ export async function damageEnemyShip(attackerId: string, targetId: string, bert
   return typeof data === "number" ? data : null;
 }
 
+/** إصلاح فوري: الخادم يخصم الذهب ويصلح في نفس العملية (لا خصم بدون إصلاح). */
 export async function repairOceanShip(playerId: string, berth: number): Promise<boolean> {
   const { error } = await db.rpc("ocean_repair", { _player: playerId, _berth: berth });
+  if (!error) { const { globalRefresh } = await import("@/hooks/usePlayer"); void globalRefresh(); }
   return !error;
+}
+
+/** آخر خطأ من الهجوم لعرض سبب واضح (مهلة/غارقة...). */
+export async function damageEnemyShipVerbose(attackerId: string, targetId: string, berth: number, amount = CANNON_DAMAGE): Promise<{ hp: number | null; error?: string }> {
+  const { data, error } = await db.rpc("ocean_damage", { _attacker: attackerId, _target: targetId, _berth: berth, _amount: amount });
+  if (error) { const { economyError } = await import("@/lib/economy"); return { hp: null, error: economyError(error) }; }
+  return { hp: typeof data === "number" ? data : null };
 }
 
 /** يتابع حالة أسطول لاعب مباشرة (Realtime) مع تحديث احتياطي كل 10 ثوانٍ. */
