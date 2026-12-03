@@ -20,7 +20,7 @@ export function DuelRequests({ incoming, outgoing, notice, onAnswer, onCancel, o
     <div className="duel-requests" dir="rtl">
       {incoming && (
         <div className="duel-banner duel-banner-in" role="alert">
-          <CaptainAvatar seed={incoming.from.avatar_index ?? 0} url={incoming.from.avatar_url} className="ranking-avatar" />
+          <CaptainAvatar seed={incoming.from.avatar_index ?? 0} url={incoming.from.avatar_url} playerId={incoming.from.id} className="ranking-avatar" />
           <span><b>{incoming.from.name}</b> يطلب قتالك! ({left})</span>
           <div className="duel-replies">
             <button type="button" className="tos-btn" onClick={() => onAnswer(incoming, "accept")}><Check className="h-4 w-4" />العب</button>
