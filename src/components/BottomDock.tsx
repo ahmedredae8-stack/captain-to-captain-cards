@@ -7,6 +7,7 @@ import dockQuests from "@/assets/dock3/quests.png";
 import dockBattle from "@/assets/dock3/battle.png";
 import dockTribe from "@/assets/dock3/tribe.png";
 import { playSfx } from "@/lib/sound";
+import "@/styles/game-systems.css";
 
 export type DockAction = "chat" | "stats" | "bag" | "store" | "quests" | "battle" | "tribe";
 
@@ -20,7 +21,7 @@ const items: { id: DockAction; label: string; image: string }[] = [
   { id: "chat", label: "الدردشة", image: dockChat },
 ];
 
-export function BottomDock({ onAction }: { onAction: (action: DockAction) => void }) {
+export function BottomDock({ onAction, badges = {} }: { onAction: (action: DockAction) => void; badges?: Partial<Record<DockAction, number>> }) {
   return (
     <nav className="game-dock" aria-label="قائمة اللعبة">
       <ul>
@@ -38,6 +39,7 @@ export function BottomDock({ onAction }: { onAction: (action: DockAction) => voi
               }}
             >
               <img src={item.image} alt="" width={512} height={512} draggable={false} />
+              {(badges[item.id] ?? 0) > 0 && <span className="dock-badge" aria-label={`${badges[item.id]} جديد`}>{(badges[item.id] ?? 0) > 99 ? "99+" : badges[item.id]}</span>}
             </Button>
           </li>
         ))}
