@@ -2,6 +2,8 @@
 -- 0005_real_economy.sql — اقتصاد حقيقي على الخادم لعرش البحار
 -- شغّله مرة واحدة في Supabase: SQL Editor → New query → الصق الملف كله → Run
 -- آمن للتشغيل أكثر من مرة (idempotent).
+-- تعديل: أُضيف DROP FUNCTION IF EXISTS قبل كل دالة RPC لتفادي خطأ 42P13
+-- (cannot change return type of existing function). لم يُحذف أي محتوى آخر.
 -- =====================================================================
 
 -- ---------- 0) أعمدة اللاعب: المحفظة، الخبرة، الإطارات، السفن، الإحصائيات ----------
@@ -225,6 +227,7 @@ AS $$ BEGIN
   DO UPDATE SET progress = LEAST(public._quest_goal(_q), public.player_quests.progress + _by);
 END $$;
 
+DROP FUNCTION IF EXISTS public.claim_quest(text);
 CREATE OR REPLACE FUNCTION public.claim_quest(_quest TEXT) RETURNS INTEGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
 DECLARE me UUID := public._my_player(); reward INTEGER;
@@ -239,6 +242,7 @@ BEGIN
 END $$;
 
 -- ---------- 5) المكافأة اليومية ----------
+DROP FUNCTION IF EXISTS public.claim_daily_reward();
 CREATE OR REPLACE FUNCTION public.claim_daily_reward() RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
 DECLARE me UUID := public._my_player(); p RECORD; s INTEGER; c INTEGER; g INTEGER;
@@ -256,6 +260,7 @@ BEGIN
 END $$;
 
 -- ---------- 6) الإطارات ----------
+DROP FUNCTION IF EXISTS public.buy_frame(integer);
 CREATE OR REPLACE FUNCTION public.buy_frame(_frame INTEGER) RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
 DECLARE me UUID := public._my_player(); f RECORD; p RECORD;
@@ -276,6 +281,7 @@ BEGIN
   RETURN jsonb_build_object('frame', _frame);
 END $$;
 
+DROP FUNCTION IF EXISTS public.equip_frame(integer);
 CREATE OR REPLACE FUNCTION public.equip_frame(_frame INTEGER) RETURNS INTEGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
 DECLARE me UUID := public._my_player();
@@ -354,6 +360,7 @@ AS $$ SELECT COALESCE(
   1) $$;
 
 -- يجهّز سجل الأسطول (3 أرصفة لنفس السفينة المجهزة) ويرجع حالة السفن
+DROP FUNCTION IF EXISTS public.ocean_init(uuid, integer, integer);
 CREATE OR REPLACE FUNCTION public.ocean_init(_player UUID, _ship_id INTEGER, _max_hp INTEGER DEFAULT NULL) RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
 DECLARE owned INTEGER[]; ship INTEGER; mx INTEGER; nowms BIGINT := public._now_ms(); st RECORD; out JSONB := '[]'::jsonb; s JSONB; i INTEGER;
@@ -382,6 +389,7 @@ BEGIN
 END $$;
 
 -- حالات الحركة فقط (لا تغيّر الصحة ولا تنهي رحلة صيد)
+DROP FUNCTION IF EXISTS public.ocean_set_state(uuid, integer, text);
 CREATE OR REPLACE FUNCTION public.ocean_set_state(_player UUID, _berth INTEGER, _state TEXT) RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
 DECLARE s JSONB;
@@ -400,6 +408,7 @@ BEGIN
 END $$;
 
 -- بدء رحلة صيد حقيقية: مدتها من كتالوج السفينة
+DROP FUNCTION IF EXISTS public.start_fishing_trip(integer);
 CREATE OR REPLACE FUNCTION public.start_fishing_trip(_berth INTEGER) RETURNS BIGINT LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
 DECLARE me UUID := public._my_player(); st RECORD; s JSONB; nowms BIGINT := public._now_ms(); ends BIGINT;
@@ -419,6 +428,7 @@ BEGIN
 END $$;
 
 -- استلام الصيد بعد انتهاء الرحلة: السمك يُحفظ في catches ويظهر في سوق السمك
+DROP FUNCTION IF EXISTS public.claim_fishing_trip(integer);
 CREATE OR REPLACE FUNCTION public.claim_fishing_trip(_berth INTEGER) RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
 DECLARE me UUID := public._my_player(); uid UUID := auth.uid(); st RECORD; s JSONB; nowms BIGINT := public._now_ms();
@@ -453,6 +463,7 @@ BEGIN
 END $$;
 
 -- هجوم الزائر على سفينة: الضرر محدود على الخادم مع مهلة بين الضربات
+DROP FUNCTION IF EXISTS public.ocean_damage(uuid, uuid, integer, integer);
 CREATE OR REPLACE FUNCTION public.ocean_damage(_attacker UUID, _target UUID, _berth INTEGER, _amount INTEGER DEFAULT 120) RETURNS INTEGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
 DECLARE st RECORD; s JSONB; nowms BIGINT := public._now_ms(); hp INTEGER; dmg INTEGER := LEAST(120, GREATEST(1, COALESCE(_amount, 120))); newhp INTEGER;
@@ -479,6 +490,7 @@ BEGIN
 END $$;
 
 -- النهب: فقط من سفينة مُغرقة (صحتها 0) — يسرق 3% من ذهب الضحية بحد أقصى 5000، مرة كل 30 دقيقة لنفس الضحية
+DROP FUNCTION IF EXISTS public.ocean_plunder(uuid, uuid, integer);
 CREATE OR REPLACE FUNCTION public.ocean_plunder(_attacker UUID, _target UUID, _berth INTEGER) RETURNS INTEGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
 DECLARE s JSONB; loot BIGINT;
@@ -498,6 +510,7 @@ BEGIN
 END $$;
 
 -- الدعم: إصلاح 200 نقطة من سفينة صديق، مرة كل دقيقة لنفس القبطان
+DROP FUNCTION IF EXISTS public.ocean_support(uuid, uuid, integer);
 CREATE OR REPLACE FUNCTION public.ocean_support(_helper UUID, _target UUID, _berth INTEGER) RETURNS INTEGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
 DECLARE s JSONB; nowms BIGINT := public._now_ms(); hp INTEGER; mx INTEGER; newhp INTEGER;
@@ -519,6 +532,7 @@ BEGIN
 END $$;
 
 -- الإصلاح الفوري: 5 ذهب لكل نقطة صحة مفقودة — الخصم والإصلاح في نفس العملية
+DROP FUNCTION IF EXISTS public.ocean_repair(uuid, integer);
 CREATE OR REPLACE FUNCTION public.ocean_repair(_player UUID, _berth INTEGER) RETURNS BIGINT LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
 DECLARE s JSONB; nowms BIGINT := public._now_ms(); hp INTEGER; mx INTEGER; cost BIGINT; wallet BIGINT;
@@ -538,10 +552,12 @@ BEGIN
   RETURN cost;
 END $$;
 
+DROP FUNCTION IF EXISTS public.mark_ocean_events_seen();
 CREATE OR REPLACE FUNCTION public.mark_ocean_events_seen() RETURNS VOID LANGUAGE sql SECURITY DEFINER SET search_path = public
 AS $$ UPDATE public.ocean_events SET seen = true WHERE target_id = public._my_player() AND NOT seen $$;
 
 -- ---------- 8) السفن: شراء، تجهيز، ترقية، بيع ----------
+DROP FUNCTION IF EXISTS public._ship_price(integer);
 CREATE OR REPLACE FUNCTION public._ship_price(_ship INTEGER, OUT price INTEGER, OUT currency TEXT, OUT hidden BOOLEAN) LANGUAGE plpgsql STABLE SET search_path = public
 AS $$
 DECLARE o RECORD; c RECORD;
@@ -559,6 +575,7 @@ BEGIN
   hidden := o.hidden;
 END $$;
 
+DROP FUNCTION IF EXISTS public._equip_ship_internal(uuid, integer);
 CREATE OR REPLACE FUNCTION public._equip_ship_internal(_player UUID, _ship INTEGER) RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
 DECLARE st RECORD; mx INTEGER := public._ship_max_hp(_ship); nowms BIGINT := public._now_ms(); out JSONB := '[]'::jsonb; s JSONB; i INTEGER;
@@ -576,6 +593,7 @@ BEGIN
 END $$;
 
 DROP FUNCTION IF EXISTS public.buy_ship(UUID, INTEGER, INTEGER, TEXT);
+DROP FUNCTION IF EXISTS public.buy_ship(integer);
 CREATE OR REPLACE FUNCTION public.buy_ship(_ship_id INTEGER) RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
 DECLARE me UUID := public._my_player(); pr RECORD; p RECORD;
@@ -596,6 +614,7 @@ BEGIN
   RETURN jsonb_build_object('ship', _ship_id);
 END $$;
 
+DROP FUNCTION IF EXISTS public.equip_ship(integer);
 CREATE OR REPLACE FUNCTION public.equip_ship(_ship_id INTEGER) RETURNS INTEGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
 DECLARE me UUID := public._my_player();
@@ -609,6 +628,7 @@ BEGIN
   RETURN _ship_id;
 END $$;
 
+DROP FUNCTION IF EXISTS public.upgrade_ship(integer);
 CREATE OR REPLACE FUNCTION public.upgrade_ship(_ship_id INTEGER) RETURNS INTEGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
 DECLARE me UUID := public._my_player(); c RECORD; nxt INTEGER; cost INTEGER; p RECORD;
@@ -630,6 +650,7 @@ BEGIN
 END $$;
 
 -- بيع سفينة: نصف سعرها ذهباً. سفينة البداية (1) لا تُباع.
+DROP FUNCTION IF EXISTS public.sell_ship(integer);
 CREATE OR REPLACE FUNCTION public.sell_ship(_ship_id INTEGER) RETURNS BIGINT LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
 DECLARE me UUID := public._my_player(); pr RECORD; refund BIGINT; fleet INTEGER[];
@@ -650,6 +671,7 @@ BEGIN
 END $$;
 
 -- ---------- 9) سوق السمك: بيع ذري بسعر الخادم ----------
+DROP FUNCTION IF EXISTS public.fish_market_prices();
 CREATE OR REPLACE FUNCTION public.fish_market_prices() RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
 AS $$
   SELECT jsonb_object_agg(f.id, jsonb_build_object(
@@ -659,6 +681,7 @@ AS $$
   FROM public.fish_catalog f
 $$;
 
+DROP FUNCTION IF EXISTS public.sell_fish(text, integer);
 CREATE OR REPLACE FUNCTION public.sell_fish(_fish_id TEXT, _qty INTEGER) RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
 DECLARE me UUID := public._my_player(); uid UUID := auth.uid(); have INTEGER; price NUMERIC; gain BIGINT;
@@ -693,6 +716,7 @@ CREATE INDEX IF NOT EXISTS duel_rewards_player_idx ON public.duel_rewards (playe
 ALTER TABLE public.duel_rewards ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.duel_rewards FROM anon, authenticated;
 
+DROP FUNCTION IF EXISTS public.record_duel_result(uuid, boolean);
 CREATE OR REPLACE FUNCTION public.record_duel_result(_foe UUID, _won BOOLEAN) RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
 DECLARE me UUID := public._my_player();
@@ -719,6 +743,7 @@ CREATE TABLE IF NOT EXISTS public.tribe_quest_claims (
 ALTER TABLE public.tribe_quest_claims ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.tribe_quest_claims FROM anon, authenticated;
 
+DROP FUNCTION IF EXISTS public.claim_tribe_quest(uuid, text);
 CREATE OR REPLACE FUNCTION public.claim_tribe_quest(_player_id UUID, _quest_id TEXT) RETURNS INTEGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp
 AS $$
 DECLARE reward INTEGER; target_tribe_id UUID;
