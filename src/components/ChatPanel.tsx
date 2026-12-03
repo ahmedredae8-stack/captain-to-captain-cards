@@ -8,6 +8,8 @@ import { CosmeticChatBubble } from "@/components/CosmeticChatBubble";
 import { useEquippedFrame } from "@/lib/equippedFrame";
 import { isOnline, timeLabel, type Message, type Player } from "@/lib/player";
 import { playSfx } from "@/lib/sound";
+import { markThreadRead, useUnreadMessages } from "@/lib/unread";
+import "@/styles/game-systems.css";
 
 /** Lean messenger: one public harbour channel plus private threads. */
 export function ChatPanel({ me, peer }: { me: Player; peer?: Player | null }) {
@@ -17,6 +19,10 @@ export function ChatPanel({ me, peer }: { me: Player; peer?: Player | null }) {
   const [inbox, setInbox] = useState<{ peer: string; last: Message }[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
+  const unread = useUnreadMessages(me.id);
+
+  // فتح محادثة = قراءتها (يُحفظ في قاعدة البيانات ويختفي العدد الأحمر)
+  useEffect(() => { if (thread) void markThreadRead(thread.id); }, [thread?.id]);
 
   const hydrate = useCallback(async (ids: string[]) => {
     const missing = [...new Set(ids)].filter((id) => !people[id]);
@@ -60,7 +66,14 @@ export function ChatPanel({ me, peer }: { me: Player; peer?: Player | null }) {
       const fits = view === "public" ? m.recipient_id === null
         : view === "thread" && thread ? (m.sender_id === thread.id && m.recipient_id === me.id) || (m.sender_id === me.id && m.recipient_id === thread.id)
         : false;
-      if (fits) { setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m])); void hydrate([m.sender_id]); }
+      if (fits) {
+        setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
+        void hydrate([m.sender_id]);
+        if (view === "thread" && thread && m.sender_id === thread.id) void markThreadRead(thread.id);
+      } else if (m.recipient_id === me.id && view === "inbox") {
+        setInbox((prev) => [{ peer: m.sender_id, last: m }, ...prev.filter((x) => x.peer !== m.sender_id)]);
+        void hydrate([m.sender_id]);
+      }
     }).subscribe();
     return () => { void supabase.removeChannel(ch); };
   }, [view, thread, me.id, hydrate]);
@@ -69,7 +82,7 @@ export function ChatPanel({ me, peer }: { me: Player; peer?: Player | null }) {
     <div className="cp" dir="rtl">
       <nav className="cp-tabs" aria-label="قنوات الرسائل">
         <button type="button" className={tab === "public" ? "on" : ""} onClick={() => setTab("public")}><Globe2 className="h-4 w-4" />الميناء العام</button>
-        <button type="button" className={tab === "private" ? "on" : ""} onClick={() => { setTab("private"); setThread(null); }}><Lock className="h-4 w-4" />الرسائل الخاصة</button>
+        <button type="button" className={tab === "private" ? "on" : ""} onClick={() => { setTab("private"); setThread(null); }}><Lock className="h-4 w-4" />الرسائل الخاصة{unread.total > 0 && <span className="cp-tab-badge">{unread.total > 99 ? "99+" : unread.total}</span>}</button>
       </nav>
 
       {view === "thread" && thread && (
@@ -92,6 +105,7 @@ export function ChatPanel({ me, peer }: { me: Player; peer?: Player | null }) {
                       <CaptainAvatar seed={p?.avatar_index ?? 0} url={p?.avatar_url} playerId={id} className="cp-ava" />
                       <div><strong>{p?.name ?? "قبطان"}</strong><small>{last.sender_id === me.id ? "أنت: " : ""}{last.body}</small></div>
                       <time>{timeLabel(last.created_at)}</time>
+                      {(unread.byPeer[id] ?? 0) > 0 && <span className="cp-row-badge">{unread.byPeer[id]}</span>}
                     </button>
                   </li>
                 );
