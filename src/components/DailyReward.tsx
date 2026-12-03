@@ -1,55 +1,57 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 
 import { playSfx } from "@/lib/sound";
+import { usePlayer } from "@/hooks/usePlayer";
+import { canClaimDaily, claimDailyReward } from "@/lib/economy";
 import coinIcon from "@/assets/dock2/coin.png";
-import rubyIcon from "@/assets/dock2/ruby.png";
 import diamondIcon from "@/assets/dock2/diamond.png";
 
-const KEY = "ib.daily.v1";
+/** نفس جدول الخادم (claim_daily_reward) — لا تغيّر القيم هنا دون تغييرها في SQL. */
 const DAYS = [
   { d: 1, icon: coinIcon, label: "5,000" },
   { d: 2, icon: coinIcon, label: "10,000" },
-  { d: 3, icon: rubyIcon, label: "15" },
+  { d: 3, icon: diamondIcon, label: "15" },
   { d: 4, icon: coinIcon, label: "25,000" },
   { d: 5, icon: diamondIcon, label: "40" },
-  { d: 6, icon: rubyIcon, label: "60" },
-  { d: 7, icon: diamondIcon, label: "الجائزة الكبرى" },
+  { d: 6, icon: diamondIcon, label: "60" },
+  { d: 7, icon: diamondIcon, label: "50,000 + 150" },
 ];
 
-type Saved = { day: string; streak: number };
-
-const today = () => new Date().toISOString().slice(0, 10);
-
-/** Daily login reward sheet — opens once per day. */
+/** مكافأة الدخول اليومي — تُفتح مرة يومياً، والجائزة لا تُضاف إلا بالضغط على «استلام». */
 export function DailyReward() {
+  const { player } = usePlayer();
   const [open, setOpen] = useState(false);
-  const [streak, setStreak] = useState(1);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const shownFor = useRef<string | null>(null);
 
   useEffect(() => {
-    let saved: Saved | null = null;
-    try {
-      saved = JSON.parse(window.localStorage.getItem(KEY) ?? "null") as Saved | null;
-    } catch {
-      saved = null;
-    }
-    if (saved?.day === today()) {
-      setStreak(saved.streak);
-      return;
-    }
-    const next = { day: today(), streak: Math.min(7, (saved?.streak ?? 0) + 1) };
-    try {
-      window.localStorage.setItem(KEY, JSON.stringify(next));
-    } catch {
-      /* storage blocked */
-    }
-    setStreak(next.streak);
-    setOpen(true);
-  }, []);
+    if (!player?.id || shownFor.current === player.id) return;
+    shownFor.current = player.id;
+    if (canClaimDaily(player)) setOpen(true);
+  }, [player?.id, player?.daily_last]);
 
-  if (!open) return null;
+  if (!open || !player) return null;
+
+  // اليوم الذي سيُستلم الآن: يكمل السلسلة إن كان آخر استلام أمس، وإلا يبدأ من 1.
+  const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  const prev = player.daily_streak ?? 0;
+  const streak = canClaimDaily(player) ? (player.daily_last === yesterday && prev < 7 ? prev + 1 : 1) : Math.max(1, prev);
 
   const close = (v = 0.6) => { playSfx("click", v); setOpen(false); };
+  const claim = async () => {
+    if (busy) return;
+    setBusy(true);
+    playSfx("click", 0.9);
+    const r = await claimDailyReward();
+    setBusy(false);
+    if (!r.ok) { setNote(r.error); return; }
+    if (!r.data.claimed) { setNote("استلمت مكافأة اليوم مسبقاً"); return; }
+    const parts = [r.data.coins ? `${r.data.coins.toLocaleString("en-US")} 🪙` : "", r.data.gems ? `${r.data.gems} 💎` : ""].filter(Boolean);
+    setNote(`أُضيف لرصيدك: ${parts.join(" + ")}`);
+    window.setTimeout(() => setOpen(false), 1400);
+  };
   const big = DAYS[6]!;
   return (
     <div className="daily-overlay" role="dialog" aria-label="مكافأة الدخول اليومي" dir="rtl">
@@ -73,7 +75,10 @@ export function DailyReward() {
           <img src={big.icon} alt="" width={56} height={56} />
           <div><small>اليوم السابع</small><b>{big.label}</b><span>أكمل الأسبوع لتفتحها</span></div>
         </div>
-        <button type="button" onClick={() => close(0.9)} className="tos-btn daily-claim">استلام مكافأة اليوم</button>
+        {note && <p className="gate-note" role="status">{note}</p>}
+        <button type="button" disabled={busy || !canClaimDaily(player)} onClick={() => void claim()} className="tos-btn daily-claim">
+          {busy ? "..." : canClaimDaily(player) ? "استلام مكافأة اليوم" : "تم الاستلام ✓"}
+        </button>
       </div>
     </div>
   );
