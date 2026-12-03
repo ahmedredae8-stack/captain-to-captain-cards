@@ -9,7 +9,6 @@ import { GameStore } from "@/components/GameStore";
 import { AlertsWindow, InventoryWindow, RankingsWindow } from "@/components/DockWindows";
 import { TribesPage } from "@/routes/tribes";
 import { GameWindow } from "@/components/GameWindow";
-import { TradingFloor } from "@/components/TradingFloor";
 import { TopHud } from "@/components/TopHud";
 import { DailyReward } from "@/components/DailyReward";
 import { PrivateMessageToast } from "@/components/PrivateMessageToast";
@@ -23,8 +22,9 @@ import { FishingFleet } from "@/components/FishingFleet";
 import { CALIB_EVENT } from "@/components/FleetCalibrator";
 import { usePlayer } from "@/hooks/usePlayer";
 import { useStageScale } from "@/hooks/useStageScale";
-import { saveActiveFleetToAccount, saveFrameToAccount, saveSeaLookToAccount, saveThemeToAccount } from "@/lib/player";
-import { useEquippedFrame } from "@/lib/equippedFrame";
+import { saveSeaLookToAccount, saveThemeToAccount } from "@/lib/player";
+import { canClaimDaily, equipShip, equippedShipId, levelFromXp, walletOf } from "@/lib/economy";
+import { isArtworkAdmin } from "@/lib/artwork";
 import { isMuted, playAmbient, playSfx, setMuted, stopAllSounds } from "@/lib/sound";
 import { FishMarket } from "@/routes/fish-market";
 import { Shipyard } from "@/routes/shipyard";
@@ -188,29 +188,17 @@ function Index() {
     return () => { window.removeEventListener(STUDIO_EVENT, onStudio); window.removeEventListener(SEA_WORLD_EVENT, onWorld); };
   }, [player?.id]);
 
-  // الإطار المجهّز يُحفظ في الحساب حتى يظهر نفس الإطار لمن يزور محيطك.
-  const equippedFrame = useEquippedFrame();
+  // الإطار والسفينة المجهزة يملكهما الخادم (frame_index / active_fleet).
+  // الجهاز يتبع الحساب دائماً، فما تراه أنت هو نفسه ما يراه زوار محيطك.
   useEffect(() => {
     if (!player?.id) return;
-    if (player.frame_index === equippedFrame) return;
-    void saveFrameToAccount(player.id, equippedFrame);
-  }, [player?.id, player?.frame_index, equippedFrame]);
+    const shipId = equippedShipId(player);
+    const ship = fleetCatalog.find((s) => s.id === shipId);
+    const code = ship?.code ?? `custom-ship-${shipId}`;
+    if (getEquippedShipCode() !== code) setEquippedShipCode(code);
+  }, [player?.id, player?.active_fleet?.[0]]);
 
-  useEffect(() => {
-    if (!player?.id || syncedFleetOwner.current === player.id) return;
-    syncedFleetOwner.current = player.id;
-    if (Array.isArray(player.active_fleet) && player.active_fleet.length > 0) {
-      const selectedId = activeFleetIds(player.active_fleet)[0];
-      const savedShip = fleetCatalog.find((ship) => ship.id === selectedId);
-      if (savedShip) {
-        setEquippedShipCode(savedShip.code);
-        return;
-      }
-    }
-    const localShip = fleetCatalog.find((ship) => ship.code === getEquippedShipCode()) ?? getEquippedShip();
-    void saveActiveFleetToAccount(player.id, fleetForShip(localShip.id));
-  }, [player?.id, player?.active_fleet]);
-
+  // أي تجهيز لسفينة من مكان قديم (استوديو/كتالوج) يُرسل للخادم الذي يتحقق من الملكية.
   useEffect(() => {
     if (!player?.id) return;
     const onActiveShipChange = (event: Event) => {
@@ -219,10 +207,19 @@ function Index() {
       const baseShip = fleetCatalog.find((ship) => ship.code === code);
       const customId = /^custom-ship-(\d+)$/.exec(code)?.[1];
       const shipId = baseShip?.id ?? (customId ? Number(customId) : null);
-      if (shipId && Number.isInteger(shipId)) void saveActiveFleetToAccount(player.id, fleetForShip(shipId));
+      if (shipId && Number.isInteger(shipId) && shipId !== equippedShipId(player)) void equipShip(shipId);
     };
     window.addEventListener("tos:active-ship-changed", onActiveShipChange);
     return () => window.removeEventListener("tos:active-ship-changed", onActiveShipChange);
+  }, [player?.id, player?.active_fleet?.[0]]);
+
+  // معايرة الأسطول أداة إدارة فقط — لا تظهر للاعبين.
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    if (!player?.id) { setIsAdmin(false); return; }
+    void isArtworkAdmin().then((v) => { if (alive) setIsAdmin(Boolean(v)); }).catch(() => undefined);
+    return () => { alive = false; };
   }, [player?.id]);
 
   const selectTheme = (id: string) => {
@@ -232,24 +229,11 @@ function Index() {
     setShopOpen(false);
   };
 
-  /** خصم الذهب أو الجواهر (المتجر والإصلاح الفوري للسفن). */
-  const spend = (kind: "gold" | "gems", amount: number): boolean => {
-    if (!player) return false;
-    const currentGold = (player as any)?.coins ?? (player as any)?.gold ?? 0;
-    const currentGems = (player as any)?.diamonds ?? (player as any)?.diamond ?? (player as any)?.gems ?? 0;
-    if (kind === "gold") {
-      if (currentGold < amount) return false;
-      const nextGold = currentGold - amount;
-      setPlayer({ ...player, coins: nextGold, gold: nextGold } as any);
-      void supabase.from("players").update({ coins: nextGold } as any).eq("id", player.id);
-      return true;
-    }
-    if (currentGems < amount) return false;
-    const nextGems = currentGems - amount;
-    setPlayer({ ...player, diamonds: nextGems, diamond: nextGems, gems: nextGems } as any);
-    void supabase.from("players").update({ diamonds: nextGems } as any).eq("id", player.id);
-    return true;
-  };
+  /** الرصيد الحقيقي من الحساب. الخصم نفسه يتم داخل دوال الخادم (شراء/إصلاح/ترقية) وليس هنا. */
+  const wallet = walletOf(player);
+  const xp = levelFromXp(player?.xp);
+  /** للتوافق مع المكونات القديمة: يتحقق من الرصيد فقط ولا يكتب شيئاً. */
+  const spend = (kind: "gold" | "gems", amount: number): boolean => (kind === "gold" ? wallet.gold : wallet.gems) >= amount;
 
   const finishIntro = useCallback(() => setIntro(false), []);
 
@@ -315,9 +299,11 @@ function Index() {
           name={player?.name ?? "قبطان"}
           avatar={player?.avatar_index}
           avatarUrl={player?.avatar_url}
-          coins={(player as any)?.coins ?? (player as any)?.gold ?? 100000}
-          rubies={(player as any)?.rubies ?? (player as any)?.ruby ?? 500}
-          diamonds={(player as any)?.diamonds ?? (player as any)?.diamond ?? (player as any)?.gems ?? 150}
+          coins={wallet.gold}
+          diamonds={wallet.gems}
+          level={xp.level}
+          xpPct={xp.pct}
+          hasReward={canClaimDaily(player)}
           onAvatarClick={() => open("settings")}
           onGiftClick={() => setQuestsOpen(true)}
           onOpenRewards={() => setQuestsOpen(true)}
@@ -331,7 +317,7 @@ function Index() {
         <button
           type="button"
           className="phase-chip"
-          onClick={() => window.dispatchEvent(new CustomEvent(CALIB_EVENT))}
+          onClick={() => { if (isAdmin) window.dispatchEvent(new CustomEvent(CALIB_EVENT)); }}
           aria-label={phaseLabel(phase)}
         >
           {phase === "day" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
@@ -349,8 +335,8 @@ function Index() {
           playerId={player?.id}
           onSelect={selectTheme}
           onClose={() => setShopOpen(false)}
-          gold={(player as any)?.coins ?? (player as any)?.gold ?? 100000}
-          gems={(player as any)?.diamonds ?? (player as any)?.diamond ?? (player as any)?.gems ?? 150}
+          gold={wallet.gold}
+          gems={wallet.gems}
           avatarUrl={player?.avatar_url}
           avatarIndex={player?.avatar_index ?? 0}
           onSpend={spend}
@@ -394,11 +380,6 @@ function Index() {
       {win === "ship" && (
         <GameWindow title="سوق السفن" hint="اشترِ وطوّر أسطولك" size="lg" onClose={() => setWin(null)}>
           <Shipyard />
-        </GameWindow>
-      )}
-      {(win === "trade-fish" || win === "trade-ship") && (
-        <GameWindow title="قاعة التداول" hint="أسعار حيّة وأوامر شراء وبيع" size="xl" onClose={() => setWin(null)}>
-          <TradingFloor start={win === "trade-fish" ? "fish" : "ship"} />
         </GameWindow>
       )}
 
