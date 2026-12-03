@@ -116,3 +116,36 @@ export const TRIBE_QUESTS = [
   { id: "sell", label: "بيع بضاعة بـ 5000 عملة", reward: 90 },
   { id: "sail", label: "3 رحلات إبحار جماعية", reward: 120 },
 ] as const;
+
+/* ---------------- دردشة القبيلة الخاصة ----------------
+ * جدول tribe_messages: لا يقرأه ولا يكتب فيه إلا أعضاء القبيلة (RLS في ملف 0006).
+ */
+export type TribeMessage = { id: string; tribe_id: string; sender_id: string; body: string; created_at: string };
+
+export async function listTribeMessages(tribeId: string): Promise<TribeMessage[]> {
+  const { data } = await (supabase as unknown as { from: (t: string) => any })
+    .from("tribe_messages").select("*").eq("tribe_id", tribeId).order("created_at", { ascending: false }).limit(100);
+  return ((data ?? []) as TribeMessage[]).reverse();
+}
+
+export async function sendTribeMessage(tribeId: string, senderId: string, body: string) {
+  const text = body.trim().slice(0, 500);
+  if (!text) return { error: "اكتب رسالة" };
+  const { error } = await (supabase as unknown as { from: (t: string) => any })
+    .from("tribe_messages").insert({ tribe_id: tribeId, sender_id: senderId, body: text });
+  return error ? { error: "تعذّر الإرسال — تأكد أنك ما زلت عضوًا في القبيلة" } : {};
+}
+
+/** اشتراك لحظي برسائل القبيلة (كل الـ callbacks قبل subscribe). */
+export function subscribeTribeMessages(tribeId: string, onMessage: (m: TribeMessage) => void) {
+  const ch = supabase
+    .channel(`tribe-chat-${tribeId}-${Math.random().toString(36).slice(2)}`)
+    .on("postgres_changes" as never, { event: "INSERT", schema: "public", table: "tribe_messages", filter: `tribe_id=eq.${tribeId}` } as never, (payload: { new: TribeMessage }) => onMessage(payload.new))
+    .subscribe();
+  return () => { void supabase.removeChannel(ch); };
+}
+
+export async function kickMember(memberId: string) {
+  const { error } = await supabase.from("tribe_members").delete().eq("id", memberId);
+  return !error;
+}
