@@ -6,6 +6,8 @@ import gemsAtlas from "@/assets/gems-atlas.png.asset.json";
 import weaponsAtlas from "@/assets/weapons-atlas.png.asset.json";
 import { CosmeticFrame } from "./CosmeticFrame";
 import { useEquippedFrame } from "../lib/equippedFrame";
+import { usePlayerFrame } from "../lib/frameCache";
+import { getPlayerSnapshot } from "@/hooks/usePlayer";
 
 type Atlas = "weapon" | "crew" | "captain" | "armor" | "gem";
 
@@ -41,17 +43,22 @@ export function CaptainAvatar({
   size = 64,
   frameIndex,
   isSelf = false,
+  playerId,
 }: {
   seed?: number;
   url?: string | null | undefined;
   className?: string;
   size?: number;
-  frameIndex?: number;
+  frameIndex?: number | undefined;
   isSelf?: boolean;
+  /** رقم القبطان: يجلب إطاره الحقيقي من حسابه تلقائياً (أو إطارك أنت إن كان أنت). */
+  playerId?: string | null | undefined;
 }) {
   const src = url || CAPTAINS[Math.abs(seed) % CAPTAINS.length];
   const mine = useEquippedFrame();
-  const idx = frameIndex ?? (isSelf ? mine : 0);
+  const self = isSelf || (!!playerId && playerId === getPlayerSnapshot()?.id);
+  const theirs = usePlayerFrame(self ? null : playerId);
+  const idx = frameIndex ?? (self ? mine : theirs);
 
   return (
     <CosmeticFrame themeIndex={idx} size={size}>
