@@ -377,7 +377,7 @@ export function KingOfSeas({ player, playerName, onClose }: { player?: Player | 
 
           <div className="kos-versus">
             <div className="kos-hero">
-              <CaptainAvatar seed={me.avatar_index ?? 0} url={me.avatar_url} className="kos-hero-img" />
+              <CaptainAvatar seed={me.avatar_index ?? 0} url={me.avatar_url} isSelf className="kos-hero-img" />
               <b>{me.name}</b>
               <em>قبطانك الحقيقي</em>
             </div>
@@ -403,7 +403,7 @@ export function KingOfSeas({ player, playerName, onClose }: { player?: Player | 
                 <li key={s?.id ?? `e${i}`} className={s ? (s.me ? "me" : s.isBot ? "bot" : "human") : "empty"}>
                   {s ? (
                     <>
-                      <CaptainAvatar seed={s.avatar_index ?? i} url={s.avatar_url} className="kos-seat-img" />
+                      <CaptainAvatar seed={s.avatar_index ?? i} url={s.avatar_url} playerId={s.isBot ? null : s.id} className="kos-seat-img" />
                       <b>{s.name}</b>
                       <em>{s.me ? "أنت" : s.isBot ? "قبطان آلي" : "لاعب حقيقي"}</em>
                     </>
