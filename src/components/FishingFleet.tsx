@@ -14,12 +14,13 @@ import { fmt } from "@/lib/ships";
 import { playSfx } from "@/lib/sound";
 import { useArtworkMap } from "@/lib/artwork";
 import { resolveShipArtwork } from "@/lib/shipArtwork";
-import { FISH, rollHaul, saveHaul } from "@/lib/catches";
+import { FISH, CATCHES_UPDATED } from "@/lib/catches";
+import { claimFishingTrip, plunderShip, sellShip, startFishingTrip, supportShip } from "@/lib/economy";
 import catchArt from "@/assets/catch-return.jpg";
 import { useLiveShips } from "@/lib/shipOverrides";
 import {
   AT_SEA, BUSY, CANNON_DAMAGE, FACING_SHORE, REPAIR_GOLD_PER_HP,
-  damageEnemyShip, effectiveHp, initOcean, repairOceanShip, setOceanShipState, settleState, shipFx,
+  damageEnemyShipVerbose, effectiveHp, initOcean, repairOceanShip, setOceanShipState, settleState, shipFx,
   useNow, useOceanState, type OceanShip, type ShipState,
 } from "@/lib/oceanState";
 
@@ -146,8 +147,10 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); seaEngine.current?.setShips([]); };
   }, [seaEngine, seaHull]);
-  const [haul, setHaul] = useState<ReturnType<typeof rollHaul> | null>(null);
+  const [haul, setHaul] = useState<{ id: string; qty: number }[] | null>(null);
   const [haulSaved, setHaulSaved] = useState<boolean | null>(null);
+  const [ownerNote, setOwnerNote] = useState<string | null>(null);
+  const note = (text: string) => { setOwnerNote(text); window.setTimeout(() => setOwnerNote((t) => (t === text ? null : t)), 2600); };
 
   useEffect(() => {
     let active = true;
@@ -181,7 +184,8 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
       setShips((current) => current.map((ship, index) => {
         const s = saved[index];
         if (!s) return ship;
-        const settled = settleState(s.state);
+        // سفينة رحلتها لم تُستلم بعد تبقى في البحر حتى يستلم القبطان صيدها.
+        const settled: ShipState = s.tripEndsAt ? "fishing" : settleState(s.state);
         if (settled !== s.state) void setOceanShipState(playerId, index, settled);
         return busyStates.includes(ship.state) ? ship : { ...ship, state: settled };
       }));
@@ -212,16 +216,24 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
     if (type === "attack") {
       if (!visitor.attackerId) { visitor.onNotice?.("سجّل دخولك أولاً لتهاجم", "info"); return; }
       playSfx("click", 0.9);
-      const hp = await damageEnemyShip(visitor.attackerId, visitor.targetId, index);
-      if (hp === null) { visitor.onNotice?.("تعذّرت الضربة، حاول مرة أخرى", "info"); return; }
+      const { hp, error } = await damageEnemyShipVerbose(visitor.attackerId, visitor.targetId, index);
+      if (hp === null) { visitor.onNotice?.(error ?? "تعذّرت الضربة، حاول مرة أخرى", "info"); return; }
       pop(index, `-${CANNON_DAMAGE}`);
       visitor.onNotice?.(hp <= 0 ? "أغرقت السفينة! صارت خراباً" : `أصبت السفينة ${index + 1} · الصحة ${hp}`, "attack");
     } else if (type === "plunder") {
+      if (!visitor.attackerId) { visitor.onNotice?.("سجّل دخولك أولاً", "info"); return; }
       playSfx("click", 0.8);
-      visitor.onNotice?.(`انطلقت سفينتك لنهب السفينة ${index + 1}`, "plunder");
+      const r = await plunderShip(visitor.attackerId, visitor.targetId, index);
+      if (!r.ok) { visitor.onNotice?.(r.error, "info"); return; }
+      pop(index, `🪙 ${fmt(r.data)}`);
+      visitor.onNotice?.(r.data > 0 ? `نهبت ${fmt(r.data)} ذهب من السفينة ${index + 1}` : "خزنة هذا القبطان فارغة", "plunder");
     } else {
+      if (!visitor.attackerId) { visitor.onNotice?.("سجّل دخولك أولاً", "info"); return; }
       playSfx("click", 0.7);
-      visitor.onNotice?.(`أرسلت دعماً للسفينة ${index + 1}`, "support");
+      const r = await supportShip(visitor.attackerId, visitor.targetId, index);
+      if (!r.ok) { visitor.onNotice?.(r.error, "info"); return; }
+      pop(index, "+200");
+      visitor.onNotice?.(`أصلحت السفينة ${index + 1} · الصحة ${r.data}`, "support");
     }
   };
 
@@ -231,21 +243,36 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
     const s = hpOf(index);
     const missing = s ? s.maxHp - effectiveHp(s, Date.now()) : 0;
     if (missing <= 0) return;
-    const cost = missing * REPAIR_GOLD_PER_HP;
-    if (onSpendGold && !onSpendGold(cost)) { playSfx("click", 0.4); return; }
+    // الخادم يخصم الذهب ويصلح في عملية واحدة — لا يضيع ذهب إذا فشل الإصلاح.
     playSfx("click", 0.8);
     if (await repairOceanShip(playerId, index)) pop(index, "+" + String(missing));
+    else { playSfx("click", 0.4); note(`الإصلاح يحتاج ${fmt(missing * REPAIR_GOLD_PER_HP)} ذهب`); }
   };
 
   const later = (callback: () => void, delay: number) => {
     timers.current.push(window.setTimeout(callback, delay));
   };
 
-  const sail = (ship: FleetShip) => {
+  const tripLeft = (index: number) => {
+    const end = remote?.ships[index]?.tripEndsAt;
+    return end ? Math.max(0, end - now) : 0;
+  };
+  const clock = (ms: number) => {
+    const sec = Math.ceil(ms / 1000);
+    const m = Math.floor(sec / 60), r = sec % 60;
+    return m >= 60 ? `${Math.floor(m / 60)}س ${m % 60}د` : `${m}:${String(r).padStart(2, "0")}`;
+  };
+
+  const sail = async (ship: FleetShip) => {
     setSelected(null);
     playSfx("click", 0.55);
+    const index = ship.id - 1;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("reduce-game-motion");
     if (ship.state === "docked") {
+      if (!playerId) { note("سجّل دخولك لتبدأ الصيد"); return; }
+      // الرحلة تُسجّل على الخادم أولاً (مدتها من كتالوج السفينة) ثم تتحرك السفينة.
+      const r = await startFishingTrip(index);
+      if (!r.ok) { note(r.error); return; }
       if (reducedMotion) {
         update(ship.id, "fishing");
         return;
@@ -257,11 +284,15 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
       return;
     }
     if (ship.state === "fishing") {
-      const landed = () => {
-        update(ship.id, "docked");
-        const h = rollHaul();
-        setHaul(h);
-        void saveHaul(h).then((ok) => setHaulSaved(ok));
+      const left = tripLeft(index);
+      if (left > 0) { note(`الشباك ما زالت في الماء — تعود بعد ${clock(left)}`); return; }
+      const landed = async () => {
+        const r = await claimFishingTrip(index);
+        setShips((current) => current.map((x) => (x.id === ship.id ? { ...x, state: "docked" } : x)));
+        if (!r.ok) { setHaulSaved(false); note(r.error); return; }
+        setHaul(r.data);
+        setHaulSaved(true);
+        window.dispatchEvent(new Event(CATCHES_UPDATED));
         // "إشعارات عودة السفن" setting: flash the tab title when the hull returns.
         if (typeof localStorage !== "undefined" && localStorage.getItem("ib.notify") !== "off" && document.hidden) {
           document.title = "⚓ عاد القارب بالصيد! — عرش البحار";
@@ -269,17 +300,17 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
           window.addEventListener("focus", restore);
         }
       };
-      if (reducedMotion) { landed(); return; }
+      if (reducedMotion) { void landed(); return; }
       update(ship.id, "hauling");
       later(() => update(ship.id, "sailingHome"), 1500);
-      later(landed, 3900);
+      later(() => void landed(), 3900);
     }
   };
 
   /** Owner tool preview: send every docked ship out on its new lane. */
   const testSail = () => {
     ships.forEach((ship, index) => {
-      if (ship.state === "docked") later(() => sail(ship), index * 260);
+      if (ship.state === "docked") later(() => void sail(ship), index * 260);
     });
   };
 
@@ -344,18 +375,20 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
             )}
             {selected === ship.id && !visitor && !busy && (
               <div className="ship-actions" role="menu" aria-label={`أوامر السفينة ${ship.id}`}>
-                <button type="button" role="menuitem" className="ship-orb ship-orb-sail" onClick={() => sail(ship)} title={ship.state === "docked" ? "الذهاب للصيد" : "العودة للميناء"}>
+                <button type="button" role="menuitem" className="ship-orb ship-orb-sail" onClick={() => void sail(ship)} title={ship.state === "docked" ? "الذهاب للصيد" : "العودة للميناء"}>
                   <i>{ship.state === "docked" ? <Sailboat /> : <Anchor />}</i>
-                  <span>{ship.state === "docked" ? "إبحار" : "رجوع"}</span>
+                  <span>{ship.state === "docked" ? "إبحار" : tripLeft(index) > 0 ? clock(tripLeft(index)) : "استلام"}</span>
                 </button>
                 <button type="button" role="menuitem" className="ship-orb ship-orb-crew" onClick={() => { setSelected(null); setCrewFor(ship.id); playSfx("click", 0.65); }} title="تفقد الطاقم">
                   <i><Users /></i>
                   <span>الطاقم</span>
                 </button>
-                <button type="button" role="menuitem" className="ship-orb ship-orb-sell" onClick={() => { setSelected(null); setSellFor(ship.id); playSfx("click", 0.65); }} title="بيع السفينة">
-                  <i><Coins /></i>
-                  <span>بيع</span>
-                </button>
+                {catalogId !== 1 && ship.state === "docked" && (
+                  <button type="button" role="menuitem" className="ship-orb ship-orb-sell" onClick={() => { setSelected(null); setSellFor(ship.id); playSfx("click", 0.65); }} title="بيع السفينة">
+                    <i><Coins /></i>
+                    <span>بيع</span>
+                  </button>
+                )}
                 {(() => { const s = hpOf(index); const missing = s ? s.maxHp - effectiveHp(s, now) : 0; return missing > 0 ? (
                   <button type="button" role="menuitem" className="ship-orb ship-orb-repair" onClick={() => void repair(index)} title={`إصلاح فوري بـ ${fmt(missing * REPAIR_GOLD_PER_HP)} ذهب`}>
                     <i><Hammer /></i>
@@ -386,6 +419,11 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
               </span>
               <span className="sr-only">سفينة الصيد {ship.id}</span>
               {ship.state === "fishing" && <span className="fishing-ripple" />}
+              {!visitor && ship.state === "fishing" && remote?.ships[index]?.tripEndsAt && (
+                <span style={{ position: "absolute", top: "-14%", left: "50%", transform: "translateX(-50%)", padding: "2px 10px", borderRadius: 99, fontSize: 12, fontWeight: 900, whiteSpace: "nowrap", color: tripLeft(index) > 0 ? "#e0f2fe" : "#052e16", background: tripLeft(index) > 0 ? "rgba(8,47,73,.85)" : "linear-gradient(#86efac,#22c55e)", border: "1px solid rgba(255,255,255,.5)", pointerEvents: "none" }}>
+                  {tripLeft(index) > 0 ? `⏳ ${clock(tripLeft(index))}` : "🐟 جاهز للاستلام"}
+                </span>
+              )}
             </Button>
           </div>
         );
@@ -411,13 +449,16 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
           <section className="sell-panel" dir="rtl" onClick={(event) => event.stopPropagation()}>
             <img src={activeHull} alt="" width={1024} height={640} />
             <h2>بيع السفينة؟</h2>
-            <p>ستحصل على 12,500 عملة ذهبية. سيبقى أسطولك قابلاً للإبحار بالسفن الأخرى.</p>
+            <p>ستحصل على {fmt(Math.floor((liveCatalog.find((x) => x.id === catalogId)?.price ?? equippedShip.price) / 2))} عملة ذهبية (نصف سعرها)، وتعود سفينة البداية لأرصفتك.</p>
             <div>
-              <Button variant="destructive" onClick={() => { update(sellFor, "sold"); setSellFor(null); playSfx("click", 0.8); }}>تأكيد البيع</Button>
+              <Button variant="destructive" onClick={() => { const id = catalogId; setSellFor(null); playSfx("click", 0.8); void sellShip(id).then((r) => note(r.ok ? `بِعت السفينة مقابل ${fmt(r.data)} ذهب` : r.error)); }}>تأكيد البيع</Button>
               <Button variant="secondary" onClick={() => setSellFor(null)}>إلغاء</Button>
             </div>
           </section>
         </div>
+      )}
+      {ownerNote && !visitor && (
+        <div role="status" style={{ position: "absolute", left: "50%", bottom: "16%", transform: "translateX(-50%)", zIndex: 30, padding: "8px 18px", borderRadius: 14, fontWeight: 900, fontSize: 14, color: "#fff", background: "rgba(10,14,28,.9)", border: "1.5px solid rgba(255,215,122,.6)", pointerEvents: "none", whiteSpace: "nowrap" }}>{ownerNote}</div>
       )}
       {haul && (
         <div className="fleet-modal" role="dialog" aria-modal="true" aria-label="نتيجة الصيد" onClick={() => setHaul(null)}>
@@ -425,7 +466,7 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
             <img className="tos-haul-art" src={catchArt} alt="القارب عاد بالصيد إلى الشاطئ" width={1024} height={640} />
             <h2>عاد القارب بالصيد!</h2>
             <ul>
-              {haul.map((h) => { const f = FISH.find((x) => x.id === h.id)!; return <li key={h.id}><img src={f.img} alt="" /><strong>{f.name}</strong><span>×{h.qty}</span></li>; })}
+              {haul.map((h) => { const f = FISH.find((x) => x.id === h.id) ?? FISH[0]; return <li key={h.id}><img src={f.img} alt="" /><strong>{f.name}</strong><span>×{h.qty}</span></li>; })}
             </ul>
             <p>{haulSaved === false ? "سجّل دخولك لحفظ صيدك في سوق السمك" : "أُضيف الصيد إلى سوق السمك"}</p>
             <button type="button" className="tos-btn" onClick={() => setHaul(null)}>استلام</button>
@@ -457,8 +498,8 @@ function CrewPanel({ shipId, onClose }: { shipId: number; onClose: () => void })
                 <strong>{crew.name}</strong>
                 <small>{crew.desc}</small>
                 <span className="crew-war-meta">{crew.hours} ساعات · {fmt(crew.price)}</span>
-                <button type="button" className="tos-btn crew-war-btn" disabled={on} onClick={() => { setActive(crew.id); playSfx("click", 0.8); }}>
-                  {on ? "على السطح ⚔" : "جنّده"}
+                <button type="button" className="tos-btn crew-war-btn" disabled title="تجنيد الطاقم سيُفعّل مع نظام سرعة الصيد">
+                  قريباً
                 </button>
               </li>
             );
