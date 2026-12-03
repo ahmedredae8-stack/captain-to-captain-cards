@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Anchor, Gem } from "lucide-react";
 import { Bell, Crown, Fish, Shield, Skull, Swords, Trophy, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,8 +7,13 @@ import { LiveDuels } from "@/components/LiveDuels";
 import type { Player } from "@/lib/player";
 import type { LobbyMeta } from "@/lib/duelNet";
 import { getTheme } from "@/lib/themes";
-import { fleetCatalog } from "@/lib/fleetCatalog";
-import { FISH, loadInventory, CATCHES_UPDATED } from "@/lib/catches";
+import { FISH, loadInventory, CATCHES_UPDATED, fishImgStyle } from "@/lib/catches";
+import { CATEGORY_LABEL, GEAR_SLOTS, SLOT_LABEL, STORE_ITEMS, isGear, itemById, type StoreItem } from "@/lib/storeCatalog";
+import { equipGear, unequipGear, useGear } from "@/lib/gear";
+import { markAlertsSeen } from "@/lib/unread";
+import { useArtworkMap } from "@/lib/artwork";
+import { StoreItemArt } from "@/components/StoreItemArt";
+import "@/styles/game-systems.css";
 import { THEME_COUNT, getTheme as getFrameTheme } from "@/lib/luxuryCosmetics";
 import { CosmeticFrame } from "@/components/CosmeticFrame";
 
@@ -90,34 +94,71 @@ export function RankingsWindow({ onPick, me, online = [], onRefresh: _onRefresh,
   </div>;
 }
 
-/** المخزن: كل ما فيه من حسابك الحقيقي (السفن، الإطارات، الأسماك، الخلفية). */
+/** مخزن العتاد: كل ما اشتريته من المتجر (عدا السفن والطاقم) + التبديل بين العتاد النشط، والأسماك والإطارات والخلفية. */
 export function InventoryWindow({ player }: { player: Player | null }) {
   const theme = getTheme(player?.theme_id ?? "");
-  const [category, setCategory] = useState("سفن");
+  const [category, setCategory] = useState<string>("العتاد");
   const [fish, setFish] = useState<Record<string, number>>({});
-  const categories = ["سفن", "إطارات", "أسماك", "خلفيات"];
+  const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const gear = useGear(player?.id);
+  const art = useArtworkMap();
+  const categories = ["العتاد", "الطاقم", "أسماك", "إطارات", "خلفيات"];
   useEffect(() => {
     const load = () => void loadInventory().then(setFish);
     load();
     window.addEventListener(CATCHES_UPDATED, load);
     return () => window.removeEventListener(CATCHES_UPDATED, load);
   }, [player?.id]);
+  useEffect(() => { if (!msg) return; const t = window.setTimeout(() => setMsg(null), 2600); return () => window.clearTimeout(t); }, [msg]);
 
   if (!player) return <div className="dock-content"><EmptyState icon={Shield} title="سجل دخولك لعرض مخزنك" detail="المخزن مرتبط بحساب القبطان." /></div>;
-  const ownedShips = Array.from(new Set([1, ...((player.owned_ships ?? []) as number[])]));
-  const equippedShip = Array.isArray(player.active_fleet) ? Number(player.active_fleet[0]) : 1;
   const ownedFrames = Array.from(new Set([0, ...((player.owned_frames ?? []) as number[])])).filter((i) => i >= 0 && i < THEME_COUNT);
   const fishRows = FISH.filter((f) => (fish[f.id] ?? 0) > 0);
+  const ownedGear = STORE_ITEMS.filter((i) => isGear(i.category) && (gear.items[i.id] ?? 0) > 0);
+  const ownedCrew = STORE_ITEMS.filter((i) => i.category === "crew" && (gear.items[i.id] ?? 0) > 0);
+
+  const toggle = async (item: StoreItem) => {
+    if (!isGear(item.category)) return;
+    setBusy(item.id);
+    const active = gear.loadout[item.category] === item.id;
+    const r = active ? await unequipGear(item.category) : await equipGear(item.id);
+    setBusy(null);
+    setMsg(r.ok ? (active ? `أُزيل ${item.name}` : `✓ ${item.name} صار نشطًا`) : r.error);
+  };
 
   return <div className="dock-content">
     <nav className="dock-tabs" aria-label="أقسام المخزن">{categories.map((item) => <Button key={item} variant="ghost" className={category === item ? "dock-tab active" : "dock-tab"} onClick={() => setCategory(item)}>{item}</Button>)}</nav>
-    {category === "سفن" && <ol className="ranking-list">
-      {ownedShips.map((id) => { const s = fleetCatalog.find((x) => x.id === id); return <li key={id}>
-        <Anchor size={26} className="ranking-avatar" />
-        <strong>{s?.name ?? `سفينة خاصة #${id}`}</strong>
-        <span>{id === equippedShip ? "مجهزة ⚓" : `مستوى ${s?.tier ?? "—"}`}</span>
-      </li>; })}
-    </ol>}
+    {msg && <p className="gear-note" role="status">{msg}</p>}
+    {category === "العتاد" && <div className="gear">
+      <div className="gear-slots">
+        {GEAR_SLOTS.map((slot) => { const it = itemById(gear.loadout[slot]); return <div key={slot} className="gear-slot">
+          <small>{SLOT_LABEL[slot]}</small>
+          <span className="gear-thumb">{it ? <StoreItemArt item={it} art={art} /> : "—"}</span>
+          <strong>{it?.name ?? "فارغ"}</strong>
+        </div>; })}
+      </div>
+      {gear.loading ? <p className="dock-loading">جارٍ تحميل العتاد…</p> : ownedGear.length ? GEAR_SLOTS.map((slot) => {
+        const list = ownedGear.filter((i) => i.category === slot);
+        if (!list.length) return null;
+        return <div key={slot}>
+          <div className="dock-section-heading"><strong>{CATEGORY_LABEL[slot]}</strong></div>
+          <div className="gear-list">{list.map((it) => { const on = gear.loadout[slot] === it.id; return <div key={it.id} className={on ? "gear-card on" : "gear-card"}>
+            <span className="gear-thumb"><StoreItemArt item={it} art={art} /></span>
+            <strong>{it.name}</strong><small>{it.desc}</small>
+            <button type="button" className={on ? "gear-btn off" : "gear-btn"} disabled={busy === it.id} onClick={() => void toggle(it)}>{busy === it.id ? "..." : on ? "إزالة" : "تفعيل"}</button>
+          </div>; })}</div>
+        </div>;
+      }) : <EmptyState icon={Swords} title="لا يوجد عتاد بعد" detail="اشترِ أسلحة ودروعًا وشباكًا ومبرّدات من المتجر وستظهر هنا للتبديل بينها." />}
+      <p className="gear-note">السفن تُبدَّل من سوق السفن، والطاقم يتفعّل من زر «الطاقم» عند الضغط على أي سفينة في محيطك.</p>
+    </div>}
+    {category === "الطاقم" && (ownedCrew.length ? <div className="gear-list">
+      {ownedCrew.map((it) => <div key={it.id} className="gear-card">
+        <span className="gear-qty">×{gear.items[it.id]}</span>
+        <span className="gear-thumb"><StoreItemArt item={it} art={art} /></span>
+        <strong>{it.name}</strong><small>{it.desc}</small>
+      </div>)}
+    </div> : <EmptyState icon={Users} title="لا يوجد طاقم" detail="اشترِ الطاقم من المتجر ثم فعّله من زر الطاقم على السفينة." />)}
     {category === "إطارات" && <div style={{ display: "flex", flexWrap: "wrap", gap: 14, padding: 8 }}>
       {ownedFrames.map((i) => <div key={i} style={{ display: "grid", justifyItems: "center", gap: 4 }}>
         <CosmeticFrame themeIndex={i} size={72}><span /></CosmeticFrame>
@@ -126,7 +167,7 @@ export function InventoryWindow({ player }: { player: Player | null }) {
     </div>}
     {category === "أسماك" && (fishRows.length ? <ol className="ranking-list">
       {fishRows.map((f) => <li key={f.id}>
-        <img src={f.img} alt="" className="ranking-avatar" />
+        <img src={f.img} alt="" className="ranking-avatar" style={fishImgStyle(f)} />
         <strong>{f.name}</strong><span>×{(fish[f.id] ?? 0).toLocaleString("ar")}</span>
       </li>)}
     </ol> : <EmptyState icon={Fish} title="لا يوجد سمك في مخزنك" detail="أرسل سفنك للصيد من أرصفة محيطك." />)}
@@ -138,7 +179,7 @@ function EmptyState({ icon: Icon, title, detail }: { icon: typeof Bell; title: s
   return <div className="dock-empty"><Icon size={40} strokeWidth={1.4} /><strong>{title}</strong><span>{detail}</span></div>;
 }
 
-type OceanEvent = { id: string; actor_id: string | null; kind: string; berth: number | null; amount: number; seen: boolean; created_at: string };
+type OceanEvent = { id: string; actor_id: string | null; kind: string; berth: number | null; amount: number; seen: boolean; created_at: string; meta?: string | null };
 const EVENT_TEXT: Record<string, (name: string, e: OceanEvent) => string> = {
   attack: (n, e) => `${n} ضرب سفينتك ${(e.berth ?? 0) + 1} (-${e.amount})`,
   sunk: (n, e) => `${n} أغرق سفينتك ${(e.berth ?? 0) + 1}!`,
@@ -146,9 +187,14 @@ const EVENT_TEXT: Record<string, (name: string, e: OceanEvent) => string> = {
   support: (n, e) => `${n} أصلح سفينتك ${(e.berth ?? 0) + 1} (+${e.amount})`,
   duel_loss: (n) => `خسرت نزالاً ثنائياً أمام ${n}`,
   duel_win: (n) => `فزت في نزال ثنائي على ${n}`,
+  gift: (n, e) => `🎁 ${n} أرسل لك هدية ${e.amount.toLocaleString("ar")} ذهب`,
+  guard_block: (n, e) => `🛡️ حارسك منع ${n} من سرقة سفينتك ${(e.berth ?? 0) + 1}`,
+  crew_sent: (n, e) => `${n} أرسل ${e.meta ?? "طاقمًا"} لحماية سفينتك ${(e.berth ?? 0) + 1} (${e.amount} ساعة)`,
+  crew_repair: (n, e) => `${n} أرسل ${e.meta ?? "مُصلحًا"} وأصلح سفينتك ${(e.berth ?? 0) + 1} (+${e.amount})`,
 };
+const EVENT_ICON: Record<string, string> = { support: "🔧", crew_repair: "🔧", plunder: "💰", sunk: "💀", gift: "🎁", guard_block: "🛡️", crew_sent: "🛡️", duel_win: "🏆", duel_loss: "⚔️" };
 
-function useOceanEvents(kinds?: string[]) {
+function useOceanEvents(kinds?: string[], markSeen = false) {
   const [rows, setRows] = useState<OceanEvent[] | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
   useEffect(() => {
@@ -170,7 +216,7 @@ function useOceanEvents(kinds?: string[]) {
     const ch = supabase.channel(`ocean-events-${Date.now()}`)
       .on("postgres_changes" as never, { event: "INSERT", schema: "public", table: "ocean_events" } as never, () => void load())
       .subscribe();
-    void supabase.rpc("mark_ocean_events_seen" as never);
+    if (markSeen) void markAlertsSeen();
     return () => { alive = false; void supabase.removeChannel(ch); };
   }, []);
   return { rows, names };
@@ -178,15 +224,15 @@ function useOceanEvents(kinds?: string[]) {
 
 /** التنبيهات: كل هجوم ونهب ودعم وقع فعلاً على محيطك، لحظياً. */
 export function AlertsWindow() {
-  const { rows, names } = useOceanEvents();
+  const { rows, names } = useOceanEvents(undefined, true);
   return <div className="dock-content"><div className="dock-section-heading"><Bell size={20} /><strong>سجل التنبيهات</strong></div>
     {rows === null ? <p className="dock-loading">جارٍ التحميل…</p> : rows.length ? <ol className="ranking-list">
       {rows.map((e) => <li key={e.id} style={{ opacity: e.seen ? 0.75 : 1 }}>
-        <b className="ranking-position">{e.kind === "support" ? "🛡️" : e.kind === "plunder" ? "💰" : e.kind === "sunk" ? "💀" : "⚔️"}</b>
+        <b className="ranking-position">{EVENT_ICON[e.kind] ?? "⚔️"}</b>
         <strong>{(EVENT_TEXT[e.kind] ?? ((n: string) => n))(names[e.actor_id ?? ""] ?? "قبطان", e)}</strong>
         <span>{new Date(e.created_at).toLocaleTimeString("ar", { hour: "2-digit", minute: "2-digit" })}</span>
       </li>)}
-    </ol> : <EmptyState icon={Bell} title="لا توجد تنبيهات حالياً" detail="تظهر هنا أخبار الهجمات والسرقات عندما تقع فعلاً." />}
+    </ol> : <EmptyState icon={Bell} title="لا توجد تنبيهات حالياً" detail="تظهر هنا الهجمات والسرقات والهدايا والطاقم المرسل لك عندما تقع فعلاً." />}
   </div>;
 }
 
