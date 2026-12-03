@@ -23,6 +23,7 @@ const KOS_EVENT_START = 12;
 const KOS_EVENT_ISLAND = 13;
 
 type CaptainState = { id: string; name: string; avatar_index: number; avatar_url: string | null; frameIndex?: number };
+
 type SeaState = { pos: { x: number; y: number; z: number }; hp: number; alive: boolean; yaw?: number };
 type SeaHit = { id: string; shooterId: string; targetId: string; damage: number };
 
