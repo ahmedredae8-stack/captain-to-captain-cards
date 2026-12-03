@@ -127,6 +127,14 @@ function subscribe(cb: () => void) {
 }
 
 const getPlayerSnap = () => globalPlayer;
+
+/** للمكتبات خارج React (الإطارات مثلاً): اشتراك ولقطة من نفس حالة اللاعب. */
+export const subscribePlayerStore = subscribe;
+export const getPlayerSnapshot = getPlayerSnap;
+/** تحديث متفائل لحقول اللاعب المحلية (الخادم يرسل القيمة النهائية عبر Realtime). */
+export function patchPlayer(patch: Partial<Player>) {
+  setGlobalPlayer((prev) => (prev ? { ...prev, ...patch } : prev));
+}
 const getServerPlayerSnap = (): Player | null => null;
 
 const getLoadingSnap = () => globalLoading;
