@@ -25,12 +25,12 @@ export function rollHaul(): { id: FishId; qty: number }[] {
   return [...picks].map(([id, qty]) => ({ id, qty }));
 }
 
-export async function saveHaul(haul: { id: FishId; qty: number }[]) {
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) return false;
-  const { error } = await supabase.from("catches").insert(haul.map((h) => ({ user_id: data.user!.id, fish_id: h.id, qty: h.qty })));
-  if (!error) window.dispatchEvent(new Event(CATCHES_UPDATED));
-  return !error;
+/**
+ * @deprecated السمك يدخل المخزن من الخادم فقط عند استلام رحلة صيد (claim_fishing_trip)
+ * حتى لا يستطيع أحد إضافة سمك لنفسه من المتصفح.
+ */
+export async function saveHaul(_haul: { id: FishId; qty: number }[]) {
+  return false;
 }
 
 export async function loadInventory() {
@@ -40,22 +40,20 @@ export async function loadInventory() {
   return totals;
 }
 
+/** يبيع كل الكمية من نوع واحد عبر الخادم. */
 export async function sellFish(fishId: string) {
-  const { error } = await supabase.from("catches").delete().eq("fish_id", fishId);
-  if (!error) window.dispatchEvent(new Event(CATCHES_UPDATED));
-  return !error;
+  const inv = await loadInventory();
+  const have = inv[fishId] ?? 0;
+  return have > 0 ? sellFishQty(fishId, have, have) : false;
 }
 
-/** Sells part of one fish stack: removes the rows, then returns the remainder. */
-export async function sellFishQty(fishId: string, qty: number, have: number) {
-  const { data } = await supabase.auth.getUser();
-  if (!data.user || qty <= 0) return false;
-  const { error } = await supabase.from("catches").delete().eq("fish_id", fishId);
-  if (error) return false;
-  const rest = Math.max(0, have - qty);
-  if (rest > 0) await supabase.from("catches").insert({ user_id: data.user.id, fish_id: fishId, qty: rest });
+/** بيع ذري على الخادم: يتحقق من الكمية ويضيف الذهب لنفس محفظة الهيدر. */
+export async function sellFishQty(fishId: string, qty: number, _have?: number) {
+  if (qty <= 0) return false;
+  const { sellFish: sellOnServer } = await import("@/lib/economy");
+  const r = await sellOnServer(fishId, qty);
   window.dispatchEvent(new Event(CATCHES_UPDATED));
-  return true;
+  return r.ok;
 }
 
 /** Deterministic hourly price curve for a fish (12 points, last = now). */
