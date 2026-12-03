@@ -71,7 +71,7 @@ export function LiveDuels({ me, online = [], onPick }: {
       <div className="pf-grid">
         {live.map((meta) => <button key={meta.id} type="button" className="pf-card live" onClick={() => onPick(playerFromMeta(meta))}>
           <i className="pf-dot" />
-          <CaptainAvatar seed={meta.avatar_index ?? 0} url={meta.avatar_url} className="pf-av" />
+          <CaptainAvatar seed={meta.avatar_index ?? 0} url={meta.avatar_url} playerId={meta.id} className="pf-av" />
           <b>{meta.name}</b>
           <small>{placeLabel(meta.where)} · {(meta.score ?? 0).toLocaleString("ar")} مجد</small>
           <span className="pf-cta"><Compass className="h-3.5 w-3.5" /> عرض المحيط</span>
@@ -84,7 +84,7 @@ export function LiveDuels({ me, online = [], onPick }: {
       <div className="pf-grid">
         {away.map((p) => <button key={p.id} type="button" className="pf-card" onClick={() => onPick(p)}>
           <i className="pf-dot" />
-          <CaptainAvatar seed={p.avatar_index ?? 0} url={p.avatar_url} className="pf-av" />
+          <CaptainAvatar seed={p.avatar_index ?? 0} url={p.avatar_url} playerId={p.id} className="pf-av" />
           <b>{p.name}</b>
           <small>آخر ظهور: {formatLastSeen(p.last_seen)}</small>
           <span className="pf-cta"><Compass className="h-3.5 w-3.5" /> عرض المحيط</span>
