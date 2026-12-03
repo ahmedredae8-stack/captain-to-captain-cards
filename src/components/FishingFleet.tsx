@@ -3,7 +3,7 @@ import type { SeaEngine } from "@/components/SeaScene";
 import { X } from "lucide-react";
 
 import { fleetCatalog, hulls, type ShipPose, getEquippedShipCode } from "@/lib/fleetCatalog";
-import { Anchor, Sailboat, Users, Coins } from "lucide-react";
+import { Anchor, Sailboat, Users, Coins, Swords, ShieldAlert, Hammer } from "lucide-react";
 import { CREW_ART, CREW_ART_MAP } from "@/lib/art";
 
 import { FleetCalibrator } from "@/components/FleetCalibrator";
@@ -16,9 +16,22 @@ import { useArtworkMap } from "@/lib/artwork";
 import { resolveShipArtwork } from "@/lib/shipArtwork";
 import { FISH, rollHaul, saveHaul } from "@/lib/catches";
 import catchArt from "@/assets/catch-return.jpg";
+import { useLiveShips } from "@/lib/shipOverrides";
+import {
+  AT_SEA, BUSY, CANNON_DAMAGE, FACING_SHORE, REPAIR_GOLD_PER_HP,
+  damageEnemyShip, effectiveHp, initOcean, repairOceanShip, setOceanShipState, settleState, shipFx,
+  useNow, useOceanState, type OceanShip, type ShipState,
+} from "@/lib/oceanState";
 
-type ShipState = "docked" | "sailingOut" | "turning" | "casting" | "fishing" | "hauling" | "sailingHome" | "sold";
 type FleetShip = { id: number; state: ShipState };
+
+/** وضع الزائر: نفس محيط القبطان بالضبط، لكن الأوامر هجوم/نهب/دعم. */
+export type FleetVisitor = {
+  targetId: string;
+  attackerId: string | null;
+  shipId: number;
+  onNotice?: (text: string, tone: "attack" | "plunder" | "support" | "info") => void;
+};
 type ShipStyle = CSSProperties & {
   "--ship-x": string;
   "--ship-y": string;
@@ -39,12 +52,23 @@ const delays = ["0ms", "420ms", "860ms"];
 
 
 /** States where the hull sits at the far end of its lane. */
-const atSea: ShipState[] = ["sailingOut", "turning", "casting", "fishing", "hauling"];
+const atSea = AT_SEA;
 /** States where the bow points back toward the shore. */
-const facingShore: ShipState[] = ["turning", "casting", "fishing", "hauling", "sailingHome"];
-const busyStates: ShipState[] = ["sailingOut", "turning", "casting", "hauling", "sailingHome"];
+const facingShore = FACING_SHORE;
+const busyStates = BUSY;
 
-export function FishingFleet({ themeId, themeName, seaEngine }: { themeId: string; themeName: string; seaEngine?: RefObject<SeaEngine | null> }) {
+type FleetProps = {
+  themeId: string;
+  themeName: string;
+  seaEngine?: RefObject<SeaEngine | null>;
+  /** حساب صاحب المحيط: تُحفظ حالة السفن وصحتها فيه ليراها الزوار. */
+  playerId?: string | null | undefined;
+  /** خصم ذهب الإصلاح الفوري؛ يرجع false إذا لم يكفِ الرصيد. */
+  onSpendGold?: ((amount: number) => boolean) | undefined;
+  visitor?: FleetVisitor | undefined;
+};
+
+export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendGold, visitor }: FleetProps) {
   const layer = useRef<HTMLDivElement>(null);
   const artwork = useArtworkMap();
   const [ships, setShips] = useState(initialFleet);
@@ -69,8 +93,16 @@ export function FishingFleet({ themeId, themeName, seaEngine }: { themeId: strin
     return () => window.removeEventListener("tos:active-ship-changed", handleActiveChange);
   }, []);
 
-  const equippedShip = fleetCatalog.find((s) => s.code === equippedCode) || fleetCatalog[0]!;
+  const liveCatalog = useLiveShips(true);
+  const remote = useOceanState(visitor ? visitor.targetId : playerId);
+  const now = useNow(2000);
+  const [floats, setFloats] = useState<{ id: number; berth: number; text: string }[]>([]);
+  const visitorShipId = visitor ? (remote?.ship_id ?? visitor.shipId) : null;
+  const equippedShip = visitor
+    ? (fleetCatalog.find((s) => s.id === visitorShipId) ?? (liveCatalog.find((s) => s.id === visitorShipId) as typeof fleetCatalog[number] | undefined) ?? fleetCatalog[0]!)
+    : (fleetCatalog.find((s) => s.code === equippedCode) || fleetCatalog[0]!);
   const catalogId = equippedShip.id;
+  const maxHp = equippedShip.shieldMax > 0 ? equippedShip.shieldMax : 1000;
   const bundledHull = equippedShip.hull;
   const activeHull = resolveShipArtwork(artwork, catalogId, "idle", bundledHull);
   const timers = useRef<number[]>([]);
@@ -137,6 +169,72 @@ export function FishingFleet({ themeId, themeName, seaEngine }: { themeId: strin
 
   const update = (id: number, state: ShipState) => {
     setShips((current) => current.map((ship) => (ship.id === id ? { ...ship, state } : ship)));
+    if (!visitor && playerId) void setOceanShipState(playerId, id - 1, state);
+  };
+
+  // صاحب المحيط: تجهيز سجل الأسطول في الحساب واستعادة حالة السفن بعد إعادة الفتح.
+  useEffect(() => {
+    if (visitor || !playerId) return;
+    let active = true;
+    void initOcean(playerId, catalogId, maxHp).then((saved) => {
+      if (!active || !saved?.length) return;
+      setShips((current) => current.map((ship, index) => {
+        const s = saved[index];
+        if (!s) return ship;
+        const settled = settleState(s.state);
+        if (settled !== s.state) void setOceanShipState(playerId, index, settled);
+        return busyStates.includes(ship.state) ? ship : { ...ship, state: settled };
+      }));
+    });
+    return () => { active = false; };
+  }, [visitor, playerId, catalogId, maxHp]);
+
+  // الزائر: حالة السفن تأتي مباشرة من حساب صاحب المحيط، فتتحرك وتستدير أمامه بنفس اللحظة.
+  useEffect(() => {
+    if (!visitor || !remote) return;
+    setShips((current) => current.map((ship, index) => {
+      const s = remote.ships[index];
+      return s ? { ...ship, state: s.state } : ship;
+    }));
+  }, [visitor, remote]);
+
+  const hpOf = (index: number): OceanShip | undefined => remote?.ships[index];
+
+  const pop = (berth: number, text: string) => {
+    const id = Date.now() + Math.random();
+    setFloats((f) => [...f, { id, berth, text }]);
+    window.setTimeout(() => setFloats((f) => f.filter((x) => x.id !== id)), 1400);
+  };
+
+  const visitorAct = async (index: number, type: "attack" | "plunder" | "support") => {
+    if (!visitor) return;
+    setSelected(null);
+    if (type === "attack") {
+      if (!visitor.attackerId) { visitor.onNotice?.("سجّل دخولك أولاً لتهاجم", "info"); return; }
+      playSfx("click", 0.9);
+      const hp = await damageEnemyShip(visitor.attackerId, visitor.targetId, index);
+      if (hp === null) { visitor.onNotice?.("تعذّرت الضربة، حاول مرة أخرى", "info"); return; }
+      pop(index, `-${CANNON_DAMAGE}`);
+      visitor.onNotice?.(hp <= 0 ? "أغرقت السفينة! صارت خراباً" : `أصبت السفينة ${index + 1} · الصحة ${hp}`, "attack");
+    } else if (type === "plunder") {
+      playSfx("click", 0.8);
+      visitor.onNotice?.(`انطلقت سفينتك لنهب السفينة ${index + 1}`, "plunder");
+    } else {
+      playSfx("click", 0.7);
+      visitor.onNotice?.(`أرسلت دعماً للسفينة ${index + 1}`, "support");
+    }
+  };
+
+  const repair = async (index: number) => {
+    if (!playerId) return;
+    setSelected(null);
+    const s = hpOf(index);
+    const missing = s ? s.maxHp - effectiveHp(s, Date.now()) : 0;
+    if (missing <= 0) return;
+    const cost = missing * REPAIR_GOLD_PER_HP;
+    if (onSpendGold && !onSpendGold(cost)) { playSfx("click", 0.4); return; }
+    playSfx("click", 0.8);
+    if (await repairOceanShip(playerId, index)) pop(index, "+" + String(missing));
   };
 
   const later = (callback: () => void, delay: number) => {
@@ -209,7 +307,42 @@ export function FishingFleet({ themeId, themeName, seaEngine }: { themeId: strin
         ].filter(Boolean).join(" ");
         return (
           <div key={ship.id} className={laneClasses} style={style} data-sea-ship={ship.id} data-ship-flip={facingShore.includes(ship.state) ? "1" : "0"}>
-            {selected === ship.id && !busy && (
+            {(() => {
+              const s = hpOf(index);
+              const fx = shipFx(s, now);
+              return fx === "normal" ? null : <span className={`ship-fx ship-fx-${fx}`} aria-hidden="true"><i /><i /><i /></span>;
+            })()}
+            {floats.filter((f) => f.berth === index).map((f) => (
+              <span key={f.id} className={f.text.startsWith("+") ? "ship-float ship-float-heal" : "ship-float"}>{f.text}</span>
+            ))}
+            {selected === ship.id && (visitor || !busy) && hpOf(index) && (() => {
+              const s = hpOf(index)!;
+              const hp = effectiveHp(s, now);
+              const pct = Math.round((hp / (s.maxHp || 1)) * 100);
+              return (
+                <div className="ship-hp-plate" aria-label={`صحة السفينة ${hp} من ${s.maxHp}`}>
+                  <b>{hp}<small>/{s.maxHp}</small></b>
+                  <span><i style={{ width: `${pct}%` }} className={pct < 35 ? "low" : pct < 100 ? "mid" : ""} /></span>
+                </div>
+              );
+            })()}
+            {selected === ship.id && visitor && (
+              <div className="ship-actions" role="menu" aria-label={`أوامر سفينة العدو ${ship.id}`}>
+                <button type="button" role="menuitem" className="ship-orb ship-orb-attack" onClick={() => void visitorAct(index, "attack")} title="هجوم">
+                  <i><Swords /></i>
+                  <span>هجوم</span>
+                </button>
+                <button type="button" role="menuitem" className="ship-orb ship-orb-sell" onClick={() => void visitorAct(index, "plunder")} title="نهب">
+                  <i><Coins /></i>
+                  <span>نهب</span>
+                </button>
+                <button type="button" role="menuitem" className="ship-orb ship-orb-sail" onClick={() => void visitorAct(index, "support")} title="دعم">
+                  <i><ShieldAlert /></i>
+                  <span>دعم</span>
+                </button>
+              </div>
+            )}
+            {selected === ship.id && !visitor && !busy && (
               <div className="ship-actions" role="menu" aria-label={`أوامر السفينة ${ship.id}`}>
                 <button type="button" role="menuitem" className="ship-orb ship-orb-sail" onClick={() => sail(ship)} title={ship.state === "docked" ? "الذهاب للصيد" : "العودة للميناء"}>
                   <i>{ship.state === "docked" ? <Sailboat /> : <Anchor />}</i>
@@ -223,12 +356,18 @@ export function FishingFleet({ themeId, themeName, seaEngine }: { themeId: strin
                   <i><Coins /></i>
                   <span>بيع</span>
                 </button>
+                {(() => { const s = hpOf(index); const missing = s ? s.maxHp - effectiveHp(s, now) : 0; return missing > 0 ? (
+                  <button type="button" role="menuitem" className="ship-orb ship-orb-repair" onClick={() => void repair(index)} title={`إصلاح فوري بـ ${fmt(missing * REPAIR_GOLD_PER_HP)} ذهب`}>
+                    <i><Hammer /></i>
+                    <span>إصلاح {fmt(missing * REPAIR_GOLD_PER_HP)}</span>
+                  </button>
+                ) : null; })()}
               </div>
             )}
             <Button
               variant="ghost"
               className="ship-hitbox"
-              disabled={busy}
+              disabled={busy && !visitor}
               aria-label={`السفينة ${ship.id}${busy ? " تتحرك" : ""}`}
               onClick={() => { setSelected((current) => current === ship.id ? null : ship.id); playSfx("click", 0.6); }}
             >
@@ -252,7 +391,7 @@ export function FishingFleet({ themeId, themeName, seaEngine }: { themeId: strin
         );
       })}
 
-      <FleetCalibrator
+      {!visitor && <FleetCalibrator
         lanes={lanes}
         onChange={setLanes}
         onTest={testSail}
@@ -264,7 +403,7 @@ export function FishingFleet({ themeId, themeName, seaEngine }: { themeId: strin
         onSprayChange={setSpray}
         pose={poseOverride}
         onPoseChange={setPoseOverride}
-      />
+      />}
 
       {crewFor !== null && <CrewPanel shipId={crewFor} onClose={() => setCrewFor(null)} />}
       {sellFor !== null && (
