@@ -1,0 +1,143 @@
+/* =====================================================================
+   game-systems.css — المتجر الجديد، مخزن العتاد، الطاقم، سوق السمك، القبيلة
+   يُستورد مباشرة من المكونات (لا حاجة لتعديل styles.css)
+   ===================================================================== */
+
+/* ---------- المتجر ---------- */
+.store-shell.store-v2 { grid-template-rows: auto auto auto auto minmax(0, 1fr) !important; }
+.store-v2 .store-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.store-v2 .store-tabs::-webkit-scrollbar { display: none; }
+.store-v2 .store-tab { flex: 0 0 auto; min-width: 4.4rem; }
+.store-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding-bottom: 0.4rem; }
+.store-v2 .store-body { grid-template-rows: minmax(0, 1fr) auto; }
+.store-v2 .store-grid { overflow: visible; }
+.store-wallet { display: flex; gap: 0.5rem; justify-content: center; margin: -0.2rem 0.75rem 0.45rem; font-size: 0.78rem; font-weight: 900; }
+.store-wallet span { padding: 0.15rem 0.7rem; border-radius: 99px; background: oklch(0.12 0.03 250 / 0.6); border: 1px solid oklch(0.85 0.12 85 / 0.45); }
+.store-owned-tag { position: absolute; top: 0.3rem; left: 0.3rem; padding: 0.05rem 0.45rem; border-radius: 99px; font-size: 0.58rem; font-weight: 900; background: linear-gradient(#5ee8a6, #12875d); color: #fff; }
+.store-active-tag { background: linear-gradient(#7dd3fc, #0369a1); }
+.store-product { position: relative; }
+.store-icon-art { display: grid; place-items: center; width: 100%; height: 100%; font-size: 2.2rem; border-radius: 0.6rem; background: radial-gradient(circle at 50% 35%, oklch(0.5 0.12 220 / 0.6), oklch(0.15 0.04 250)); }
+.store-power { display: inline-block; margin-top: 0.1rem; font-size: 0.6rem; font-weight: 900; color: #7dd3fc; }
+.buy-bar .product-buy:disabled { opacity: 0.55; }
+.store-toast { position: absolute; left: 50%; bottom: 4.6rem; transform: translateX(-50%); z-index: 5; padding: 0.45rem 1rem; border-radius: 0.8rem; font-weight: 900; font-size: 0.82rem; color: #fff; background: oklch(0.16 0.04 260 / 0.95); border: 1.5px solid oklch(0.85 0.12 85); white-space: nowrap; animation: gs-pop 220ms ease-out both; }
+@keyframes gs-pop { from { opacity: 0; transform: translate(-50%, 8px) scale(0.96); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+
+/* ---------- شارات العدادات على أزرار القائمة السفلية ---------- */
+.game-dock-button { position: relative; }
+.dock-badge { position: absolute; top: 2%; right: 4%; z-index: 2; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem; display: grid; place-items: center; border-radius: 99px; font-size: 0.68rem; font-weight: 900; line-height: 1; color: #fff; background: radial-gradient(circle at 35% 30%, #ff6b6b, #c40d1e 70%); border: 2px solid #fff; box-shadow: 0 2px 8px rgba(196, 13, 30, 0.6); pointer-events: none; animation: gs-badge 1.8s ease-in-out infinite; }
+@keyframes gs-badge { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+.cp-tab-badge, .cp-row-badge { display: inline-grid; place-items: center; min-width: 1.15rem; height: 1.15rem; padding: 0 0.3rem; margin-inline-start: 0.35rem; border-radius: 99px; font-size: 0.65rem; font-weight: 900; color: #fff; background: #dc2626; }
+.cp-row-badge { margin-inline-start: auto; }
+
+/* ---------- مخزن العتاد ---------- */
+.gear { display: grid; gap: 0.7rem; }
+.gear-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.45rem; }
+.gear-slot { display: grid; justify-items: center; gap: 0.2rem; padding: 0.5rem 0.3rem; border-radius: 0.8rem; text-align: center; background: linear-gradient(160deg, oklch(0.3 0.06 250 / 0.75), oklch(0.16 0.04 260 / 0.85)); border: 1.5px solid oklch(0.85 0.12 85 / 0.5); }
+.gear-slot small { font-size: 0.6rem; opacity: 0.8; }
+.gear-slot strong { font-size: 0.72rem; color: var(--gold, #ffd45a); }
+.gear-slot .gear-thumb { width: 3rem; height: 3rem; }
+.gear-thumb { display: grid; place-items: center; border-radius: 0.6rem; overflow: hidden; font-size: 1.6rem; background: radial-gradient(circle at 50% 35%, oklch(0.45 0.1 220 / 0.6), oklch(0.14 0.04 250)); }
+.gear-thumb img { width: 100%; height: 100%; object-fit: contain; }
+.gear-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.5rem; }
+.gear-card { position: relative; display: grid; justify-items: center; gap: 0.25rem; padding: 0.55rem 0.45rem; border-radius: 0.85rem; text-align: center; background: linear-gradient(170deg, oklch(0.27 0.05 260 / 0.85), oklch(0.15 0.035 260 / 0.9)); border: 1.5px solid oklch(1 0 0 / 0.14); transition: transform 160ms ease, border-color 160ms ease; }
+.gear-card:hover { transform: translateY(-2px); border-color: oklch(0.85 0.12 85 / 0.7); }
+.gear-card.on { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35), 0 0 18px rgba(56, 189, 248, 0.35); }
+.gear-card .gear-thumb { width: 4rem; height: 4rem; }
+.gear-card strong { font-size: 0.78rem; }
+.gear-card small { font-size: 0.62rem; opacity: 0.8; line-height: 1.3; }
+.gear-card .gear-qty { position: absolute; top: 0.35rem; left: 0.4rem; font-size: 0.65rem; font-weight: 900; color: #fde68a; }
+.gear-btn { width: 100%; padding: 0.35rem; border-radius: 0.6rem; border: 1.5px solid rgba(255, 255, 255, 0.45); font-weight: 900; font-size: 0.72rem; color: #fff; cursor: pointer; background: linear-gradient(#5ee8a6, #12875d 55%, #06382a); }
+.gear-btn.off { background: rgba(255, 255, 255, 0.12); }
+.gear-btn:disabled { opacity: 0.6; cursor: default; }
+.gear-note { padding: 0.55rem 0.8rem; border-radius: 0.7rem; font-size: 0.72rem; line-height: 1.5; background: oklch(0.2 0.05 250 / 0.7); border: 1px dashed oklch(0.85 0.12 85 / 0.5); }
+
+/* ---------- غرفة الطاقم (نافذة فاخرة) ---------- */
+.crew-lux { position: relative; width: min(94vw, 34rem); max-height: 86svh; display: grid; grid-template-rows: auto auto minmax(0, 1fr); overflow: hidden; border-radius: 1.4rem; color: #fff; background: radial-gradient(ellipse at 50% -10%, rgba(255, 212, 90, 0.28), transparent 55%), linear-gradient(170deg, #1d1a4a, #0b0a24 70%); border: 2px solid rgba(255, 212, 90, 0.6); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.08); animation: gs-rise 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes gs-rise { from { opacity: 0; transform: translateY(18px) scale(0.97); } to { opacity: 1; transform: none; } }
+.crew-lux header { padding: 1rem 1.1rem 0.5rem; text-align: center; }
+.crew-lux header span { font-size: 0.7rem; letter-spacing: 0.08em; color: #fde68a; }
+.crew-lux header h2 { margin: 0.1rem 0 0; font-size: 1.35rem; font-weight: 900; background: linear-gradient(#fff, #ffd45a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.crew-lux .crew-active { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem; padding: 0 1rem 0.6rem; }
+.crew-chip { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.6rem; border-radius: 99px; font-size: 0.68rem; font-weight: 800; background: rgba(56, 189, 248, 0.16); border: 1px solid rgba(56, 189, 248, 0.5); }
+.crew-lux ul { list-style: none; margin: 0; padding: 0 0.9rem 1rem; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.55rem; }
+.crew-lux li { display: grid; justify-items: center; gap: 0.25rem; padding: 0.6rem 0.5rem; border-radius: 1rem; text-align: center; background: linear-gradient(165deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)); border: 1px solid rgba(255, 255, 255, 0.14); animation: gs-rise 300ms ease both; }
+.crew-lux li img { width: 4.2rem; height: 4.2rem; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255, 212, 90, 0.7); }
+.crew-lux li strong { font-size: 0.82rem; }
+.crew-lux li small { font-size: 0.62rem; opacity: 0.8; line-height: 1.35; }
+.crew-lux li .crew-have { font-size: 0.66rem; font-weight: 900; color: #fde68a; }
+.crew-lux .crew-x { position: absolute; top: 0.7rem; left: 0.7rem; width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.4); background: rgba(0, 0, 0, 0.35); color: #fff; cursor: pointer; }
+.crew-lux .crew-msg { margin: 0 1rem 0.6rem; padding: 0.4rem 0.7rem; border-radius: 0.7rem; text-align: center; font-size: 0.75rem; font-weight: 800; background: rgba(0, 0, 0, 0.35); }
+
+/* علامة الحارس فوق السفينة */
+.ship-crew-badges { position: absolute; top: -6%; right: 8%; z-index: 4; display: flex; gap: 2px; pointer-events: none; }
+.ship-crew-badges b { display: grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 50%; font-size: 0.75rem; background: rgba(8, 20, 40, 0.85); border: 1.5px solid #7dd3fc; box-shadow: 0 0 10px rgba(125, 211, 252, 0.6); }
+.ship-crew-badges b.guard { border-color: #fde68a; box-shadow: 0 0 12px rgba(253, 230, 138, 0.8); }
+
+/* ---------- هدية ---------- */
+.gift-fab { position: absolute; bottom: 4.6rem; left: 50%; transform: translateX(-50%); z-index: 25; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 1.1rem; border-radius: 99px; font-weight: 900; font-size: 0.85rem; color: #3b1d00; cursor: pointer; border: 2px solid #fff6d5; background: linear-gradient(#ffe48a, #f0a92b 60%, #b86a07); box-shadow: 0 8px 22px rgba(240, 169, 43, 0.45); }
+.gift-sheet { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(5, 8, 20, 0.6); backdrop-filter: blur(4px); }
+.gift-card { width: min(90%, 22rem); padding: 1.1rem; border-radius: 1.3rem; text-align: center; color: #fff; background: radial-gradient(ellipse at 50% 0, rgba(255, 212, 90, 0.3), transparent 60%), linear-gradient(#1d1a4a, #0b0a24); border: 2px solid rgba(255, 212, 90, 0.6); animation: gs-rise 260ms ease both; }
+.gift-card h3 { margin: 0 0 0.6rem; font-size: 1.15rem; font-weight: 900; }
+.gift-amounts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
+.gift-amounts button { padding: 0.6rem; border-radius: 0.8rem; font-weight: 900; color: #fff; cursor: pointer; border: 1.5px solid rgba(255, 212, 90, 0.6); background: rgba(255, 255, 255, 0.07); }
+.gift-amounts button:hover { background: rgba(255, 212, 90, 0.2); }
+
+/* ---------- سوق السمك ---------- */
+.fm-picker { max-height: 9.5rem; overflow-y: auto; flex-wrap: wrap; }
+.fm-pick { position: relative; }
+.fm-pick .fm-q { position: absolute; bottom: -2px; left: 50%; transform: translateX(-50%); font-size: 0.55rem; font-weight: 900; padding: 0 0.3rem; border-radius: 99px; background: rgba(0, 0, 0, 0.6); }
+.fm-meta { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: center; margin: 0.3rem 0; font-size: 0.72rem; font-weight: 800; }
+.fm-meta span { padding: 0.15rem 0.6rem; border-radius: 99px; background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.18); }
+.fm-meta .up { color: #4ade80; } .fm-meta .down { color: #f87171; }
+.fm-quality.bad { color: #f87171; } .fm-quality.mid { color: #fbbf24; } .fm-quality.good { color: #4ade80; }
+.fm-tabs { display: flex; gap: 0.35rem; justify-content: center; margin: 0.2rem 0 0.35rem; }
+.fm-tabs button { padding: 0.25rem 0.8rem; border-radius: 99px; font-size: 0.72rem; font-weight: 900; color: #fff; cursor: pointer; border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(255, 255, 255, 0.06); }
+.fm-tabs button.on { background: linear-gradient(#ffd45a, #c47a12); color: #2a1600; border-color: #fff3c4; }
+
+/* ---------- القبيلة ---------- */
+.tribe2 { display: grid; gap: 0.8rem; color: #fff; }
+.tribe2-hero { position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.9rem; padding: 1rem 1.1rem; border-radius: 1.3rem; overflow: hidden; background: radial-gradient(ellipse at 15% 0, rgba(255, 212, 90, 0.3), transparent 55%), linear-gradient(140deg, #24205a, #0d0b2a); border: 1.5px solid rgba(255, 212, 90, 0.55); }
+.tribe2-hero img { width: 4.4rem; height: 4.4rem; object-fit: contain; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.6)); }
+.tribe2-hero h2 { margin: 0; font-size: 1.35rem; font-weight: 900; }
+.tribe2-hero p { margin: 0.1rem 0 0; font-size: 0.78rem; opacity: 0.8; }
+.tribe2-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }
+.tribe2-stats div { padding: 0.55rem; border-radius: 0.9rem; text-align: center; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); }
+.tribe2-stats b { display: block; font-size: 1.1rem; color: #ffd45a; }
+.tribe2-stats small { font-size: 0.65rem; opacity: 0.75; }
+.tribe2-tabs { display: flex; gap: 0.35rem; padding: 0.25rem; border-radius: 99px; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.1); }
+.tribe2-tabs button { flex: 1; padding: 0.45rem 0.4rem; border-radius: 99px; font-size: 0.78rem; font-weight: 900; color: #e5e7eb; cursor: pointer; border: 0; background: transparent; display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; transition: background 160ms ease; }
+.tribe2-tabs button.on { color: #2a1600; background: linear-gradient(#ffe48a, #e0a02a); }
+.tribe2-panel { min-height: 16rem; padding: 0.8rem; border-radius: 1.1rem; background: rgba(8, 10, 30, 0.55); border: 1px solid rgba(255, 255, 255, 0.1); animation: gs-rise 240ms ease both; }
+.tribe2-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+.tribe2-list li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.6rem; padding: 0.5rem 0.65rem; border-radius: 0.9rem; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); }
+.tribe2-list .face { width: 2.6rem; height: 2.6rem; border-radius: 50%; overflow: hidden; }
+.tribe2-list strong { font-size: 0.85rem; }
+.tribe2-list small { display: block; font-size: 0.66rem; opacity: 0.75; }
+.tribe2-rank { padding: 0.1rem 0.55rem; border-radius: 99px; font-size: 0.62rem; font-weight: 900; }
+.tribe2-rank.leader { background: linear-gradient(#ffe48a, #c47a12); color: #2a1600; }
+.tribe2-rank.officer { background: rgba(56, 189, 248, 0.25); color: #bae6fd; }
+.tribe2-rank.member { background: rgba(255, 255, 255, 0.1); }
+.tribe2-btn { padding: 0.35rem 0.8rem; border-radius: 99px; font-size: 0.72rem; font-weight: 900; color: #fff; cursor: pointer; border: 1.5px solid rgba(255, 255, 255, 0.4); background: linear-gradient(#5ee8a6, #12875d); display: inline-flex; align-items: center; gap: 0.25rem; }
+.tribe2-btn.ghost { background: rgba(255, 255, 255, 0.08); }
+.tribe2-btn.danger { background: linear-gradient(#fb7185, #be123c); }
+.tribe2-chat { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: min(52svh, 26rem); }
+.tribe2-msgs { list-style: none; margin: 0; padding: 0.2rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.45rem; }
+.tribe2-msg { display: flex; gap: 0.45rem; align-items: flex-end; max-width: 85%; }
+.tribe2-msg.me { align-self: flex-start; flex-direction: row-reverse; }
+.tribe2-msg .bubble { padding: 0.45rem 0.7rem; border-radius: 1rem; font-size: 0.82rem; line-height: 1.45; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.1); }
+.tribe2-msg.me .bubble { background: linear-gradient(135deg, rgba(255, 212, 90, 0.3), rgba(196, 122, 18, 0.25)); border-color: rgba(255, 212, 90, 0.45); }
+.tribe2-msg .bubble b { display: block; font-size: 0.66rem; color: #fde68a; }
+.tribe2-msg .bubble time { display: block; font-size: 0.58rem; opacity: 0.6; margin-top: 0.1rem; }
+.tribe2-msg .face { width: 2rem; height: 2rem; border-radius: 50%; overflow: hidden; flex: 0 0 auto; }
+.tribe2-compose { display: flex; gap: 0.4rem; padding-top: 0.5rem; }
+.tribe2-compose input { flex: 1; min-width: 0; padding: 0.55rem 0.8rem; border-radius: 99px; color: #fff; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.2); outline: none; }
+.tribe2-compose input:focus { border-color: #ffd45a; }
+.tribe2-empty { display: grid; place-items: center; gap: 0.35rem; padding: 2rem 1rem; text-align: center; opacity: 0.85; font-size: 0.82rem; }
+.tribe2-form { display: grid; gap: 0.5rem; }
+.tribe2-form input { padding: 0.55rem 0.8rem; border-radius: 0.8rem; color: #fff; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.2); }
+.tribe2-emblems { display: flex; gap: 0.45rem; justify-content: center; }
+.tribe2-emblems button { width: 3.2rem; height: 3.2rem; padding: 0.35rem; border-radius: 0.8rem; cursor: pointer; background: rgba(255, 255, 255, 0.06); border: 1.5px solid rgba(255, 255, 255, 0.15); }
+.tribe2-emblems button.on { border-color: #ffd45a; box-shadow: 0 0 12px rgba(255, 212, 90, 0.5); }
+.tribe2-emblems img { width: 100%; height: 100%; object-fit: contain; }
+.tribe2-err { padding: 0.45rem 0.7rem; border-radius: 0.7rem; font-size: 0.75rem; background: rgba(190, 18, 60, 0.25); border: 1px solid rgba(251, 113, 133, 0.5); }
+@media (max-width: 520px) { .tribe2-hero { grid-template-columns: auto 1fr; } .tribe2-hero > .tribe2-btn { grid-column: 1 / -1; justify-self: center; } .gear-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
