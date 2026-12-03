@@ -7,6 +7,9 @@ import { useLiveShips, type LiveShip } from "@/lib/shipOverrides";
 import { useArtworkMap } from "@/lib/artwork";
 import { resolveShipArtwork } from "@/lib/shipArtwork";
 import { playSfx } from "@/lib/sound";
+import { usePlayer } from "@/hooks/usePlayer";
+import { equippedShipId, ownsShip } from "@/lib/economy";
+import { fmt } from "@/lib/ships";
 
 export const Route = createFileRoute("/shipyard")({
   head: () => ({
@@ -26,6 +29,7 @@ export function Shipyard() {
   const ships = useLiveShips();
   const artwork = useArtworkMap();
   const [open, setOpen] = useState<LiveShip | null>(null);
+  const { player } = usePlayer();
   return (
     <div dir="rtl" className="tos-yard">
       <ul className="tos-yard-grid">
@@ -36,6 +40,9 @@ export function Shipyard() {
               <img src={resolveShipArtwork(artwork, s.id, "idle", s.photo)} alt="" loading="lazy" />
               <strong>{s.name}</strong>
               <small>{s.data.class_ar} · رحلة {tripLabel(s.tripSeconds)}</small>
+              <small style={{ fontWeight: 900, color: equippedShipId(player) === s.id ? "#38bdf8" : ownsShip(player, s.id) ? "#4ade80" : "#ffd45a" }}>
+                {equippedShipId(player) === s.id ? "مجهزة ⚓" : ownsShip(player, s.id) ? "مملوكة ✓" : s.price ? `${fmt(s.price)} ${s.currency === "gem" ? "💎" : "🪙"}` : "مجانية"}
+              </small>
             </button>
           </li>
         ))}
