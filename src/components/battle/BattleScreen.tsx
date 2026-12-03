@@ -28,6 +28,7 @@ import {
 import { BattleSea, type BattleSeaApi } from "@/components/battle/BattleSea";
 import { CFG, SHIELDS, WEAPONS, mulberry, newState, type DuelState, type Side } from "@/game/duel";
 import { fleetCatalog } from "@/lib/fleetCatalog";
+import { recordDuelResult } from "@/lib/economy";
 import { DuelSession, type DuelWire } from "@/lib/duelNet";
 import { SEA_WORLDS, loadSeaWorldId, getSeaWorld } from "@/lib/seaWorld";
 import { playSfx } from "@/lib/sound";
@@ -125,7 +126,7 @@ function VsScreen({ me, foe, onGo, onClose }: { me: Player; foe: Player; onGo: (
 function VsCard({ p, label, side }: { p: Player; label: string; side: Side }) {
   return (
     <div className={`bt-vs-card bt-vs-card-${side}`}>
-      <CaptainAvatar seed={p.avatar_index ?? 0} url={p.avatar_url} className="bt-vs-photo" />
+      <CaptainAvatar seed={p.avatar_index ?? 0} url={p.avatar_url} playerId={p.id} className="bt-vs-photo" />
       <small>{label}</small>
       <strong>{p.name}</strong>
       <span><Swords className="h-3.5 w-3.5" /> {powerOf(p).toLocaleString("ar")}</span>
@@ -172,6 +173,15 @@ function Arena({ me, foe, seed, onClose, lab, online }: { me: Player; foe: Playe
   const [foeMana, setFoeMana] = useState(4);
   const onlineRef = useRef(online);
   onlineRef.current = online;
+
+  // نتيجة النزال الحقيقي (أونلاين فقط) تُسجَّل على الخادم: ذهب وخبرة ومجد للفائز، بحد يومي.
+  const reported = useRef(false);
+  useEffect(() => {
+    if (!over || reported.current || !online || labRef.current) return;
+    reported.current = true;
+    void recordDuelResult(foe.id, over === myS);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [over]);
 
   const myWorld = getSeaWorld(loadSeaWorldId());
   const foeWorld = worldFor(foe);
@@ -698,7 +708,7 @@ function Arena({ me, foe, seed, onClose, lab, online }: { me: Player; foe: Playe
 function SideBar({ p, hp, total }: { p: Player; hp: number; total: number }) {
   return (
     <div className="bt-side">
-      <CaptainAvatar seed={p.avatar_index ?? 0} url={p.avatar_url} className="bt-side-photo" />
+      <CaptainAvatar seed={p.avatar_index ?? 0} url={p.avatar_url} playerId={p.id} className="bt-side-photo" />
       <div><strong>{p.name}</strong><span className="bt-side-bar"><i style={{ width: `${(hp / total) * 100}%` }} /></span></div>
     </div>
   );
