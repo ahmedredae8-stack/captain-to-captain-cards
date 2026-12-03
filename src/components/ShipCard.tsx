@@ -1,84 +1,49 @@
-import { Anchor, Clock, Fish, Shield, Swords, X, Check, ShoppingBag, Sparkles } from "lucide-react";
-import { tripLabel, WEAPON_AR, type FleetShip, fleetCatalog, getEquippedShipCode, setEquippedShipCode } from "@/lib/fleetCatalog";
-import { collectTrip, countdown, startTrip, useTrips, type Haul } from "@/lib/fishingTrips";
-import { useEffect, useState } from "react";
+import { Anchor, Clock, Fish, Shield, Swords, X, Check, ShoppingBag, Sparkles, Coins } from "lucide-react";
+import { tripLabel, WEAPON_AR, type FleetShip, fleetCatalog, setEquippedShipCode } from "@/lib/fleetCatalog";
+import { useState } from "react";
 import { playSfx } from "@/lib/sound";
 import { useArtworkMap } from "@/lib/artwork";
 import { resolveShipArtwork } from "@/lib/shipArtwork";
 import { fmt } from "@/lib/ships";
+import { usePlayer } from "@/hooks/usePlayer";
+import { buyShip, equipShip, equippedShipId, ownsShip, sellShip, upgradeShip, walletOf } from "@/lib/economy";
 
-const OWNED_KEY = "c2c_owned_ships";
-
+/**
+ * الملكية تُقرأ من حساب اللاعب (players.owned_ships) وليس من الجهاز.
+ * هذه الدوال باقية للتوافق مع أي مكان قديم يستدعيها.
+ */
 export function getOwnedShips(): string[] {
-  try {
-    const raw = localStorage.getItem(OWNED_KEY);
-    if (!raw) return ["T01_01", "S01", "1"];
-    const arr = JSON.parse(raw);
-    return Array.isArray(arr) ? arr.map(String) : ["T01_01", "S01", "1"];
-  } catch {
-    return ["T01_01", "S01", "1"];
-  }
+  return ["1"];
 }
-
-export function saveShipOwnership(codeOrId: string | number) {
-  try {
-    const list = getOwnedShips();
-    const str = String(codeOrId);
-    if (!list.includes(str)) {
-      list.push(str);
-      localStorage.setItem(OWNED_KEY, JSON.stringify(list));
-      window.dispatchEvent(new CustomEvent("tos:ship-owned-changed", { detail: { id: str } }));
-    }
-  } catch {}
-}
-
-export function isShipOwned(code: string, id: number, price: number): boolean {
-  if (price === 0) return true;
-  const list = getOwnedShips();
-  return list.includes(String(code)) || list.includes(String(id));
+/** @deprecated الملكية تُمنح من الخادم فقط بعد الشراء */
+export function saveShipOwnership(_codeOrId: string | number) {}
+/** @deprecated استخدم ownsShip(player, id) من economy.ts */
+export function isShipOwned(_code: string, id: number, price: number): boolean {
+  return price === 0 || id === 1;
 }
 
 export function ShipCard({
   ship,
   onClose,
-  gold = 0,
-  gems = 0,
-  onSpend,
 }: {
   ship: FleetShip & { description?: string };
   onClose: () => void;
+  /** @deprecated الرصيد يُقرأ من الحساب مباشرة */
   gold?: number;
+  /** @deprecated الرصيد يُقرأ من الحساب مباشرة */
   gems?: number;
+  /** @deprecated الخصم يتم على الخادم */
   onSpend?: (kind: "gold" | "gems", amount: number) => boolean;
 }) {
   const d = ship.data || ({} as any);
-  const { trips, now } = useTrips();
   const artwork = useArtworkMap();
-  const [haul, setHaul] = useState<Haul[] | null>(null);
+  const { player } = usePlayer();
+  const { gold, gems } = walletOf(player);
   const [actionMsg, setActionMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const [owned, setOwned] = useState<boolean>(() => isShipOwned(ship.code, ship.id, ship.price));
-  const [isEquipped, setIsEquipped] = useState<boolean>(() => getEquippedShipCode() === ship.code);
-
-  useEffect(() => {
-    const check = () => {
-      setOwned(isShipOwned(ship.code, ship.id, ship.price));
-      setIsEquipped(getEquippedShipCode() === ship.code);
-    };
-    check();
-    window.addEventListener("tos:ship-owned-changed", check);
-    window.addEventListener("tos:active-ship-changed", check);
-    return () => {
-      window.removeEventListener("tos:ship-owned-changed", check);
-      window.removeEventListener("tos:active-ship-changed", check);
-    };
-  }, [ship.code, ship.id, ship.price]);
-
-  const trip = trips[ship.code];
-  const left = trip ? trip.endsAt - now : 0;
-  const pct = trip
-    ? Math.min(100, ((now - trip.startedAt) / (trip.endsAt - trip.startedAt)) * 100)
-    : 0;
+  const owned = ownsShip(player, ship.id);
+  const isEquipped = equippedShipId(player) === ship.id;
 
   const fishList = Array.isArray(d?.fishing?.fish) ? d.fishing.fish : [];
   const weaponsList = Array.isArray(d?.weapons) ? d.weapons : [];
@@ -88,71 +53,55 @@ export function ShipCard({
   const classAr = d?.class_ar || "سفينة بحرية";
 
   const nextShip = ship.nextCode ? fleetCatalog.find((s) => s.code === ship.nextCode) : null;
-  const nextOwned = nextShip ? isShipOwned(nextShip.code, nextShip.id, nextShip.price) : false;
+  const nextOwned = nextShip ? ownsShip(player, nextShip.id) : false;
+  const upgradeCost = Math.max(1, ship.upgradeGems || 5 * tier);
+  const payGems = ship.currency === "gem";
 
-  const canAffordBuy = gold >= ship.price;
-  const canAffordUpgrade = gems >= (ship.upgradeGems || 5);
+  const canAffordBuy = (payGems ? gems : gold) >= ship.price;
+  const canAffordUpgrade = gems >= upgradeCost;
+  const sellValue = !payGems && ship.id !== 1 ? Math.floor(ship.price / 2) : 0;
+
+  const run = async (fn: () => Promise<{ ok: boolean; error?: string }>, okMsg: string, code?: string) => {
+    if (busy) return;
+    setBusy(true);
+    const r = (await fn()) as { ok: boolean; error?: string };
+    setBusy(false);
+    if (r.ok) {
+      if (code) setEquippedShipCode(code);
+      playSfx("click", 0.9);
+      setActionMsg(okMsg);
+    } else {
+      playSfx("hover", 0.7);
+      setActionMsg(r.error ?? "تعذّرت العملية");
+    }
+  };
 
   const handleBuy = () => {
     if (owned) return;
     if (!canAffordBuy) {
       playSfx("hover", 0.7);
-      setActionMsg(`رصيدك من الذهب غير كافٍ! تحتاج إلى ${fmt(ship.price)} عملة ذهبية.`);
+      setActionMsg(`رصيدك غير كافٍ! تحتاج إلى ${fmt(ship.price)} ${payGems ? "💎" : "🪙"}.`);
       return;
     }
-
-    let success = true;
-    if (onSpend && ship.price > 0) {
-      success = onSpend("gold", ship.price);
-    }
-
-    if (success) {
-      saveShipOwnership(ship.code);
-      saveShipOwnership(ship.id);
-      setOwned(true);
-      setEquippedShipCode(ship.code);
-      setIsEquipped(true);
-      playSfx("click", 0.9);
-      setActionMsg("تهانينا! تم شراء السفينة بنجاح وتجهيزها في محيطك البحري 🎉⚓");
-    } else {
-      setActionMsg("تعذر إتمام عملية الشراء، يرجى المحاولة لاحقاً.");
-    }
+    void run(() => buyShip(ship.id), "تهانينا! تم شراء السفينة وتجهيزها في محيطك 🎉⚓", ship.code);
   };
 
-  const handleEquip = () => {
-    setEquippedShipCode(ship.code);
-    setIsEquipped(true);
-    playSfx("click", 0.8);
-    setActionMsg("تم تجهيز السفينة لتطفو الآن في محيطك وبحرك الرئيسي 🌊⛵");
-  };
+  const handleEquip = () => void run(() => equipShip(ship.id), "تم تجهيز السفينة في محيطك البحري 🌊⛵", ship.code);
 
   const handleUpgrade = () => {
     if (!nextShip) return;
-    if (nextOwned) {
-      setEquippedShipCode(nextShip.code);
-      setActionMsg(`أنت تمتلك بالفعل ${nextShip.name}! تم تجهيزها في بحرك.`);
-      return;
-    }
-    if (!canAffordUpgrade) {
+    if (!nextOwned && !canAffordUpgrade) {
       playSfx("hover", 0.7);
-      setActionMsg(`رصيدك من الجواهر غير كافٍ! الترقية تحتاج إلى ${ship.upgradeGems} 💎 جوهرة.`);
+      setActionMsg(`رصيدك من الجواهر غير كافٍ! الترقية تحتاج إلى ${upgradeCost} 💎.`);
       return;
     }
+    void run(() => upgradeShip(ship.id), nextOwned ? `تم تجهيز ${nextShip.name}` : `🚀 تمت الترقية إلى "${nextShip.name}"!`, nextShip.code);
+  };
 
-    let success = true;
-    if (onSpend && ship.upgradeGems > 0) {
-      success = onSpend("gems", ship.upgradeGems);
-    }
-
-    if (success) {
-      saveShipOwnership(nextShip.code);
-      saveShipOwnership(nextShip.id);
-      setEquippedShipCode(nextShip.code);
-      playSfx("click", 1.0);
-      setActionMsg(`🚀 تم ترقية سفينتك بنجاح إلى "${nextShip.name}" وانتقالها لمحيطك!`);
-    } else {
-      setActionMsg("تعذر إتمام الترقية، يرجى المحاولة لاحقاً.");
-    }
+  const handleSell = () => {
+    if (!owned || ship.id === 1) return;
+    if (!window.confirm(`بيع ${ship.name} مقابل ${fmt(sellValue)} ذهب؟`)) return;
+    void run(() => sellShip(ship.id), `تم بيع السفينة مقابل ${fmt(sellValue)} 🪙`);
   };
 
   return (
@@ -232,7 +181,20 @@ export function ShipCard({
                   onClick={handleUpgrade}
                 >
                   <Sparkles className="w-4 h-4 inline-block ml-1 text-amber-300" />
-                  {nextOwned ? `الانتقال إلى ${nextShip.name}` : `ترقية إلى ${nextShip.name} · ${ship.upgradeGems} 💎`}
+                  {nextOwned ? `الانتقال إلى ${nextShip.name}` : `ترقية إلى ${nextShip.name} · ${upgradeCost} 💎`}
+                </button>
+              )}
+
+              {ship.id !== 1 && (
+                <button
+                  type="button"
+                  className="tos-btn"
+                  disabled={busy}
+                  style={{ width: "100%", padding: "0.55rem", fontSize: "0.85rem", fontWeight: 800, background: "rgba(127,29,29,0.55)", color: "#fecaca", border: "1.5px solid #f87171" }}
+                  onClick={handleSell}
+                >
+                  <Coins className="w-4 h-4 inline-block ml-1" />
+                  {sellValue > 0 ? `بيع السفينة · ${fmt(sellValue)} 🪙` : "إزالة السفينة من الأسطول"}
                 </button>
               )}
             </div>
@@ -257,10 +219,10 @@ export function ShipCard({
                 onClick={handleBuy}
               >
                 <ShoppingBag className="w-4 h-4 inline-block ml-1" />
-                شراء السفينة · {fmt(ship.price)} 🪙 ذهب
+                {busy ? "..." : `شراء السفينة · ${fmt(ship.price)} ${payGems ? "💎 جوهرة" : "🪙 ذهب"}`}
               </button>
               <small style={{ color: canAffordBuy ? "#94a3b8" : "#f87171", fontSize: "0.8rem", textAlign: "center" }}>
-                رصيدك من الذهب: {fmt(gold)} 🪙
+                رصيدك: {payGems ? `${fmt(gems)} 💎` : `${fmt(gold)} 🪙`}
               </small>
             </div>
           )}
@@ -309,24 +271,7 @@ export function ShipCard({
 
         {owned && (
           <div className="shipcard-trip">
-            {haul ? (
-              <p className="shipcard-haul">صيدك: {haul.map((h) => `${h.name_ar} ×${h.qty}`).join(" · ")}</p>
-            ) : trip ? (
-              left > 0 ? (
-                <>
-                  <div className="shipcard-bar"><i style={{ width: `${pct}%` }} /></div>
-                  <b>تعود السفينة بعد {countdown(left)}</b>
-                </>
-              ) : (
-                <button type="button" className="tos-btn" onClick={() => { playSfx("click", 0.8); setHaul(collectTrip(ship.code)); }}>
-                  استلام السمك
-                </button>
-              )
-            ) : (
-              <button type="button" className="tos-btn" onClick={() => { playSfx("click", 0.8); startTrip(ship.code); }}>
-                ابدأ رحلة صيد · {tripLabel(ship.tripSeconds || 120)}
-              </button>
-            )}
+            <b>رحلات الصيد تنطلق من أرصفة محيطك — اضغط على السفينة في البحر لبدء رحلة.</b>
           </div>
         )}
       </section>
