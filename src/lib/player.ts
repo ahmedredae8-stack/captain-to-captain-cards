@@ -13,6 +13,10 @@ export type Player = {
   active_fleet?: number[] | null;
   coins?: number;
   gems?: number;
+  /** الإطار المجهّز (0–20) — يراه باقي اللاعبين عند زيارة محيطك. */
+  frame_index?: number | null;
+  /** إعدادات أمواج البحر كما في استوديو البحر (amp, spd, foam...). */
+  sea_params?: Record<string, number> | null;
 };
 
 export type Friendship = {
@@ -104,6 +108,19 @@ export async function saveAvatarUrl(id: string, url: string | null) {
 
 export async function saveSeaWorldToAccount(id: string, worldId: string) {
   await supabase.from("players").update({ sea_world: worldId }).eq("id", id);
+}
+
+/** حفظ الإطار المجهّز في الحساب ليظهر للزوار بنفس الشكل. */
+export async function saveFrameToAccount(id: string, frameIndex: number) {
+  const safe = Number.isInteger(frameIndex) && frameIndex >= 0 && frameIndex <= 20 ? frameIndex : 0;
+  await supabase.from("players").update({ frame_index: safe } as never).eq("id", id);
+}
+
+/** حفظ عالم البحر وإعدادات الأمواج معاً ليرى الزائر نفس بحرك بالضبط. */
+export async function saveSeaLookToAccount(id: string, worldId: string, params: Record<string, unknown> | null | undefined) {
+  const clean: Record<string, number> = {};
+  for (const [k, v] of Object.entries(params ?? {})) if (typeof v === "number" && Number.isFinite(v)) clean[k] = v;
+  await supabase.from("players").update({ sea_world: worldId, sea_params: clean } as never).eq("id", id);
 }
 
 export async function saveActiveFleetToAccount(id: string, fleetIds: number[]) {
