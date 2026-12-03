@@ -75,7 +75,7 @@ export function ChatPanel({ me, peer }: { me: Player; peer?: Player | null }) {
       {view === "thread" && thread && (
         <header className="cp-thread-head">
           <button type="button" className="cp-back" aria-label="رجوع" onClick={() => setThread(null)}><ArrowRight className="h-4 w-4" /></button>
-          <CaptainAvatar seed={thread.avatar_index ?? 0} url={thread.avatar_url} className="cp-ava" />
+          <CaptainAvatar seed={thread.avatar_index ?? 0} url={thread.avatar_url} playerId={thread.id} className="cp-ava" />
           <div><strong>{thread.name}</strong><small>{isOnline(thread.last_seen) ? "متصل الآن" : "غير متصل"}</small></div>
         </header>
       )}
@@ -89,7 +89,7 @@ export function ChatPanel({ me, peer }: { me: Player; peer?: Player | null }) {
                 return (
                   <li key={id}>
                     <button type="button" onClick={() => p && setThread(p)}>
-                      <CaptainAvatar seed={p?.avatar_index ?? 0} url={p?.avatar_url} className="cp-ava" />
+                      <CaptainAvatar seed={p?.avatar_index ?? 0} url={p?.avatar_url} playerId={id} className="cp-ava" />
                       <div><strong>{p?.name ?? "قبطان"}</strong><small>{last.sender_id === me.id ? "أنت: " : ""}{last.body}</small></div>
                       <time>{timeLabel(last.created_at)}</time>
                     </button>
@@ -118,9 +118,7 @@ function Messages({ me, rows, people }: { me: Player; rows: Message[]; people: R
         return (
           <li key={m.id} className={mine ? "cp-msg me flex items-end gap-2 justify-end" : "cp-msg flex items-end gap-2"}>
             {!mine && (
-              <CosmeticFrame themeIndex={senderFrame} size={38}>
-                <CaptainAvatar seed={p?.avatar_index ?? 0} url={p?.avatar_url} isSelf={false} frameIndex={senderFrame} size={38} className="w-full h-full object-cover" />
-              </CosmeticFrame>
+              <CaptainAvatar seed={p?.avatar_index ?? 0} url={p?.avatar_url} isSelf={false} frameIndex={senderFrame} size={38} className="w-full h-full object-cover" />
             )}
             <CosmeticChatBubble
               themeIndex={senderFrame}
