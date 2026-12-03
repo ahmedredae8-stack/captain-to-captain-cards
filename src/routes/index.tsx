@@ -23,7 +23,8 @@ import { FishingFleet } from "@/components/FishingFleet";
 import { CALIB_EVENT } from "@/components/FleetCalibrator";
 import { usePlayer } from "@/hooks/usePlayer";
 import { useStageScale } from "@/hooks/useStageScale";
-import { saveActiveFleetToAccount, saveSeaWorldToAccount, saveThemeToAccount } from "@/lib/player";
+import { saveActiveFleetToAccount, saveFrameToAccount, saveSeaLookToAccount, saveThemeToAccount } from "@/lib/player";
+import { useEquippedFrame } from "@/lib/equippedFrame";
 import { isMuted, playAmbient, playSfx, setMuted, stopAllSounds } from "@/lib/sound";
 import { FishMarket } from "@/routes/fish-market";
 import { Shipyard } from "@/routes/shipyard";
@@ -161,11 +162,39 @@ function Index() {
   useEffect(() => {
     if (!player?.id || syncedOceanOwner.current === player.id) return;
     syncedOceanOwner.current = player.id;
-    const selectedWorld = player.sea_world || loadSeaWorldId();
+    // البحر الظاهر عندك (استوديو البحر أولاً) هو نفسه الذي يُحفظ في حسابك ليراه الزوار.
+    const studio = hasSavedStudio() ? loadStudio() : null;
+    const selectedWorld = studio?.themeId || player.sea_world || loadSeaWorldId();
     setSeaWorldId(selectedWorld);
     saveSeaWorldId(selectedWorld);
-    if (!player.sea_world) void saveSeaWorldToAccount(player.id, selectedWorld);
+    void saveSeaLookToAccount(player.id, selectedWorld, studio?.params ?? STORMY);
   }, [player?.id, player?.sea_world]);
+
+  // أي تغيير لاحق في استوديو البحر أو عالم البحر من المتجر يُحفظ فوراً في الحساب.
+  useEffect(() => {
+    if (!player?.id) return;
+    const id = player.id;
+    const onStudio = (e: Event) => {
+      const c = (e as CustomEvent<StudioConfig>).detail;
+      if (c?.themeId) void saveSeaLookToAccount(id, c.themeId, c.params);
+    };
+    const onWorld = (e: Event) => {
+      const worldId = String((e as CustomEvent).detail);
+      const params = hasSavedStudio() ? loadStudio().params : STORMY;
+      void saveSeaLookToAccount(id, worldId, params);
+    };
+    window.addEventListener(STUDIO_EVENT, onStudio);
+    window.addEventListener(SEA_WORLD_EVENT, onWorld);
+    return () => { window.removeEventListener(STUDIO_EVENT, onStudio); window.removeEventListener(SEA_WORLD_EVENT, onWorld); };
+  }, [player?.id]);
+
+  // الإطار المجهّز يُحفظ في الحساب حتى يظهر نفس الإطار لمن يزور محيطك.
+  const equippedFrame = useEquippedFrame();
+  useEffect(() => {
+    if (!player?.id) return;
+    if (player.frame_index === equippedFrame) return;
+    void saveFrameToAccount(player.id, equippedFrame);
+  }, [player?.id, player?.frame_index, equippedFrame]);
 
   useEffect(() => {
     if (!player?.id || syncedFleetOwner.current === player.id) return;
@@ -201,6 +230,25 @@ function Index() {
     saveThemeId(id);
     if (player) void saveThemeToAccount(player.id, id);
     setShopOpen(false);
+  };
+
+  /** خصم الذهب أو الجواهر (المتجر والإصلاح الفوري للسفن). */
+  const spend = (kind: "gold" | "gems", amount: number): boolean => {
+    if (!player) return false;
+    const currentGold = (player as any)?.coins ?? (player as any)?.gold ?? 0;
+    const currentGems = (player as any)?.diamonds ?? (player as any)?.diamond ?? (player as any)?.gems ?? 0;
+    if (kind === "gold") {
+      if (currentGold < amount) return false;
+      const nextGold = currentGold - amount;
+      setPlayer({ ...player, coins: nextGold, gold: nextGold } as any);
+      void supabase.from("players").update({ coins: nextGold } as any).eq("id", player.id);
+      return true;
+    }
+    if (currentGems < amount) return false;
+    const nextGems = currentGems - amount;
+    setPlayer({ ...player, diamonds: nextGems, diamond: nextGems, gems: nextGems } as any);
+    void supabase.from("players").update({ diamonds: nextGems } as any).eq("id", player.id);
+    return true;
   };
 
   const finishIntro = useCallback(() => setIntro(false), []);
@@ -258,7 +306,7 @@ function Index() {
             <span className="hotspot-ring" />
           </button>
         ))}
-        <FishingFleet themeId={themeId} themeName={theme.name} seaEngine={seaEngine} />
+        <FishingFleet themeId={themeId} themeName={theme.name} seaEngine={seaEngine} playerId={player?.id} onSpendGold={(amount) => spend("gold", amount)} />
       </div>
 
       {/* Top HUD */}
@@ -305,24 +353,7 @@ function Index() {
           gems={(player as any)?.diamonds ?? (player as any)?.diamond ?? (player as any)?.gems ?? 150}
           avatarUrl={player?.avatar_url}
           avatarIndex={player?.avatar_index ?? 0}
-          onSpend={(kind, amount) => {
-            if (!player) return false;
-            const currentGold = (player as any)?.coins ?? (player as any)?.gold ?? 0;
-            const currentGems = (player as any)?.diamonds ?? (player as any)?.diamond ?? (player as any)?.gems ?? 0;
-            if (kind === "gold") {
-              if (currentGold < amount) return false;
-              const nextGold = currentGold - amount;
-              setPlayer({ ...player, coins: nextGold, gold: nextGold } as any);
-              void supabase.from("players").update({ coins: nextGold } as any).eq("id", player.id);
-              return true;
-            } else {
-              if (currentGems < amount) return false;
-              const nextGems = currentGems - amount;
-              setPlayer({ ...player, diamonds: nextGems, diamond: nextGems, gems: nextGems } as any);
-              void supabase.from("players").update({ diamonds: nextGems } as any).eq("id", player.id);
-              return true;
-            }
-          }}
+          onSpend={spend}
         />
       )}
 
@@ -338,7 +369,7 @@ function Index() {
         </GameWindow>
       )}
       {win === "stats" && <GameWindow title="سجل القباطنة" size="lg" onClose={() => setWin(null)}><RankingsWindow me={player} online={lobby.others} onPick={(p) => { preloadCaptainOcean(p); setWin(null); setProfile(p); }} /></GameWindow>}
-      {profile && !foe && <CaptainOceanVisit player={profile} live={lobby.others.some((o) => o.id === profile.id)} isMe={profile.id === player?.id} onClose={() => setProfile(null)} onMessage={() => { if (isDecoy(profile.id)) { setDuelNotice(`${profile.name} في وسط معركة الآن — جرّب مراسلته لاحقاً`); setProfile(null); return; } setChatPeer(profile); setProfile(null); setWin("chat"); }} onAttack={() => { void attack(profile); }} />}
+      {profile && !foe && <CaptainOceanVisit player={profile} meId={player?.id} live={lobby.others.some((o) => o.id === profile.id)} isMe={profile.id === player?.id} onClose={() => setProfile(null)} onMessage={() => { if (isDecoy(profile.id)) { setDuelNotice(`${profile.name} في وسط معركة الآن — جرّب مراسلته لاحقاً`); setProfile(null); return; } setChatPeer(profile); setProfile(null); setWin("chat"); }} onAttack={() => { void attack(profile); }} />}
       <DuelRequests incoming={null} outgoing={null} notice={duelNotice} onCancel={lobby.cancelOutgoing} onDismiss={() => setDuelNotice(null)} onAnswer={() => undefined} />
       {foe && player && <BattleScreen me={player} foe={foe} {...(duel ? { online: duel } : {})} onClose={() => { setFoe(null); setDuel(null); setProfile(null); }} />}
       {win === "bag" && <GameWindow title="مخزن العتاد" size="lg" onClose={() => setWin(null)}><InventoryWindow player={player} /></GameWindow>}
