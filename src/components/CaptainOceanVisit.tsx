@@ -7,6 +7,7 @@ import { Anchor, ShipWheel } from "lucide-react";
 import { TopHud } from "@/components/TopHud";
 import SeaScene, { type SeaEngine, type SeaParams } from "@/components/SeaScene";
 import { FishingFleet } from "@/components/FishingFleet";
+import { useOceanState } from "@/lib/oceanState";
 import { activeFleetIds } from "@/lib/captainOcean";
 import { getSeaWorld, SEA_WORLDS } from "@/lib/seaWorld";
 import { clampTheme } from "@/lib/luxuryCosmetics";
@@ -47,6 +48,9 @@ export function CaptainOceanVisit({ player: initialPlayer, meId, live = false, i
   const stageHost = useStageScale();
   const seaEngine = useRef<SeaEngine | null>(null);
   const [livePlayer, setLivePlayer] = useState<Player>(initialPlayer);
+  // أي تغيير يعمله القبطان (إطار، سفينة، بحر، اسم) يغيّر profile_rev فيُعاد جلب ملفه فوراً.
+  const ocean = useOceanState(initialPlayer.id);
+  const profileRev = ocean?.profile_rev ?? "";
   const [notice, setNotice] = useState<{ text: string; tone: string } | null>(null);
   const noticeTimer = useRef<number | undefined>(undefined);
 
@@ -60,7 +64,7 @@ export function CaptainOceanVisit({ player: initialPlayer, meId, live = false, i
     void load();
     const t = window.setInterval(() => { if (!document.hidden) void load(); }, 15_000);
     return () => { active = false; window.clearInterval(t); };
-  }, [initialPlayer.id]);
+  }, [initialPlayer.id, profileRev]);
 
   useEffect(() => () => window.clearTimeout(noticeTimer.current), []);
 
@@ -79,10 +83,10 @@ export function CaptainOceanVisit({ player: initialPlayer, meId, live = false, i
   const seaParams = useMemo<SeaParams>(() => cleanParams(livePlayer.sea_params) ?? HOME_DEFAULT_SEA, [livePlayer.sea_params]);
   // الإطار المجهّز الفعلي المحفوظ في حسابه.
   const frameIndex = clampTheme(typeof livePlayer.frame_index === "number" ? livePlayer.frame_index : 0);
-  const computedLevel = Math.max(1, Math.floor((livePlayer.score ?? 0) / 500) + 1);
+  const computedLevel = typeof livePlayer.level === "number" ? livePlayer.level : Math.floor(Math.sqrt(Math.max(0, livePlayer.xp ?? 0) / 100)) + 1;
   // أرصفة السفن تتبع خلفية القبطان (theme_id) تماماً كما في محيطه.
   const laneTheme = getTheme(livePlayer.theme_id || defaultTheme.id);
-  const shipId = activeFleetIds(livePlayer.active_fleet)[0] ?? 1;
+  const shipId = ocean?.ship_id ?? activeFleetIds(livePlayer.active_fleet)[0] ?? 1;
 
   const showNotice = (text: string, tone: string) => {
     setNotice({ text, tone });
