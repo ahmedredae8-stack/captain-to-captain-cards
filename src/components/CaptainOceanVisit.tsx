@@ -2,6 +2,7 @@
 // محيط القبطان كما يراه الزائر — نسخة طبق الأصل وحيّة:
 // نفس المسرح، نفس الإطار، نفس عالم البحر وأمواج استوديو البحر، نفس السفن وأماكنها وحالتها وصحتها لحظة بلحظة.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Anchor, ShipWheel } from "lucide-react";
 import { TopHud } from "@/components/TopHud";
 import SeaScene, { type SeaEngine, type SeaParams } from "@/components/SeaScene";
@@ -63,6 +64,16 @@ export function CaptainOceanVisit({ player: initialPlayer, meId, live = false, i
 
   useEffect(() => () => window.clearTimeout(noticeTimer.current), []);
 
+  // النافذة تُرسم مباشرة داخل body (خارج مسرح محيطك المكبَّر بـ transform)
+  // حتى لا تظهر حافة محيطك من تحت محيط القبطان. ننتظر التحميل على المتصفح (SSR).
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prevOverflow; };
+  }, []);
+
   // عالم البحر وأمواجه كما حفظها القبطان في استوديو البحر.
   const world = useMemo(() => getSeaWorld(livePlayer.sea_world || SEA_WORLDS[0]?.id), [livePlayer.sea_world]);
   const seaParams = useMemo<SeaParams>(() => cleanParams(livePlayer.sea_params) ?? HOME_DEFAULT_SEA, [livePlayer.sea_params]);
@@ -80,8 +91,17 @@ export function CaptainOceanVisit({ player: initialPlayer, meId, live = false, i
   };
   const tone = TONE[notice?.tone ?? "info"] ?? TONE["info"]!;
 
-  return (
-    <div role="dialog" aria-modal="true" aria-label={`محيط ${livePlayer.name}`} dir="rtl" className="fixed inset-0 z-50 select-none">
+  if (!mounted) return null;
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`محيط ${livePlayer.name}`}
+      dir="rtl"
+      className="fixed inset-0 select-none overflow-hidden"
+      style={{ zIndex: 9999, background: "oklch(0.15 0.04 250)", isolation: "isolate" }}
+    >
       <div className="game-root" ref={stageHost}>
         <img src={world.thumb} alt="" aria-hidden="true" className="stage-backdrop" />
         <main className="game-stage relative overflow-hidden bg-[oklch(0.15_0.04_250)]">
@@ -127,7 +147,8 @@ export function CaptainOceanVisit({ player: initialPlayer, meId, live = false, i
           </footer>
         </main>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
