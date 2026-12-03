@@ -17,6 +17,16 @@ export type Player = {
   frame_index?: number | null;
   /** إعدادات أمواج البحر كما في استوديو البحر (amp, spd, foam...). */
   sea_params?: Record<string, number> | null;
+  /* الحقول التالية يكتبها الخادم فقط (ملف 0005_real_economy.sql) */
+  xp?: number;
+  level?: number;
+  owned_frames?: number[] | null;
+  owned_ships?: number[] | null;
+  damage_dealt?: number;
+  fish_caught?: number;
+  duel_wins?: number;
+  daily_streak?: number;
+  daily_last?: string | null;
 };
 
 export type Friendship = {
@@ -110,10 +120,13 @@ export async function saveSeaWorldToAccount(id: string, worldId: string) {
   await supabase.from("players").update({ sea_world: worldId }).eq("id", id);
 }
 
-/** حفظ الإطار المجهّز في الحساب ليظهر للزوار بنفس الشكل. */
-export async function saveFrameToAccount(id: string, frameIndex: number) {
+/**
+ * الإطار المجهّز يُحفظ عبر الخادم (يتحقق أنك تملكه).
+ * @deprecated استخدم equipFrameOnServer من economy.ts
+ */
+export async function saveFrameToAccount(_id: string, frameIndex: number) {
   const safe = Number.isInteger(frameIndex) && frameIndex >= 0 && frameIndex <= 20 ? frameIndex : 0;
-  await supabase.from("players").update({ frame_index: safe } as never).eq("id", id);
+  await supabase.rpc("equip_frame" as never, { _frame: safe } as never);
 }
 
 /** حفظ عالم البحر وإعدادات الأمواج معاً ليرى الزائر نفس بحرك بالضبط. */
@@ -123,16 +136,15 @@ export async function saveSeaLookToAccount(id: string, worldId: string, params: 
   await supabase.from("players").update({ sea_world: worldId, sea_params: clean } as never).eq("id", id);
 }
 
-export async function saveActiveFleetToAccount(id: string, fleetIds: number[]) {
-  await supabase.from("players").update({ active_fleet: fleetIds }).eq("id", id);
+/** السفينة المجهزة تُحفظ عبر الخادم (يتحقق أنك تملكها). */
+export async function saveActiveFleetToAccount(_id: string, fleetIds: number[]) {
+  const shipId = Number(fleetIds?.[0]);
+  if (!Number.isInteger(shipId) || shipId <= 0) return;
+  await supabase.rpc("equip_ship" as never, { _ship_id: shipId } as never);
 }
 
-export async function buyShipOnAccount(playerId: string, catalogId: number, price: number, currency: string) {
-  const { data, error } = await supabase.rpc("buy_ship" as never, {
-    _player_id: playerId,
-    _ship_catalog_id: catalogId,
-    _price: price,
-    _currency: currency,
-  } as never);
+/** شراء سفينة: السعر يحدده الخادم، والعميل يرسل رقم السفينة فقط. */
+export async function buyShipOnAccount(_playerId: string, catalogId: number, _price?: number, _currency?: string) {
+  const { data, error } = await supabase.rpc("buy_ship" as never, { _ship_id: catalogId } as never);
   return { data, error };
 }
