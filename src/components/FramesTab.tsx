@@ -1,14 +1,14 @@
 import { useMemo, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { RARITY_COLOR, THEME_COUNT, getTheme, priceOf, type Rarity } from "../lib/luxuryCosmetics";
-import { equipFrame, grantFrame, useFrameState } from "../lib/equippedFrame";
+import { equipFrame, purchaseFrame, useFrameState } from "../lib/equippedFrame";
 import { AvatarPlaceholder, CosmeticFrame } from "./CosmeticFrame";
 import { CosmeticChatBubble } from "./CosmeticChatBubble";
 
 interface Props {
   gold: number;
   gems: number;
-  /** يخصم من محفظة اللعبة الحقيقية ويرجّع true لو نجح */
-  spend: (kind: "gold" | "gems", amount: number) => boolean;
+  /** @deprecated الشراء يتم على الخادم مباشرة عبر purchaseFrame */
+  spend?: (kind: "gold" | "gems", amount: number) => boolean;
   /** صورة اللاعب الحقيقية في المعاينة (اختياري) */
   avatar?: ReactNode;
 }
@@ -22,29 +22,37 @@ const priceText = (i: number) => {
   return p.kind === "free" ? "مجاني" : `${p.kind === "gold" ? "🪙" : "💎"} ${p.value.toLocaleString("en-US")}`;
 };
 
-export function FramesTab({ gold, gems, spend, avatar }: Props) {
+export function FramesTab({ gold, gems, avatar }: Props) {
   const { owned, equipped } = useFrameState();
   const [filter, setFilter] = useState(0);
   const [sel, setSel] = useState<number | null>(null);
   const [msg, setMsg] = useState("");
-  const say = (m: string) => { setMsg(m); setTimeout(() => setMsg(""), 1600); };
+  const [busy, setBusy] = useState<number | null>(null);
+  const say = (m: string) => { setMsg(m); setTimeout(() => setMsg(""), 2200); };
   const list = useMemo(() => {
     const f = FILTERS[filter] ?? { label: "الكل" };
     return Array.from({ length: THEME_COUNT }, (_, i) => i).filter((i) => (f.rarity ? getTheme(i).r === f.rarity : true) && (f.owned ? owned.includes(i) : true));
   }, [filter, owned]);
 
-  const act = (i: number) => {
-    if (owned.includes(i)) { equipFrame(i); return say("تم التجهيز ✅"); }
-    const p = priceOf(i);
-    if (p.kind !== "free") {
-      if ((p.kind === "gold" ? gold : gems) < p.value) return say("رصيدك لا يكفي ❌");
-      if (!spend(p.kind, p.value)) return say("تعذّر الشراء ❌");
+  const act = async (i: number) => {
+    if (busy !== null) return;
+    setBusy(i);
+    try {
+      if (owned.includes(i)) {
+        const r = await equipFrame(i);
+        return say(r.ok ? "تم التجهيز ✅" : `${r.error} ❌`);
+      }
+      const p = priceOf(i);
+      if (p.kind !== "free" && (p.kind === "gold" ? gold : gems) < p.value) return say("رصيدك لا يكفي ❌");
+      const r = await purchaseFrame(i);
+      say(r.ok ? "تم الشراء والتجهيز ✅" : `${r.error} ❌`);
+    } finally {
+      setBusy(null);
     }
-    grantFrame(i); equipFrame(i); say("تم الشراء والتجهيز ✅");
   };
-  const label = (i: number) => (equipped === i ? "مُجهّز ✓" : owned.includes(i) ? "تجهيز" : "شراء");
+  const label = (i: number) => (busy === i ? "..." : equipped === i ? "مُجهّز ✓" : owned.includes(i) ? "تجهيز" : "شراء");
   const btn = (i: number) => (
-    <button type="button" disabled={equipped === i} onClick={() => act(i)} style={{ width: "100%", padding: 9, borderRadius: 14, border: "2px solid rgba(255,255,255,.5)", color: "#fff", font: "900 15px inherit", cursor: equipped === i ? "default" : "pointer", background: equipped === i ? "rgba(255,255,255,.12)" : owned.includes(i) ? "linear-gradient(#5ee8a6,#12875d 55%,#06382a)" : "linear-gradient(#ffb347,#d3601a 55%,#7d2a0a)" }}>{label(i)}</button>
+    <button type="button" disabled={equipped === i || busy !== null} onClick={() => void act(i)} style={{ width: "100%", padding: 9, borderRadius: 14, border: "2px solid rgba(255,255,255,.5)", color: "#fff", font: "900 15px inherit", cursor: equipped === i ? "default" : "pointer", background: equipped === i ? "rgba(255,255,255,.12)" : owned.includes(i) ? "linear-gradient(#5ee8a6,#12875d 55%,#06382a)" : "linear-gradient(#ffb347,#d3601a 55%,#7d2a0a)" }}>{label(i)}</button>
   );
   const ph = avatar ?? <AvatarPlaceholder />;
   return (
