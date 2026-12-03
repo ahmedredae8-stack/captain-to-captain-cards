@@ -9,6 +9,14 @@ import { usePlayer } from "@/hooks/usePlayer";
 import { fmt } from "@/lib/ships";
 import { playSfx } from "@/lib/sound";
 
+function getFirstFish() {
+  const firstFish = FISH[0];
+  if (!firstFish) throw new Error("سوق السمك يحتاج نوع سمك واحدًا على الأقل.");
+  return firstFish;
+}
+
+const FIRST_FISH = getFirstFish();
+
 export const Route = createFileRoute("/fish-market")({
   head: () => ({
     meta: [
@@ -25,7 +33,7 @@ export const Route = createFileRoute("/fish-market")({
 
 export function FishMarket() {
   const [stock, setStock] = useState<Record<string, number> | null>(null);
-  const [fishId, setFishId] = useState<string>(FISH[0].id);
+  const [fishId, setFishId] = useState<string>(FIRST_FISH.id);
   const [qty, setQty] = useState(0);
   const { player } = usePlayer();
   const coins = walletOf(player).gold; // نفس محفظة الهيدر
@@ -43,7 +51,7 @@ export function FishMarket() {
     return () => { window.clearInterval(t); window.removeEventListener(CATCHES_UPDATED, load); };
   }, []);
 
-  const fish = FISH.find((f) => f.id === fishId) ?? FISH[0];
+  const fish = FISH.find((f) => f.id === fishId) ?? FIRST_FISH;
   const have = stock?.[fish.id] ?? 0;
   useEffect(() => setQty(have), [have, fish.id]);
 
@@ -59,7 +67,7 @@ export function FishMarket() {
     }
     return priceCurve(fish.price);
   }, [fish.id, prices]);
-  const now = curve[curve.length - 1]!.price;
+  const now = curve[curve.length - 1]?.price ?? fish.price;
   const hi = Math.max(...curve.map((p) => p.price));
   const lo = Math.min(...curve.map((p) => p.price));
   const span = Math.max(0.1, hi - lo);
