@@ -3,9 +3,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Coins, Fish as FishIcon, TrendingDown, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { CATCHES_UPDATED, getCatches, sellCatch } from "@/lib/fishingCatch";
-import { FISH, getMarketPrices, priceCurve, type FishPriceMap } from "@/lib/fishPrices";
-import { walletOf } from "@/lib/economy";
+import { CATCHES_UPDATED, FISH, fishImgStyle, loadInventory, priceCurve } from "@/lib/catches";
+import { fishMarketPrices, sellFish, walletOf, type FishPrices } from "@/lib/economy";
 import { usePlayer } from "@/hooks/usePlayer";
 import { fmt } from "@/lib/ships";
 import { playSfx } from "@/lib/sound";
@@ -39,13 +38,24 @@ export function FishMarket() {
   const { player } = usePlayer();
   const coins = walletOf(player).gold;
 
-  const [prices, setPrices] = useState<FishPriceMap>({});
+  const [prices, setPrices] = useState<FishPrices>({});
   useEffect(() => {
-    const load = () => { setStock(getCatches()); setPrices(getMarketPrices()); };
-    load();
-    const t = window.setInterval(load, 15000);
-    window.addEventListener(CATCHES_UPDATED, load);
-    return () => { window.clearInterval(t); window.removeEventListener(CATCHES_UPDATED, load); };
+    let active = true;
+    const load = async () => {
+      const [inventory, market] = await Promise.all([loadInventory(), fishMarketPrices()]);
+      if (!active) return;
+      setStock(inventory);
+      setPrices(market.ok ? market.data : {});
+    };
+    const onUpdated = () => void load();
+    void load();
+    const t = window.setInterval(() => void load(), 15000);
+    window.addEventListener(CATCHES_UPDATED, onUpdated);
+    return () => {
+      active = false;
+      window.clearInterval(t);
+      window.removeEventListener(CATCHES_UPDATED, onUpdated);
+    };
   }, []);
 
   const fish = FISH.find((f) => f.id === fishId) ?? FIRST_FISH;
@@ -53,13 +63,13 @@ export function FishMarket() {
   useEffect(() => setQty(have), [have, fish.id]);
 
   const curve = useMemo(() => {
-    const p = prices[fish.id];
-    if (p && p.history && p.history.length >= 2) {
-      return p.history.map((price, idx) => ({ t: idx, price }));
+    const market = prices[fish.id];
+    if (market && market.history.length >= 2) {
+      return market.history.map((point, idx) => ({ t: idx, price: point.price }));
     }
-    return priceCurve(fish.price);
+    return priceCurve(fish.price).map((point, idx) => ({ t: idx, price: point.price }));
   }, [fish.id, prices]);
-  const now = curve[curve.length - 1]?.price ?? fish.price;
+  const now = prices[fish.id]?.now ?? curve[curve.length - 1]?.price ?? fish.price;
   const hi = Math.max(...curve.map((p) => p.price));
   const lo = Math.min(...curve.map((p) => p.price));
   const span = Math.max(0.1, hi - lo);
@@ -68,14 +78,14 @@ export function FishMarket() {
   const up = now >= prev;
   const total = Math.round(now * qty);
 
-  const onSell = () => {
+  const onSell = async () => {
     if (qty <= 0 || qty > have) return;
-    const earned = sellCatch(fish.id, qty, now);
-    if (earned > 0) {
-      playSfx("buy");
-      setStock(getCatches());
-      setQty(0);
-    }
+    const result = await sellFish(fish.id, qty);
+    if (!result.ok) return;
+    playSfx("click");
+    window.dispatchEvent(new Event(CATCHES_UPDATED));
+    setStock(await loadInventory());
+    setQty(0);
   };
 
   return (
@@ -101,7 +111,7 @@ export function FishMarket() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {FISH.map((f) => {
             const count = stock?.[f.id] ?? 0;
-            const curPrice = prices[f.id]?.price ?? f.price;
+            const curPrice = prices[f.id]?.now ?? f.price;
             const sel = f.id === fish.id;
             return (
               <button
@@ -114,7 +124,7 @@ export function FishMarket() {
                 }`}
               >
                 <div className="flex items-center justify-between w-full">
-                  <span className="text-2xl">{f.emoji}</span>
+                  <img src={f.img} alt="" style={fishImgStyle(f)} className="h-9 w-9 object-contain" />
                   <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${count > 0 ? "bg-emerald-500/20 text-emerald-300" : "bg-white/5 text-slate-400"}`}>
                     {count} لديك
                   </span>
