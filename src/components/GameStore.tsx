@@ -21,7 +21,7 @@ type ShieldInfo = { tier: 1 | 2 | 3 | 4 | 5; id: string; name_ar: string; blocks
 export const SHIELDS = shieldData.shields as unknown as ShieldInfo[];
 const BLOCK_AR: Record<string, string> = { kinetic: "المقذوفات", fire: "النار", ice: "الجليد", electric: "البرق", pierce: "الاختراق", ultimate: "الضربة القاضية" };
 
-function SeaWorlds({ playerId, ships, art }: { playerId?: string; ships: LiveShip[]; art: ReturnType<typeof useArtworkMap> }) {
+function SeaWorlds({ playerId, ships, art }: { playerId?: string | undefined; ships: LiveShip[]; art: ReturnType<typeof useArtworkMap> }) {
   const [id, setId] = useState(SEA_WORLDS[0]!.id);
   const [shipCode, setShipCode] = useState(fleetCatalog[0]?.code ?? "T01_01");
   const [lanes, setLanes] = useState(defaultLanes);
@@ -74,7 +74,9 @@ function SeaWorlds({ playerId, ships, art }: { playerId?: string; ships: LiveShi
 }
 import { fleetCatalog, getEquippedShipCode, tripLabel } from "@/lib/fleetCatalog";
 import { useLiveShips, type LiveShip } from "@/lib/shipOverrides";
-import { ShipCard, isShipOwned } from "@/components/ShipCard";
+import { ShipCard } from "@/components/ShipCard";
+import { usePlayer } from "@/hooks/usePlayer";
+import { equippedShipId, ownsShip } from "@/lib/economy";
 import { fmt } from "@/lib/ships";
 import { cachedLanes, defaultLanes, fetchLanes } from "@/lib/fleetLayout";
 import { saveSeaWorldToAccount } from "@/lib/player";
@@ -121,17 +123,16 @@ export function GameStore({
   gems?: number;
   avatarUrl?: string | null | undefined;
   avatarIndex?: number;
-  playerId?: string;
+  playerId?: string | undefined;
   onSpend?: (kind: "gold" | "gems", amount: number) => boolean;
 }) {
   const resolvedAvatarSrc = avatarUrl || CAPTAINS[Math.abs(avatarIndex) % CAPTAINS.length];
   const [tab, setTab] = useState<StoreTab>("ships");
   const [shipOpen, setShipOpen] = useState<LiveShip | null>(null);
+  const { player } = usePlayer();
+  // الجواهر (دفع حقيقي) والطواقم والأسلحة والدروع ليس لها تأثير في اللعب بعد،
+  // لذلك أُخفيت من المتجر بدل عرض أزرار شراء معطلة. أعدها هنا عند ربط تأثيرها.
   const tabs = [
-    { id: "gems" as const, label: "جواهر", icon: Gem },
-    { id: "crew" as const, label: "طواقم", icon: Users },
-    { id: "weapons" as const, label: "أسلحة", icon: Swords },
-    { id: "armor" as const, label: "حماية", icon: Shield },
     { id: "ships" as const, label: "سفن", icon: ShipWheel },
     { id: "worlds" as const, label: "خلفيات", icon: Crown },
     { id: "frames" as const, label: "إطارات", icon: Frame },
@@ -191,7 +192,8 @@ export function GameStore({
           {tab === "ships" && (
             <ul className="store-grid">
               {liveShips.map((s) => {
-                const owned = isShipOwned(s.code, s.id, s.price);
+                const owned = ownsShip(player, s.id);
+                const equipped = equippedShipId(player) === s.id;
                 return (
                   <li key={s.key}>
                     <Button variant="ghost" onClick={() => { playSfx("click", 0.5); setShipOpen(s); }} className="store-product item-card">
@@ -200,7 +202,7 @@ export function GameStore({
                         <strong>{s.name}</strong>
                         <small>مستوى {s.data.tier} · {s.data.class_ar} · رحلة {tripLabel(s.tripSeconds)}</small>
                         <b className="store-ship-price">
-                          {owned ? <span style={{ color: "#4ade80", fontWeight: 900 }}>مملوكة ✓</span> : (s.price ? `${fmt(s.price)} ${s.currency === "gem" ? "💎" : "🪙"}` : "مجانية")}
+                          {equipped ? <span style={{ color: "#38bdf8", fontWeight: 900 }}>مجهزة ⚓</span> : owned ? <span style={{ color: "#4ade80", fontWeight: 900 }}>مملوكة ✓</span> : (s.price ? `${fmt(s.price)} ${s.currency === "gem" ? "💎" : "🪙"}` : "مجانية")}
                         </b>
                       </span>
                     </Button>
