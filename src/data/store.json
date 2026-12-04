@@ -698,5 +698,47 @@
     "role": "gems",
     "sort": 50,
     "art": "3"
+  },
+  {
+    "id": "shine-sailor",
+    "category": "shine",
+    "name": "لمعة البحّار",
+    "desc": "لمعة ذكية بخامة سفينتك + صحة السفن 5%",
+    "price": 250000,
+    "currency": "coin",
+    "power": 5,
+    "hours": 0,
+    "gems": 0,
+    "role": "shine",
+    "sort": 51,
+    "art": "1"
+  },
+  {
+    "id": "shine-captain",
+    "category": "shine",
+    "name": "لمعة القبطان",
+    "desc": "لمعة أقوى وبريق أكثر + صحة السفن 10%",
+    "price": 180,
+    "currency": "gem",
+    "power": 10,
+    "hours": 0,
+    "gems": 0,
+    "role": "shine",
+    "sort": 52,
+    "art": "2"
+  },
+  {
+    "id": "shine-legend",
+    "category": "shine",
+    "name": "لمعة الأسطورة",
+    "desc": "أقوى لمعة مع هالة سحرية + صحة السفن 15%",
+    "price": 450,
+    "currency": "gem",
+    "power": 15,
+    "hours": 0,
+    "gems": 0,
+    "role": "shine",
+    "sort": 53,
+    "art": "3"
   }
 ]
