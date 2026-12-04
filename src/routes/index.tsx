@@ -22,6 +22,7 @@ import { FishingFleet } from "@/components/FishingFleet";
 import { CALIB_EVENT } from "@/components/FleetCalibrator";
 import { usePlayer } from "@/hooks/usePlayer";
 import { useStageScale } from "@/hooks/useStageScale";
+import "@/styles/polish-v4.css";
 import { saveSeaLookToAccount, saveThemeToAccount } from "@/lib/player";
 import { canClaimDaily, equipShip, equippedShipId, levelFromXp, walletOf } from "@/lib/economy";
 import { isArtworkAdmin } from "@/lib/artwork";
@@ -359,7 +360,7 @@ function Index() {
       <DuelRequests incoming={null} outgoing={null} notice={duelNotice} onCancel={lobby.cancelOutgoing} onDismiss={() => setDuelNotice(null)} onAnswer={() => undefined} />
       {foe && player && <BattleScreen me={player} foe={foe} {...(duel ? { online: duel } : {})} onClose={() => { setFoe(null); setDuel(null); setProfile(null); }} />}
       {win === "bag" && <GameWindow title="مخزن العتاد" size="lg" onClose={() => setWin(null)}><InventoryWindow player={player} /></GameWindow>}
-      {win === "alerts" && <GameWindow title="التنبيهات" size="lg" onClose={() => setWin(null)}><AlertsWindow /></GameWindow>}
+      {win === "alerts" && <GameWindow title="التنبيهات" size="lg" onClose={() => setWin(null)}><AlertsWindow onVisit={(p) => { preloadCaptainOcean(p); setWin(null); setProfile(p); }} onChat={(p) => { setChatPeer(p); setWin("chat"); }} /></GameWindow>}
       {win === "enemies" && <GameWindow title="البحث عن القراصنة" hint="ابحث عن قرصان واضغط لزيارة محيطه" size="lg" onClose={() => setWin(null)}><RankingsWindow me={player} online={lobby.others} onRefresh={lobby.refresh} initial="events" onPick={(p) => { preloadCaptainOcean(p); setWin(null); setProfile(p); }} /></GameWindow>}
        {win === "tribe" && <GameWindow title="القبيلة" size="xl" onClose={() => setWin(null)}><TribesPage /></GameWindow>}
       {win === "settings" && (
