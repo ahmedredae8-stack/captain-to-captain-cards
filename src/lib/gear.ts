@@ -1,13 +1,13 @@
 /**
  * gear.ts — مخزن العتاد الحقيقي من قاعدة البيانات:
  * ما تملكه من المتجر (player_items)، العتاد النشط (player_loadout)، والطاقم المفعّل (crew_assignments).
- * كل شراء/تجهيز/تفعيل يتم عبر دوال الخادم في ملف 0006.
+ * كل شراء/تجهيز/تفعيل يتم عبر دوال الخادم في ملفي 0006 و0007.
  */
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { economyError, type RpcResult } from "@/lib/economy";
 import { globalRefresh } from "@/hooks/usePlayer";
-import type { GearSlot } from "@/lib/storeCatalog";
+import { itemById, type GearSlot, type StoreItem } from "@/lib/storeCatalog";
 
 export const GEAR_UPDATED = "tos:gear-updated";
 
@@ -80,6 +80,31 @@ export function useGear(playerId: string | null | undefined): GearState & { relo
   }, [load, playerId]);
 
   return { ...state, reload: () => void load() };
+}
+
+/**
+ * منتج اللمعة النشط لأي قبطان (لك أو لمن تزوره). العتاد النشط مقروء للجميع،
+ * فيرى كل الزوار لمعة سفن صاحب المحيط، وتتحدث لحظيًا عند تفعيلها أو إزالتها.
+ */
+export function usePlayerShine(playerId: string | null | undefined): StoreItem | null {
+  const [itemId, setItemId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!playerId) { setItemId(null); return; }
+    let alive = true;
+    const load = async () => {
+      const { data } = await db.from("player_loadout").select("item_id").eq("player_id", playerId).eq("slot", "shine").maybeSingle();
+      if (alive) setItemId((data as { item_id?: string } | null)?.item_id ?? null);
+    };
+    void load();
+    const onUpdate = () => void load();
+    window.addEventListener(GEAR_UPDATED, onUpdate);
+    const ch = supabase
+      .channel(`shine-${playerId}-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes" as never, { event: "*", schema: "public", table: "player_loadout", filter: `player_id=eq.${playerId}` } as never, onUpdate)
+      .subscribe();
+    return () => { alive = false; window.removeEventListener(GEAR_UPDATED, onUpdate); void supabase.removeChannel(ch); };
+  }, [playerId]);
+  return itemById(itemId) ?? null;
 }
 
 /** الطاقم المفعّل على أرصفة محيط قبطان (لك أو لغيرك). */
