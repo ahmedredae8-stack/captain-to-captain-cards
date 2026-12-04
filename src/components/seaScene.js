@@ -46,13 +46,13 @@ if(s.flip){atx.save();atx.translate(ox+w,oy);atx.scale(-1,1);atx.drawImage(im,bx
 else atx.drawImage(im,bx,by,bw,bh,ox,oy,w,h);
 return{rect:[ox/AW,oy/AH,w/AW,h/AH],asp:bh/bw,region:[bx/(im.width||1),by/(im.height||1),bw/(im.width||1),bh/(im.height||1)]}});up(2,tS,atl,1)}
 st=items.map((s,i)=>Object.assign({},geo[i],{x:s.x,y:s.y,w:(s.width||.34)*(s.squash||1),asp:geo[i].asp/(s.squash||1),wl:s.waterline||.9,vis:s.visible!==false,id:String(s.id),src:s.src,flip:!!s.flip}))}
-function setParams(p){Object.assign(P,p)}
+const PA=[];function setParams(p){Object.assign(P,p)}
 function frame(n){if(dead)return;raf=requestAnimationFrame(frame);const dt=Math.min(.05,(n-last)/1000);last=n;
 const dpr=Math.min(devicePixelRatio||1,2),cw=cv.clientWidth||cv.width,tw=Math.min(IW,Math.round(cw*dpr)),th=Math.round(tw*IH/IW);if(cv.width!==tw||cv.height!==th){cv.width=tw;cv.height=th}gl.viewport(0,0,cv.width,cv.height);
 if(!P.paused){T+=dt*P.spd;ST+=dt}
 const bc=new Float32Array(6),bw=new Float32Array(3),ba=new Float32Array(3),bA=new Float32Array(3),as=new Float32Array(3),wl=new Float32Array(3),rc=new Float32Array(12);
 const ord=st.map((s,i)=>i).filter(i=>st[i]&&st[i].vis&&st[i].rect).sort((a,b)=>st[a].y-st[b].y);
-ord.forEach((si,k)=>{const s=st[si],hv=Wj(s.x,s.y,T)*P.amp,sl=(Wj(s.x+.04,s.y,T)-Wj(s.x-.04,s.y,T))*P.amp/.08;bc[k*2]=s.x;bc[k*2+1]=s.y+hv*7/IH;bw[k]=s.w*IW;ba[k]=Math.max(-.07,Math.min(.07,sl*.0022))+Math.sin(ST*.9+si)*.008;bA[k]=1;as[k]=s.asp;wl[k]=s.wl;rc.set(s.rect,k*4)});xf=ord.map((si,k)=>({id:st[si].id,src:st[si].src,flip:st[si].flip,region:st[si].region,x:bc[k*2],y:bc[k*2+1],w:bw[k]/IW,asp:as[k],wl:wl[k],angle:ba[k]}));
+ord.forEach((si,k)=>{const s=st[si],hv=Wj(s.x,s.y,T)*P.amp,sl=(Wj(s.x+.04,s.y,T)-Wj(s.x-.04,s.y,T))*P.amp/.08;const tgt=Math.max(-.06,Math.min(.06,sl*.0026))+Math.sin(ST*.75+si*1.7)*.014+Math.sin(ST*1.9+si)*.004;const pa=PA[si]===undefined?tgt:PA[si];const a=pa+(tgt-pa)*Math.min(1,dt*3.2);PA[si]=a;const W0=s.w*IW,o=(s.flip?1:-1)*W0*.42;bc[k*2]=s.x+(o-o*Math.cos(a))/IW;bc[k*2+1]=s.y+hv*6/IH+(-o*Math.sin(a))/IH;bw[k]=W0;ba[k]=a;bA[k]=1;as[k]=s.asp;wl[k]=s.wl;rc.set(s.rect,k*4)});xf=ord.map((si,k)=>({id:st[si].id,src:st[si].src,flip:st[si].flip,region:st[si].region,x:bc[k*2],y:bc[k*2+1],w:bw[k]/IW,asp:as[k],wl:wl[k],angle:ba[k]}));
 const u1=(k,v)=>gl.uniform1f(U[k],v);u1('uT',T);u1('uAmp',P.amp);u1('uRef',P.ref);u1('uSun',P.sun);u1('uFoam',P.foam*scn.foam/.7);u1('uRip',P.rip);
 gl.uniform2fv(U.uBc,bc);gl.uniform1fv(U.uBw,bw);gl.uniform1fv(U.uBa,ba);gl.uniform1fv(U.uBA,bA);gl.uniform1fv(U.uAsp,as);gl.uniform1fv(U.uWl,wl);gl.uniform4fv(U.uR,rc);gl.uniform3f(U.uSky,scn.sky[0],scn.sky[1],scn.sky[2]);gl.uniform3f(U.uSunC,scn.sun[0],scn.sun[1],scn.sun[2]);
 gl.drawArrays(gl.TRIANGLES,0,3)}
