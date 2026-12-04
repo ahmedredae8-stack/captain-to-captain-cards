@@ -11,7 +11,7 @@ export interface FleetShip {
   price: number;
   currency: "coin" | "gem";
   upgradeGems: number;
-  nextCode?: string;
+  nextCode?: string | undefined;
   tier: number;
   isBoss?: boolean;
   tripSeconds: number;
@@ -41,8 +41,12 @@ export const WEAPON_AR: Record<string, string> = {
   torpedo: "طوربيد مدمر",
 };
 
-export const fleetCatalog: FleetShip[] = (shipsData.ships || []).map((s: any, i: number, arr: any[]) => {
-  const next = arr[i + 1];
+/**
+ * الترتيب في ships.json هو ترتيب المتجر وسوق السفن والأسعار:
+ * السفينة 1 بكل المستويات (1→10) ثم السفينة 2 بكل المستويات... والزعماء في الآخر.
+ * next_id = نفس السفينة في المستوى التالي (مسار الترقية بالجواهر).
+ */
+export const fleetCatalog: FleetShip[] = (shipsData.ships || []).map((s: any, i: number) => {
   return {
     id: s.catalog_id || i + 1,
     code: s.id,
@@ -52,7 +56,7 @@ export const fleetCatalog: FleetShip[] = (shipsData.ships || []).map((s: any, i:
     price: s.price_gold || (i === 0 ? 0 : 5000 * s.tier),
     currency: "coin",
     upgradeGems: s.upgrade_gems || 5 * s.tier,
-    nextCode: next ? next.id : undefined,
+    nextCode: s.next_id || undefined,
     tier: s.tier,
     isBoss: Boolean(s.is_boss),
     tripSeconds: (s.fishing?.trip_minutes || 2) * 60,
