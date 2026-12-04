@@ -5,13 +5,56 @@
  * 3) أيقونة احتياطية
  * منتجات اللمعة تعرض سفينة حية بمحرك اللمعة الذكية بنفس شدة المنتج.
  */
+import { useEffect, useState } from "react";
 import { GameSprite } from "@/components/GameSprite";
-import ShieldOverlay from "@/shields/ShieldOverlay";
+import ShieldOverlay, { type ShieldState } from "@/shields/ShieldOverlay";
 import { CARDS } from "@/components/battle/BattleScreen";
 import { CREW_ART_MAP, CREW_ART } from "@/lib/art";
 import type { StoreItem } from "@/lib/storeCatalog";
 import { ShipShine } from "@/components/ShipShine";
 import { shineIntensity } from "@/lib/shipShine";
+
+/** سفينة تحت الدرع في بطاقة المتجر — حسب قوة الدرع. */
+const SHIELD_SAMPLE: Record<number, string> = {
+  1: "/ships/tier-1/level_01_ship_03.png",
+  2: "/ships/tier-3/level_03_ship_03.png",
+  3: "/ships/tier-5/level_05_ship_03.png",
+  4: "/ships/tier-8/level_08_ship_03.png",
+  5: "/ships/tier-10/level_10_ship_03.png",
+};
+
+/**
+ * عرض حي للدرع في المتجر: سفينة حقيقية والدرع يغطيها بالكامل،
+ * ينزل من فوق لتحت، يتلقى ضربة، ثم يرتفع ويختفي — ويتكرر.
+ */
+function ShieldShowcase({ tier, className }: { tier: 1 | 2 | 3 | 4 | 5; className?: string | undefined }) {
+  const [state, setState] = useState<ShieldState>("spawn");
+  const [trigger, setTrigger] = useState(0);
+  const [phase, setPhase] = useState<"down" | "up">("down");
+  useEffect(() => {
+    const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) { setState("idle"); return; }
+    let step = 0;
+    const seq = () => {
+      step = (step + 1) % 4;
+      if (step === 0) { setPhase("down"); setState("spawn"); }
+      else if (step === 1) setState(tier === 5 ? "reflect" : "hit");
+      else if (step === 2) setState("idle");
+      else setPhase("up");
+      setTrigger((n) => n + 1);
+    };
+    const t = window.setInterval(seq, 1300);
+    return () => window.clearInterval(t);
+  }, [tier]);
+  return (
+    <span className={`shield-showcase ${className ?? ""}`}>
+      <img src={SHIELD_SAMPLE[tier]} alt="" loading="lazy" className="shield-showcase-ship" />
+      <span className={phase === "down" ? "shield-veil shield-veil-down" : "shield-veil shield-veil-up"} key={phase}>
+        <ShieldOverlay tier={tier} state={state} trigger={trigger} impact={{ x: 260, y: 120 }} width="118%" />
+      </span>
+    </span>
+  );
+}
 
 /** سفن عرض لمنتجات اللمعة: لؤلؤ وذهب، كريستال، وسفينة الأساطير. */
 const SHINE_SAMPLE: Record<string, string> = {
@@ -40,7 +83,7 @@ export function StoreItemArt({ item, art, className }: { item: StoreItem; art: R
   }
   if (item.category === "armor") {
     const tier = Math.min(5, Math.max(1, Number(item.art) || 1)) as 1 | 2 | 3 | 4 | 5;
-    return <span className="shield-thumb"><ShieldOverlay tier={tier} state="idle" width="100%" /></span>;
+    return <ShieldShowcase tier={tier} className={className} />;
   }
   if (item.category === "shine") {
     const sample = SHINE_SAMPLE[item.art] ?? SHINE_SAMPLE["1"]!;
