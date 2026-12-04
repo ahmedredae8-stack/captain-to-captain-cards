@@ -50,6 +50,9 @@ type ShineStyle = {
 
 export type Spark = { x: number; y: number; size: number; period: number; phase: number; sprite: HTMLCanvasElement };
 
+/** خيط ضوء يسيل داخل خامة السفينة اللامعة نفسها (مثل الذهب المنصهر في معاينة الإدارة). */
+export type Stream = { pts: Float32Array; n: number; r: number; spd: number; ph: number; f: number; f2: number; fp: number; color: RGB };
+
 export type ShineProfile = {
   src: string;
   /** حجم خريطة التحليل بالبكسل (نفس نسبة الصورة الأصلية) */
@@ -57,6 +60,9 @@ export type ShineProfile = {
   h: number;
   mask: HTMLCanvasElement;
   soft: HTMLCanvasElement;
+  /** قناع البكسلات التي يسيل فيها الضوء (الخامات اللامعة فقط) */
+  flow: HTMLCanvasElement | null;
+  streams: Stream[];
   rim: HTMLCanvasElement | null;
   sparks: Spark[];
   mix: Record<Material, number>;
@@ -335,9 +341,57 @@ function analyzePixels(img: HTMLImageElement, src: string): ShineProfile {
     });
   }
 
+  // ── مسارات الضوء المتدفق: خيوط تمشي داخل البكسلات اللامعة فقط ولا تخرج منها ──
+  const walk = new Uint8Array(N);
+  const walkList: number[] = [];
+  const allowVarnish = dominant === "varnish";
+  const varnishIdx = MATERIALS.indexOf("varnish");
+  for (let i = 0; i < N; i++) {
+    const mi = mat[i]!;
+    if (mi < 0 || weight[i]! < 0.16) continue;
+    if (mi === varnishIdx && !allowVarnish) continue;
+    walk[i] = 1; walkList.push(i);
+  }
+  const flow = makeCanvas(w, h);
+  {
+    const fx = flow.getContext("2d")!;
+    const fd = fx.createImageData(w, h);
+    for (const i of walkList) { const o = i * 4; fd.data[o] = fd.data[o + 1] = fd.data[o + 2] = 255; fd.data[o + 3] = 255; }
+    fx.putImageData(fd, 0, 0);
+  }
+  const isW = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && walk[(y | 0) * w + (x | 0)] === 1;
+  const U = w / 900; // المقاييس الأصلية مصممة على عرض 900px
+  const streams: Stream[] = [];
+  const minGap = Math.max(5, 40 * U);
+  const maxStreams = walkList.length > 120 ? 28 : 0;
+  for (let tries = 0; streams.length < maxStreams && tries < 4000; tries++) {
+    const i = walkList[(rnd() * walkList.length) | 0]!;
+    const px = i % w, py = (i / w) | 0;
+    if (streams.some((st2) => Math.hypot(st2.pts[0]! - px, st2.pts[1]! - py) < minGap)) continue;
+    const L = (260 + rnd() * 340) * U, step = Math.max(0.8, 2.5 * U);
+    const pts: number[] = [px, py];
+    let cx2 = px, cy2 = py, a = rnd() * Math.PI * 2, len = 0, stuck = 0;
+    while (len < L && stuck < 150) {
+      a += (rnd() - 0.5) * 0.25;
+      const nx = cx2 + Math.cos(a) * step, ny = cy2 + Math.sin(a) * step;
+      if (isW(nx, ny)) { cx2 = nx; cy2 = ny; pts.push(cx2, cy2); len += step; stuck = 0; }
+      else { a += 1 + rnd() * 2.2; stuck++; }
+    }
+    if (pts.length / 2 < Math.max(12, 45 * U * 2.5)) continue;
+    const o = i * 4;
+    const m = MATERIALS[mat[i]!]!;
+    const color: RGB = m === "void" ? [170, 90, 255] : glintColor(data[o]!, data[o + 1]!, data[o + 2]!, m === "silver" ? 0.55 : 0.12);
+    streams.push({
+      pts: new Float32Array(pts), n: pts.length / 2,
+      r: Math.max(3, (22 + rnd() * 24) * U * 1.15),
+      spd: 0.5 + rnd() * 1.1, ph: rnd() * Math.PI * 2,
+      f: 1.2 + rnd() * 3.5, f2: 5 + rnd() * 9, fp: rnd() * Math.PI * 2, color,
+    });
+  }
+
   const bbox: [number, number, number, number] = x1 > x0 ? [x0 / w, y0 / h, (x1 - x0 + 1) / w, (y1 - y0 + 1) / h] : [0, 0, 1, 1];
   return {
-    src, w, h, mask, soft, rim, sparks, mix, dominant, secondary, bbox, style, tainted: false,
+    src, w, h, mask, soft, flow: streams.length ? flow : null, streams, rim, sparks, mix, dominant, secondary, bbox, style, tainted: false,
     work: makeCanvas(w, h), workSoft: makeCanvas(Math.max(2, w / 2), Math.max(2, h / 2)),
   };
 }
@@ -358,7 +412,7 @@ function silhouetteProfile(img: HTMLImageElement, src: string): ShineProfile {
   const mix = Object.fromEntries(MATERIALS.map((m) => [m, 0])) as Record<Material, number>;
   mix.varnish = 1;
   return {
-    src, w, h, mask, soft, rim: null, sparks: [], mix, dominant: "varnish", secondary: null, bbox: [0, 0, 1, 1],
+    src, w, h, mask, soft, flow: null, streams: [], rim: null, sparks: [], mix, dominant: "varnish", secondary: null, bbox: [0, 0, 1, 1],
     style: { ...BASE_STYLE.varnish }, tainted: true,
     work: makeCanvas(w, h), workSoft: makeCanvas(Math.max(2, w / 2), Math.max(2, h / 2)),
   };
@@ -411,6 +465,54 @@ export type ShineDraw = {
 };
 
 /**
+ * يرسم خيوط الضوء المتدفق على لوحة العمل بحجم التحليل:
+ * كل خيط رأس مضيء بذيل يسير ذهابًا وإيابًا على مساره داخل الخامة، ثم يُقص بقناع الخامة
+ * فلا يخرج الضوء أبدًا خارج الذهب/الكريستال/الفضة الموجودة في صورة السفينة.
+ */
+function paintFlow(p: ShineProfile, t: number, I: number) {
+  const W = p.work, wx = W.getContext("2d")!;
+  wx.globalCompositeOperation = "source-over";
+  wx.clearRect(0, 0, W.width, W.height);
+  const T = t * 0.9;
+  const strength = Math.min(1.6, 0.75 + 0.45 * I);
+  const TRAIL = 8;
+  for (const o of p.streams) {
+    const n = o.n;
+    const I0 = Math.pow(0.5 + 0.5 * Math.sin(T * o.f * 2 + o.ph), 1.4) * (0.55 + 0.45 * Math.sin(T * o.f2 + o.fp)) * (0.7 + 0.3 * Math.sin(T * 0.9 + o.fp * 2));
+    const In = Math.min(2.4, (0.14 + 1.15 * I0) * strength * 1.6);
+    if (In < 0.04) continue;
+    const [r, g, b] = o.color;
+    const cr = Math.round(r + (255 - r) * 0.65), cg = Math.round(g + (255 - g) * 0.65), cb = Math.round(b + (255 - b) * 0.55);
+    const dr = Math.round(r * 0.95), dg = Math.round(g * 0.62), db = Math.round(b * 0.2);
+    for (let k = 0; k < TRAIL; k++) {
+      const wgt = (k + 1) / TRAIL;
+      const u = 0.5 - 0.5 * Math.cos((T * o.spd - (TRAIL - k - 1) * 0.04) * 1.6 + o.ph);
+      const idx = Math.min(n - 1, Math.max(0, Math.round(u * (n - 1))));
+      const x = o.pts[idx * 2]!, y = o.pts[idx * 2 + 1]!;
+      const rad = o.r * (0.55 + 0.45 * wgt);
+      const gr = wx.createRadialGradient(x, y, 0, x, y, rad);
+      gr.addColorStop(0, `rgba(${cr},${cg},${cb},${Math.min(1, In * wgt)})`);
+      gr.addColorStop(0.24, `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${Math.min(1, In * wgt * 0.95)})`);
+      gr.addColorStop(0.58, `rgba(${dr},${dg},${db},${Math.min(1, In * wgt * 0.5)})`);
+      gr.addColorStop(1, `rgba(${dr},${dg},${db},0)`);
+      wx.fillStyle = gr;
+      wx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+  }
+  wx.globalCompositeOperation = "destination-in";
+  wx.drawImage(p.flow!, 0, 0);
+  // التوهج الناعم: نسخة مصغّرة من الضوء (أسرع من blur)، ويبقى داخل حدود السفينة لأنه مقصوص بالـ mask
+  const WS = p.workSoft, wsx = WS.getContext("2d")!;
+  wsx.globalCompositeOperation = "source-over";
+  wsx.clearRect(0, 0, WS.width, WS.height);
+  wsx.drawImage(W, 0, 0, WS.width, WS.height);
+  wsx.globalCompositeOperation = "lighter";
+  wsx.drawImage(W, 0, 0, WS.width, WS.height);
+  wsx.globalCompositeOperation = "destination-in";
+  wsx.drawImage(p.soft, 0, 0, WS.width, WS.height);
+}
+
+/**
  * يرسم اللمعة داخل المستطيل (dx,dy,dw,dh) بالتحويل الحالي للـ ctx.
  * المستطيل يمثل الصورة كاملة، أو region إن حُددت.
  */
@@ -421,10 +523,14 @@ export function drawShine(ctx: CanvasRenderingContext2D, p: ShineProfile, dx: nu
   const [rx, ry, rw, rh] = opt.region ?? [0, 0, 1, 1];
   const sx = rx * p.w, sy = ry * p.h, sw = Math.max(1, rw * p.w), sh = Math.max(1, rh * p.h);
 
-  // 1) شعاع الضوء يمر قطريًا على الخامات فقط، بلونها
+  const flowing = p.streams.length > 0 && !!p.flow;
+  const W = p.work, wx = W.getContext("2d")!;
+  const WS = p.workSoft, wsx = WS.getContext("2d")!;
+  if (flowing) paintFlow(p, t, I);
+  else {
+  // 1) (احتياطي للسفن بلا خامات لامعة) شعاع الضوء يمر قطريًا على الخامات فقط، بلونها
   const cyc = (t / st.sweepEvery) % 1;
   const travel = -0.35 + cyc * 1.9; // يدخل من خارج السفينة ويخرج منها ثم يرتاح قليلاً
-  const W = p.work, wx = W.getContext("2d")!;
   wx.globalCompositeOperation = "source-over";
   wx.clearRect(0, 0, W.width, W.height);
   wx.drawImage(p.mask, 0, 0);
@@ -439,12 +545,12 @@ export function drawShine(ctx: CanvasRenderingContext2D, p: ShineProfile, dx: nu
   wx.fillStyle = g;
   wx.fillRect(0, 0, W.width, W.height);
 
-  const WS = p.workSoft, wsx = WS.getContext("2d")!;
   wsx.globalCompositeOperation = "source-over";
   wsx.clearRect(0, 0, WS.width, WS.height);
   wsx.drawImage(p.soft, 0, 0, WS.width, WS.height);
   wsx.globalCompositeOperation = "destination-in";
   wsx.drawImage(W, 0, 0, WS.width, WS.height);
+  }
 
   ctx.save();
   if (opt.clipBottom !== undefined && opt.clipBottom < 1) {
@@ -462,22 +568,31 @@ export function drawShine(ctx: CanvasRenderingContext2D, p: ShineProfile, dx: nu
     ctx.drawImage(p.rim, sx, sy, sw, sh, dx, dy, dw, dh);
   }
 
-  // 3) توهج الخامات الهادئ
-  if (st.baseAlpha > 0) {
+  // 3) توهج الخامات الهادئ (أخف مع الضوء المتدفق حتى لا يبدو وميضًا)
+  if (st.baseAlpha > 0 && !flowing) {
     const pulse = 1 + st.basePulse * Math.sin(t * 2.1) / Math.max(0.01, st.baseAlpha);
     ctx.globalAlpha = clamp01(st.baseAlpha * Math.max(0.2, pulse) * Math.min(1.5, I));
     ctx.drawImage(p.mask, sx, sy, sw, sh, dx, dy, dw, dh);
   }
 
-  // 4) الشعاع: حاد + توهج ناعم حوله
-  ctx.globalAlpha = clamp01(0.95 * Math.min(1.6, I));
-  ctx.drawImage(W, sx, sy, sw, sh, dx, dy, dw, dh);
-  if (I > 1.2) ctx.drawImage(W, sx, sy, sw, sh, dx, dy, dw, dh);
-  ctx.globalAlpha = clamp01(0.8 * Math.min(1.6, I));
-  ctx.drawImage(WS, sx / 2, sy / 2, sw / 2, sh / 2, dx, dy, dw, dh);
+  // 4) الضوء: حاد (مرتين بالإضافة = لون الذهب المنصهر) + توهج ناعم حوله
+  if (flowing) {
+    ctx.globalAlpha = 1;
+    ctx.drawImage(W, sx, sy, sw, sh, dx, dy, dw, dh);
+    ctx.drawImage(W, sx, sy, sw, sh, dx, dy, dw, dh);
+    if (I > 1.2) ctx.drawImage(W, sx, sy, sw, sh, dx, dy, dw, dh);
+    ctx.globalAlpha = clamp01(0.9 * Math.min(1.6, I));
+    ctx.drawImage(WS, sx / 2, sy / 2, sw / 2, sh / 2, dx, dy, dw, dh);
+  } else {
+    ctx.globalAlpha = clamp01(0.95 * Math.min(1.6, I));
+    ctx.drawImage(W, sx, sy, sw, sh, dx, dy, dw, dh);
+    if (I > 1.2) ctx.drawImage(W, sx, sy, sw, sh, dx, dy, dw, dh);
+    ctx.globalAlpha = clamp01(0.8 * Math.min(1.6, I));
+    ctx.drawImage(WS, sx / 2, sy / 2, sw / 2, sh / 2, dx, dy, dw, dh);
+  }
 
   // 5) البريق
-  const count = Math.min(p.sparks.length, Math.round(st.sparkCount * (0.65 + 0.35 * I)));
+  const count = Math.min(p.sparks.length, Math.round(st.sparkCount * (0.65 + 0.35 * I) * (flowing ? 0.5 : 1)));
   const unit = dw / rw / 26 * st.sparkScale * (0.85 + 0.2 * I);
   for (let k = 0; k < count; k++) {
     const s = p.sparks[k]!;
