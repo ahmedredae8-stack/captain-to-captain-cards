@@ -1,0 +1,234 @@
+/* ═══════════════════════════════════════════════════════════════════
+   polish-v4.css — تنبيهات بصور القباطنة، سوق السمك، عرض الدرع، الطاقم،
+   أزرار بنمط «المكافأة اليومية»، تصغير السفن في العمق، ووضوح الساحة.
+   يُستورد من index.tsx و DockWindows و FishingFleet و fish-market.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── وضوح الساحة ─────────────────────────────────────────────── */
+.game-stage {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+  image-rendering: auto;
+}
+.game-stage img { image-rendering: -webkit-optimize-contrast; }
+/* على الجوالات الصغيرة: نصوص النوافذ أثقل قليلاً لتبقى مقروءة بعد التصغير */
+.stage-phone .daily-panel, .stage-phone .alert-card, .stage-phone .fm { font-weight: 600; }
+.stage-phone .daily-kicker, .stage-phone .alert-time, .stage-phone .fm-card small { font-size: .72rem; }
+
+/* ── أزرار موحدة بنمط زر المكافأة اليومية (لوح ذهبي مائل) ─────── */
+.gear-btn,
+.crew-war-btn,
+.product-buy,
+.buy-confirm,
+.fm-sell,
+.alert-btn {
+  position: relative;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  min-height: 2.4rem;
+  padding: .45rem 1.1rem !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  font-family: var(--tos-display);
+  font-weight: 800 !important;
+  color: var(--tos-abyss) !important;
+  background: var(--tos-btn-face) !important;
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%);
+  box-shadow: inset 0 -4px 0 var(--tos-btn-edge), inset 0 2px 0 color-mix(in oklab, white 55%, transparent) !important;
+  transition: transform .12s ease, filter .15s ease;
+  cursor: pointer;
+}
+.gear-btn:hover:not(:disabled), .crew-war-btn:hover:not(:disabled), .product-buy:hover:not(:disabled), .fm-sell:hover:not(:disabled), .alert-btn:hover:not(:disabled) { filter: brightness(1.1); }
+.gear-btn:active:not(:disabled), .crew-war-btn:active:not(:disabled), .product-buy:active:not(:disabled), .fm-sell:active:not(:disabled), .alert-btn:active:not(:disabled) { transform: translateY(2px); }
+.gear-btn:disabled, .crew-war-btn:disabled, .product-buy:disabled, .fm-sell:disabled { filter: grayscale(.7) brightness(.7); cursor: not-allowed; }
+.gear-btn.off,
+.alert-btn.tos-btn-ghost {
+  color: var(--tos-aqua) !important;
+  background: color-mix(in oklab, var(--tos-aqua) 14%, transparent) !important;
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--tos-aqua) 60%, transparent) !important;
+}
+
+/* ── سجل التنبيهات ───────────────────────────────────────────── */
+.alert-list { display: grid; gap: .55rem; margin: 0; padding: 0; list-style: none; }
+.alert-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: .7rem;
+  padding: .6rem .7rem;
+  border-radius: 1rem;
+  background: var(--tos-card);
+  border: 1px solid var(--tos-line);
+  animation: alert-in .38s cubic-bezier(.22, 1, .36, 1) both;
+}
+.alert-hostile { border-color: color-mix(in oklab, oklch(0.62 0.2 25) 55%, transparent); background: linear-gradient(100deg, color-mix(in oklab, oklch(0.45 0.17 25) 22%, transparent), transparent 55%), var(--tos-card); }
+.alert-friendly { border-color: color-mix(in oklab, var(--tos-aqua) 40%, transparent); }
+.alert-new::before { content: ""; position: absolute; top: .55rem; inset-inline-end: .55rem; width: .5rem; height: .5rem; border-radius: 50%; background: var(--tos-gold); box-shadow: 0 0 10px var(--tos-gold); }
+.alert-avatar { position: relative; display: grid; place-items: center; width: 62px; height: 62px; }
+.alert-kind { position: absolute; bottom: -4px; inset-inline-end: -6px; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; font-size: .8rem; background: var(--tos-abyss); border: 1.5px solid var(--tos-gold); }
+.alert-body { display: grid; gap: .1rem; min-width: 0; }
+.alert-name { overflow: hidden; color: var(--tos-gold); font-family: var(--tos-display); font-size: 1rem; text-overflow: ellipsis; white-space: nowrap; }
+.alert-text { color: var(--tos-text); font-size: .8rem; line-height: 1.35; }
+.alert-time { color: var(--tos-subtle); font-size: .66rem; }
+.alert-actions { display: grid; gap: .35rem; }
+.alert-btn { min-height: 2rem; padding: .3rem .8rem !important; font-size: .78rem; white-space: nowrap; }
+@keyframes alert-in { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+@container (max-width: 26rem) {
+  .alert-card { grid-template-columns: auto 1fr; }
+  .alert-actions { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; }
+}
+
+/* ── الدرع: الظهور من فوق لتحت والاختفاء من تحت لفوق ───────────── */
+.shield-veil { position: absolute; inset: 0; pointer-events: none; }
+.shield-veil-down { animation: shield-drop .5s cubic-bezier(.3, .9, .3, 1) both; }
+.shield-veil-up { animation: shield-lift .65s ease-in both; }
+@keyframes shield-drop {
+  from { clip-path: inset(-60% -60% 160% -60%); opacity: .3; }
+  to { clip-path: inset(-60% -60% -10% -60%); opacity: 1; }
+}
+@keyframes shield-lift {
+  from { clip-path: inset(-60% -60% -10% -60%); opacity: 1; }
+  to { clip-path: inset(-60% -60% 160% -60%); opacity: 0; }
+}
+/* فوق السفينة في المحيط */
+.fleet-shield { z-index: 6; overflow: visible; }
+.fleet-shield > * { pointer-events: none; }
+
+/* عرض الدرع في المتجر: أكبر وعلى سفينة حقيقية */
+.shield-showcase {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 7.5rem;
+  overflow: hidden;
+  border-radius: .8rem;
+  background: radial-gradient(90% 70% at 50% 85%, oklch(0.45 0.09 220 / .55), transparent 70%), linear-gradient(180deg, oklch(0.2 0.05 240), oklch(0.13 0.05 245));
+}
+.shield-showcase-ship {
+  position: absolute;
+  left: 50%;
+  bottom: 18%;
+  width: 66%;
+  translate: -50% 0;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 6px oklch(0.05 0.03 240 / .7));
+}
+.shield-thumb { display: block; width: 100%; height: 100%; }
+
+/* خانات المنتجات أكبر وأوضح */
+.store-product.item-card .product-art,
+.item-card .product-art { height: 7.5rem !important; }
+.store-product.item-card strong { font-size: .92rem; }
+.store-detail .shield-showcase { min-height: 12rem; }
+
+/* ── تصغير السفينة كلما ابتعدت في البحر (منظور) ─────────────── */
+.fleet-ship-at-sea {
+  transform: translate3d(calc(-50% + var(--ship-dx)), calc(-50% + var(--ship-dy)), 0) scale(var(--ship-far-scale, .66)) !important;
+}
+.fleet-ship { transition: transform 2.6s cubic-bezier(.45, .05, .25, 1); }
+@keyframes ship-idle {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(0, -3px, 0) rotate(.45deg); }
+}
+
+/* ── غرفة الطاقم بإطار المكافأة اليومية ─────────────────────── */
+.crew-overlay { z-index: 60; }
+.daily-panel.crew-war { width: min(100%, 27rem); max-height: 88%; display: flex; flex-direction: column; }
+.crew-war .crew-active { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; margin-bottom: .6rem; }
+.crew-war-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: .5rem; margin: 0; padding: 0 0 .2rem; overflow: auto; list-style: none; }
+.crew-war-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .2rem;
+  padding: .55rem .45rem .6rem;
+  border-radius: .9rem;
+  text-align: center;
+  background: var(--tos-card);
+  border: 1px solid var(--tos-line);
+  animation: alert-in .4s cubic-bezier(.22, 1, .36, 1) both;
+}
+.crew-war-card.on { border-color: var(--tos-gold); box-shadow: 0 0 0 1px var(--tos-gold), 0 0 18px color-mix(in oklab, var(--tos-gold) 35%, transparent); }
+.crew-war-photo { display: grid; place-items: center; width: 4.4rem; height: 4.4rem; border-radius: 50%; background: radial-gradient(circle, color-mix(in oklab, var(--tos-gold) 25%, transparent), transparent 70%); }
+.crew-war-photo img { width: 100%; height: 100%; object-fit: contain; }
+.crew-war-card strong { color: var(--tos-text); font-size: .82rem; }
+.crew-war-card small { color: var(--tos-subtle); font-size: .66rem; line-height: 1.3; }
+.crew-war-meta { color: var(--tos-gold); font-size: .7rem; font-weight: 700; }
+.crew-war-btn { width: 100%; margin-top: auto; font-size: .8rem; }
+
+/* ── سوق السمك ───────────────────────────────────────────────── */
+.fm { display: flex; flex-direction: column; gap: .8rem; padding: .2rem; color: var(--tos-text); }
+.fm-loading { padding: 2rem; text-align: center; color: var(--tos-subtle); }
+.fm-head {
+  display: grid;
+  gap: .6rem;
+  padding: .9rem;
+  border-radius: 1.2rem;
+  text-align: center;
+  background: radial-gradient(90% 60% at 50% 0%, color-mix(in oklab, var(--tos-gold) 22%, transparent), transparent 70%), linear-gradient(180deg, var(--tos-panel-hi), var(--tos-abyss));
+  border: 1.5px solid color-mix(in oklab, var(--tos-gold) 45%, transparent);
+}
+.fm-title { display: grid; gap: .1rem; }
+.fm-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
+.fm-stats span { display: grid; gap: .05rem; padding: .4rem .2rem; border-radius: .7rem; background: color-mix(in oklab, var(--tos-abyss) 60%, transparent); border: 1px solid var(--tos-line); }
+.fm-stats small { color: var(--tos-subtle); font-size: .64rem; }
+.fm-stats b { color: var(--tos-gold); font-family: var(--tos-display); font-size: .95rem; }
+.fm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.fm-grid li { animation: alert-in .35s cubic-bezier(.22, 1, .36, 1) both; }
+.fm-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .1rem;
+  width: 100%;
+  padding: .5rem .3rem .45rem;
+  border-radius: .95rem;
+  color: var(--tos-text);
+  background: var(--tos-card);
+  border: 1px solid var(--tos-line);
+  transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.fm-card:hover { transform: translateY(-2px); }
+.fm-card.on { border-color: var(--tos-gold); box-shadow: 0 0 0 1px var(--tos-gold), 0 0 20px color-mix(in oklab, var(--tos-gold) 35%, transparent); }
+.fm-count { position: absolute; top: .3rem; inset-inline-start: .35rem; padding: .05rem .4rem; border-radius: 99px; color: var(--tos-abyss); background: var(--tos-gold); font-size: .65rem; font-weight: 900; }
+.fm-art { display: grid; place-items: center; width: 100%; height: 3.6rem; }
+.fm-art img { max-width: 92%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 4px 5px oklch(0.05 0.03 240 / .6)); }
+.fm-card strong { font-size: .78rem; line-height: 1.2; }
+.fm-card small { font-size: .62rem; font-weight: 700; }
+.fm-card b { display: inline-flex; align-items: center; gap: .2rem; color: var(--tos-gold); font-size: .78rem; }
+.fm-desk { display: grid; gap: .6rem; padding: .9rem; border-radius: 1.2rem; background: linear-gradient(180deg, var(--tos-panel-hi), var(--tos-abyss)); border: 1.5px solid color-mix(in oklab, var(--tos-aqua) 40%, transparent); }
+.fm-desk-head { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .7rem; }
+.fm-desk-art { display: grid; place-items: center; width: 4.6rem; height: 4.6rem; border-radius: 1rem; background: radial-gradient(circle, color-mix(in oklab, var(--tos-aqua) 25%, transparent), transparent 70%); }
+.fm-desk-art img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.fm-desk-head h3 { margin: 0; color: var(--tos-gold); font-family: var(--tos-display); font-size: 1.15rem; }
+.fm-desk-head p { display: flex; align-items: center; gap: .25rem; margin: .1rem 0 0; color: var(--tos-subtle); font-size: .7rem; }
+.fm-price { display: grid; justify-items: end; }
+.fm-price small { color: var(--tos-subtle); font-size: .62rem; }
+.fm-price b { color: var(--tos-text); font-family: var(--tos-display); font-size: 1.3rem; }
+.fm-trend { display: inline-flex; align-items: center; gap: .15rem; font-size: .7rem; font-weight: 800; }
+.fm-trend.up { color: var(--tos-lime, oklch(0.85 0.2 140)); }
+.fm-trend.down { color: oklch(0.7 0.2 25); }
+.fm-chart { display: flex; align-items: flex-end; gap: 3px; height: 4.2rem; padding: .3rem; border-radius: .7rem; background: color-mix(in oklab, var(--tos-abyss) 70%, transparent); }
+.fm-chart span { flex: 1; min-width: 3px; border-radius: 3px 3px 0 0; background: linear-gradient(180deg, color-mix(in oklab, var(--tos-aqua) 85%, white), color-mix(in oklab, var(--tos-aqua) 30%, transparent)); }
+.fm-chart span.now { background: var(--tos-btn-face); box-shadow: 0 0 10px color-mix(in oklab, var(--tos-gold) 60%, transparent); }
+.fm-range { display: flex; justify-content: space-between; color: var(--tos-subtle); font-size: .65rem; }
+.fm-qty { display: grid; grid-template-columns: 2.4rem 1fr 2.4rem auto; gap: .35rem; }
+.fm-qty button, .fm-qty input { height: 2.4rem; border-radius: .7rem; color: var(--tos-text); background: color-mix(in oklab, var(--tos-abyss) 70%, transparent); border: 1px solid var(--tos-line); text-align: center; font-weight: 800; }
+.fm-qty button { display: grid; place-items: center; }
+.fm-qty .fm-all { padding: 0 .7rem; color: var(--tos-gold); }
+.fm-note { margin: 0; padding: .4rem .6rem; border-radius: .6rem; color: var(--tos-text); background: color-mix(in oklab, var(--tos-gold) 16%, transparent); font-size: .75rem; text-align: center; }
+.fm-sell { width: 100%; min-height: 2.8rem; font-size: 1rem; margin-top: 0 !important; }
+.fm-empty { display: grid; justify-items: center; gap: .45rem; padding: 2.2rem 1rem; border-radius: 1.2rem; text-align: center; background: var(--tos-card); border: 1px dashed var(--tos-line); }
+.fm-empty-icon { display: grid; place-items: center; width: 5rem; height: 5rem; border-radius: 50%; color: var(--tos-aqua); background: color-mix(in oklab, var(--tos-aqua) 12%, transparent); }
+.fm-empty strong { color: var(--tos-gold); font-family: var(--tos-display); font-size: 1.1rem; }
+.fm-empty span { max-width: 18rem; color: var(--tos-subtle); font-size: .78rem; line-height: 1.5; }
+
+@media (prefers-reduced-motion: reduce) {
+  .alert-card, .fm-grid li, .crew-war-card, .shield-veil-down, .shield-veil-up { animation: none !important; }
+}
+.reduce-game-motion .alert-card, .reduce-game-motion .fm-grid li, .reduce-game-motion .crew-war-card { animation: none !important; }
