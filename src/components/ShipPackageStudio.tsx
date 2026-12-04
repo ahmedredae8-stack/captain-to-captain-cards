@@ -33,6 +33,8 @@ import { deleteOverride, saveOverride, useLiveShips, type LiveShip } from "@/lib
 import { ARMORS, CREWS, WEAPONS } from "@/lib/items";
 import { themes } from "@/lib/themes";
 import { playSfx } from "@/lib/sound";
+import { ShipShine } from "@/components/ShipShine";
+import { analyzeShip, describeProfile, MATERIAL_LABEL, type ShineProfile } from "@/lib/shipShine";
 
 type EffectMode = "shine" | "repair" | "damage" | "destroyed" | "none";
 
@@ -153,6 +155,9 @@ export function ShipPackageStudio() {
   // معاينة التأثيرات التفاعلية
   const [activeEffect, setActiveEffect] = useState<EffectMode>("shine");
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  // معاينة اللمعة الذكية: نفس المحرك الذي يعمل على سفن اللاعبين
+  const [shineLevel, setShineLevel] = useState(1.35);
+  const [shineInfo, setShineInfo] = useState<ShineProfile | null>(null);
 
   // حالة الرفع والنشر
   const [uploading, setUploading] = useState(false);
@@ -1065,7 +1070,7 @@ export function ShipPackageStudio() {
                           fontSize: 12,
                         }}
                       >
-                        اللمعة الذهبية
+                        اللمعة الذكية
                       </button>
 
                       <button
@@ -1138,8 +1143,19 @@ export function ShipPackageStudio() {
                     </div>
                   </div>
 
-                  {/* إطار عرض محرك التأثيرات index.html */}
-                  <div style={{ borderRadius: 10, overflow: "hidden", border: "1px solid rgba(255,255,255,0.15)", background: "#060913", height: 380 }}>
+                  {/* اللمعة الذكية: تقرأ خامات السفينة وتلمع بألوانها هي فقط */}
+                  {activeEffect === "shine" && (
+                    <ShinePreview
+                      src={uploadedPreview || currentShipArtUrl}
+                      level={shineLevel}
+                      onLevel={setShineLevel}
+                      info={shineInfo}
+                      onInfo={setShineInfo}
+                    />
+                  )}
+
+                  {/* إطار عرض محرك التأثيرات index.html (الإصلاح/الضرر/التدمير) */}
+                  <div style={{ borderRadius: 10, overflow: "hidden", border: "1px solid rgba(255,255,255,0.15)", background: "#060913", height: 380, display: activeEffect === "shine" ? "none" : "block" }}>
                     <iframe
                       ref={iframeRef}
                       src="/ship-effects/index.html"
@@ -1579,5 +1595,71 @@ export const themes: Theme[] = [
       )}
 
     </section>
+  );
+}
+
+/* ────────────────── معاينة اللمعة الذكية ────────────────── */
+function ShinePreview({
+  src,
+  level,
+  onLevel,
+  info,
+  onInfo,
+}: {
+  src: string;
+  level: number;
+  onLevel: (v: number) => void;
+  info: ShineProfile | null;
+  onInfo: (p: ShineProfile | null) => void;
+}) {
+  useEffect(() => {
+    let alive = true;
+    onInfo(null);
+    if (!src) return;
+    void analyzeShip(src).then((p) => { if (alive) onInfo(p); });
+    return () => { alive = false; };
+  }, [src]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const levels: { v: number; label: string }[] = [
+    { v: 1, label: "البحّار" },
+    { v: 1.35, label: "القبطان" },
+    { v: 1.75, label: "الأسطورة" },
+  ];
+
+  return (
+    <div style={{ display: "grid", gap: 10 }}>
+      <div style={{ position: "relative", borderRadius: 10, overflow: "hidden", border: "1px solid rgba(255,255,255,0.15)", background: "radial-gradient(circle at 50% 40%, #16304d, #060913 70%)", height: 380 }}>
+        {src ? (
+          <>
+            <img src={src} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain" }} />
+            <ShipShine src={src} intensity={level} />
+          </>
+        ) : (
+          <p style={{ color: "#888", textAlign: "center", marginTop: 160 }}>اختر سفينة أو ارفع صورة لمعاينة اللمعة</p>
+        )}
+      </div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ display: "flex", gap: 6 }}>
+          {levels.map((l) => (
+            <button
+              key={l.v}
+              type="button"
+              onClick={() => onLevel(l.v)}
+              style={{ padding: "6px 12px", borderRadius: 999, border: "1px solid rgba(241,196,15,.5)", background: level === l.v ? "#f1c40f" : "transparent", color: level === l.v ? "#111" : "#f1c40f", fontWeight: 800, fontSize: 12, cursor: "pointer" }}
+            >
+              {l.label}
+            </button>
+          ))}
+        </div>
+        <small style={{ color: "#bbb", fontSize: 12 }}>
+          {info
+            ? <>الخامة الغالبة: <b style={{ color: "#f1c40f" }}>{MATERIAL_LABEL[info.dominant]}</b>{info.secondary ? <> + {MATERIAL_LABEL[info.secondary]}</> : null} — {describeProfile(info)}{info.tainted ? " (الصورة بدون CORS: لمعة بسيطة)" : ""}</>
+            : src ? "جارٍ تحليل خامات السفينة…" : ""}
+        </small>
+      </div>
+      <p style={{ margin: 0, color: "#888", fontSize: 12 }}>
+        المحرك يقرأ ألوان السفينة نفسها: لا يظهر بريق ذهبي إلا على الذهب، والكريستال يلمع بلونه، والخشب يأخذ لمعة ورنيش خفيفة. هذه نفس اللمعة التي يراها اللاعبون عند تفعيل منتج اللمعة من المتجر.
+      </p>
+    </div>
   );
 }
