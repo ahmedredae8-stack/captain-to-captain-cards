@@ -27,8 +27,8 @@ function Wj(ux,uy,t){const s=2.6-1.6*Math.min(1,Math.max(0,(uy-.42)/.58)),px=ux*
 const imgCache=new Map(),boxCache=new WeakMap();const loadImg=src=>{let p=imgCache.get(src);if(!p){p=new Promise((r,j)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>r(i);i.onerror=e=>{imgCache.delete(src);j(e)};i.src=src});imgCache.set(src,p)}return p};
 function bbox(img){try{const k=Math.min(1,256/Math.max(img.width,img.height)),w=Math.max(1,Math.round(img.width*k)),h=Math.max(1,Math.round(img.height*k)),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(img,0,0,w,h);const d=x.getImageData(0,0,w,h).data;let x0=w,y0=h,x1=0,y1=0;
 for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++)if(d[(y*w+xx)*4+3]>16){if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(y<y0)y0=y;if(y>y1)y1=y}if(x1<x0)return[0,0,img.width,img.height];return[x0/k,y0/k,(x1-x0+1)/k,(y1-y0+1)/k]}catch(e){return[0,0,img.width,img.height]}}
-export function createSeaScene(cv,opt){opt=opt||{};const gl=cv.getContext('webgl',{antialias:false});if(!gl)return{setScene(){},setShips(){},setParams(){},destroy(){}};
-const P=Object.assign({amp:1,spd:1,ref:1,sun:1,foam:.7,rip:1,paused:false},opt.params||{});let scn={sky:[.75,.88,1],sun:[1,.97,.88],foam:.7},geo=[],st=[],atlasKey='',T=0,ST=0,dead=false,raf=0,last=performance.now(),U={};
+export function createSeaScene(cv,opt){opt=opt||{};const gl=cv.getContext('webgl',{antialias:false});if(!gl)return{setScene(){},setShips(){},setParams(){},getShips(){return null},destroy(){}};
+const P=Object.assign({amp:1,spd:1,ref:1,sun:1,foam:.7,rip:1,paused:false},opt.params||{});let scn={sky:[.75,.88,1],sun:[1,.97,.88],foam:.7},geo=[],st=[],atlasKey='',T=0,ST=0,dead=false,raf=0,last=performance.now(),U={},xf=[];
 const atl=document.createElement('canvas');atl.width=AW;atl.height=AH;const atx=atl.getContext('2d');
 const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
 const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.bindAttribLocation(pr,0,'a');gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))console.error(gl.getProgramInfoLog(pr));gl.useProgram(pr);
@@ -44,17 +44,17 @@ if(key!==atlasKey){const imgs=await Promise.all(items.map(s=>loadImg(s.src)));at
 geo=items.map((s,i)=>{const im=imgs[i];let bb=boxCache.get(im);if(!bb){bb=bbox(im);boxCache.set(im,bb)}const[bx,by,bw,bh]=bb,k=Math.min((CW-8)/bw,(CH-8)/bh),w=bw*k,h=bh*k,ox=i*CW+(CW-w)/2,oy=(CH-h)/2;
 if(s.flip){atx.save();atx.translate(ox+w,oy);atx.scale(-1,1);atx.drawImage(im,bx,by,bw,bh,0,0,w,h);atx.restore()}
 else atx.drawImage(im,bx,by,bw,bh,ox,oy,w,h);
-return{rect:[ox/AW,oy/AH,w/AW,h/AH],asp:bh/bw}});up(2,tS,atl,1)}
-st=items.map((s,i)=>Object.assign({},geo[i],{x:s.x,y:s.y,w:(s.width||.34)*(s.squash||1),asp:geo[i].asp/(s.squash||1),wl:s.waterline||.9,vis:s.visible!==false}))}
+return{rect:[ox/AW,oy/AH,w/AW,h/AH],asp:bh/bw,region:[bx/(im.width||1),by/(im.height||1),bw/(im.width||1),bh/(im.height||1)]}});up(2,tS,atl,1)}
+st=items.map((s,i)=>Object.assign({},geo[i],{x:s.x,y:s.y,w:(s.width||.34)*(s.squash||1),asp:geo[i].asp/(s.squash||1),wl:s.waterline||.9,vis:s.visible!==false,id:String(s.id),src:s.src,flip:!!s.flip}))}
 function setParams(p){Object.assign(P,p)}
 function frame(n){if(dead)return;raf=requestAnimationFrame(frame);const dt=Math.min(.05,(n-last)/1000);last=n;
 const dpr=Math.min(devicePixelRatio||1,2),cw=cv.clientWidth||cv.width,tw=Math.min(IW,Math.round(cw*dpr)),th=Math.round(tw*IH/IW);if(cv.width!==tw||cv.height!==th){cv.width=tw;cv.height=th}gl.viewport(0,0,cv.width,cv.height);
 if(!P.paused){T+=dt*P.spd;ST+=dt}
 const bc=new Float32Array(6),bw=new Float32Array(3),ba=new Float32Array(3),bA=new Float32Array(3),as=new Float32Array(3),wl=new Float32Array(3),rc=new Float32Array(12);
 const ord=st.map((s,i)=>i).filter(i=>st[i]&&st[i].vis&&st[i].rect).sort((a,b)=>st[a].y-st[b].y);
-ord.forEach((si,k)=>{const s=st[si],hv=Wj(s.x,s.y,T)*P.amp,sl=(Wj(s.x+.04,s.y,T)-Wj(s.x-.04,s.y,T))*P.amp/.08;bc[k*2]=s.x;bc[k*2+1]=s.y+hv*7/IH;bw[k]=s.w*IW;ba[k]=Math.max(-.07,Math.min(.07,sl*.0022))+Math.sin(ST*.9+si)*.008;bA[k]=1;as[k]=s.asp;wl[k]=s.wl;rc.set(s.rect,k*4)});
+ord.forEach((si,k)=>{const s=st[si],hv=Wj(s.x,s.y,T)*P.amp,sl=(Wj(s.x+.04,s.y,T)-Wj(s.x-.04,s.y,T))*P.amp/.08;bc[k*2]=s.x;bc[k*2+1]=s.y+hv*7/IH;bw[k]=s.w*IW;ba[k]=Math.max(-.07,Math.min(.07,sl*.0022))+Math.sin(ST*.9+si)*.008;bA[k]=1;as[k]=s.asp;wl[k]=s.wl;rc.set(s.rect,k*4)});xf=ord.map((si,k)=>({id:st[si].id,src:st[si].src,flip:st[si].flip,region:st[si].region,x:bc[k*2],y:bc[k*2+1],w:bw[k]/IW,asp:as[k],wl:wl[k],angle:ba[k]}));
 const u1=(k,v)=>gl.uniform1f(U[k],v);u1('uT',T);u1('uAmp',P.amp);u1('uRef',P.ref);u1('uSun',P.sun);u1('uFoam',P.foam*scn.foam/.7);u1('uRip',P.rip);
 gl.uniform2fv(U.uBc,bc);gl.uniform1fv(U.uBw,bw);gl.uniform1fv(U.uBa,ba);gl.uniform1fv(U.uBA,bA);gl.uniform1fv(U.uAsp,as);gl.uniform1fv(U.uWl,wl);gl.uniform4fv(U.uR,rc);gl.uniform3f(U.uSky,scn.sky[0],scn.sky[1],scn.sky[2]);gl.uniform3f(U.uSunC,scn.sun[0],scn.sun[1],scn.sun[2]);
 gl.drawArrays(gl.TRIANGLES,0,3)}
 raf=requestAnimationFrame(frame);
-return{setScene,setShips,setParams,destroy(){dead=true;cancelAnimationFrame(raf)}}}
+return{setScene,setShips,setParams,getShips(){return{canvas:cv,space:[IW,IH],ships:xf}},destroy(){dead=true;cancelAnimationFrame(raf)}}}
