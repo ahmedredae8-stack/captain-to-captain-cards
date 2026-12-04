@@ -1,9 +1,13 @@
 import { useEffect, useRef } from "react";
-import { createSeaScene } from "./seaScene";
+import { createSeaScene, type SeaShipsInfo } from "./seaScene";
 export type SeaTheme = { id: string; name?: string; bg: string; mask: string; sky?: [number, number, number]; sun?: [number, number, number]; foam?: number };
 export type SeaShip = { id: string; src: string; x: number; y: number; width?: number; waterline?: number; visible?: boolean };
 export type SeaParams = { amp?: number; spd?: number; ref?: number; sun?: number; foam?: number; rip?: number; paused?: boolean };
-export type SeaEngine = { setShips: (s: SeaShip[]) => void };
+export type SeaEngine = {
+  setShips: (s: SeaShip[]) => void;
+  /** مكان وزاوية كل سفينة في آخر إطار (تستخدمه طبقة اللمعة الذكية). */
+  getShips?: () => SeaShipsInfo | null;
+};
 type Props = {
   theme: SeaTheme;
   ships?: SeaShip[];
