@@ -6,7 +6,9 @@ import { fleetCatalog, hulls, type ShipPose, getEquippedShipCode } from "@/lib/f
 import { Anchor, Sailboat, Users, Coins, Swords, ShieldAlert, Hammer } from "lucide-react";
 import { CREW_ART, CREW_ART_MAP } from "@/lib/art";
 import { STORE_ITEMS, CREW_FOR_OTHERS, ROLE_ICON, type StoreItem } from "@/lib/storeCatalog";
-import { hireCrew, timeLeftLabel, useCrewOn, useGear, type CrewAssignment } from "@/lib/gear";
+import { hireCrew, timeLeftLabel, useCrewOn, useGear, usePlayerShine, type CrewAssignment } from "@/lib/gear";
+import { FleetShineLayer, ShipShine } from "@/components/ShipShine";
+import { shineIntensity } from "@/lib/shipShine";
 import "@/styles/game-systems.css";
 
 import { FleetCalibrator } from "@/components/FleetCalibrator";
@@ -205,6 +207,15 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
   }, [visitor, remote]);
 
   const hpOf = (index: number): OceanShip | undefined => remote?.ships[index];
+  // اللمعة الذكية: دائمة لمن فعّل منتج اللمعة، ولمعة قصيرة بعد الإصلاح لغيره، وتختفي مع الضرر
+  const shineItem = usePlayerShine(visitor ? visitor.targetId : playerId);
+  const shineLevel = shineIntensity(shineItem?.power);
+  const shineFor = (index: number): number => {
+    const fx = shipFx(hpOf(index), now);
+    if (fx === "damaged" || fx === "wrecked") return 0;
+    if (shineLevel > 0) return fx === "recovering" ? shineLevel * 0.5 : shineLevel;
+    return fx === "shine" ? 0.9 : 0;
+  };
   /** الطاقم المفعّل على أرصفة هذا المحيط (حارس، مصلح، بحار، لص...) */
   const crewHere = useCrewOn(visitor ? visitor.targetId : playerId);
   const crewAt = (berth: number) => crewHere.filter((c) => c.berth === berth);
@@ -351,7 +362,8 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
             {(() => {
               const s = hpOf(index);
               const fx = shipFx(s, now);
-              return fx === "normal" ? null : <span className={`ship-fx ship-fx-${fx}`} aria-hidden="true"><i /><i /><i /></span>;
+              // اللمعة القديمة (CSS) استُبدلت بمحرك اللمعة الذكية؛ هنا يبقى دخان الضرر وشرر التعافي فقط
+              return fx === "normal" || fx === "shine" ? null : <span className={`ship-fx ship-fx-${fx}`} aria-hidden="true"><i /><i /><i /></span>;
             })()}
             {crewAt(index).length > 0 && (
               <span className="ship-crew-badges" aria-label="طاقم مفعّل">
@@ -433,7 +445,9 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
                     height={640}
                     draggable={false}
                   />
-
+                  {!seaEngine && shineFor(index) > 0 && (
+                    <ShipShine src={resolveShipArtwork(artwork, catalogId, frame, bundledHull)} intensity={shineFor(index)} />
+                  )}
                 </span>
               </span>
               <span className="sr-only">سفينة الصيد {ship.id}</span>
@@ -447,6 +461,13 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
           </div>
         );
       })}
+
+      {seaEngine && (
+        <FleetShineLayer
+          engine={seaEngine}
+          ships={Object.fromEntries(ships.map((ship, index) => [String(ship.id), { intensity: ship.state === "sold" ? 0 : shineFor(index) }]))}
+        />
+      )}
 
       {!visitor && <FleetCalibrator
         lanes={lanes}
