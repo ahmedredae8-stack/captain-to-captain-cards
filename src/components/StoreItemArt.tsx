@@ -63,13 +63,29 @@ const SHINE_SAMPLE: Record<string, string> = {
   "3": "/ships/tier-10/level_10_boss_09.png",
 };
 
-const FALLBACK_ICON: Record<string, string> = {
-  shrapnel: "💥", twin_cannon: "🔫", vip_missile: "🚀", dragon_cannon: "🐉", nuke: "☢️",
-  cotton: "🕸️", nylon: "🕸️", steel: "⛓️", golden: "✨", poseidon: "🔱",
-  icebox: "🧊", wood: "🪵", fridge: "❄️", royal: "👑",
+const PRODUCT_ART: Record<string, string> = {
+  "net-cotton": "/store-items/net-cotton.png",
+  "net-nylon": "/store-items/net-nylon.png",
+  "net-steel": "/store-items/net-steel.png",
+  "net-golden": "/store-items/net-golden.png",
+  "net-poseidon": "/store-items/net-poseidon.png",
+  "cooler-icebox": "/store-items/cooler-icebox.png",
+  "cooler-wood": "/store-items/cooler-wood.png",
+  "cooler-fridge": "/store-items/cooler-fridge.png",
+  "cooler-royal": "/store-items/cooler-royal.png",
+  "crew-navigator": "/store-items/crew-navigator.png",
+  "crew-fisher-master": "/store-items/crew-fisher-master.png",
+  "crew-guard-elite": "/store-items/crew-guard-elite.png",
+  "gems-150": "/store-items/gems-150.png",
+  "gems-400": "/store-items/gems-400.png",
+  "gems-1000": "/store-items/gems-1000.png",
+  "gems-2500": "/store-items/gems-2500.png",
 };
 
 export function StoreItemArt({ item, art, className }: { item: StoreItem; art: Record<string, string>; className?: string }) {
+  const productArt = PRODUCT_ART[item.id];
+  if (productArt) return <img src={productArt} alt="" loading="lazy" className={className ?? "store-generated-art"} />;
+
   const custom = art[`store:${item.id}:idle`];
   if (custom) return <img src={custom} alt="" loading="lazy" className={className} />;
 
@@ -97,5 +113,5 @@ export function StoreItemArt({ item, art, className }: { item: StoreItem; art: R
   if (item.category === "gems") {
     return <GameSprite atlas="gem" index={Math.min(3, Number(item.art) || 0)} />;
   }
-  return <span className="store-icon-art">{FALLBACK_ICON[item.art] ?? "⚓"}</span>;
+  return <span className="store-icon-art">⚓</span>;
 }

@@ -28,20 +28,6 @@
     "art": "cannon"
   },
   {
-    "id": "weapon-shrapnel",
-    "category": "weapon",
-    "name": "قذيفة متشظية",
-    "desc": "+45 ضرر لكل ضربة",
-    "price": 12000,
-    "currency": "coin",
-    "power": 45,
-    "hours": 0,
-    "gems": 0,
-    "role": "weapon",
-    "sort": 3,
-    "art": "shrapnel"
-  },
-  {
     "id": "weapon-mortar",
     "category": "weapon",
     "name": "هاون الأعماق",
@@ -52,7 +38,7 @@
     "hours": 0,
     "gems": 0,
     "role": "weapon",
-    "sort": 4,
+    "sort": 3,
     "art": "mortar"
   },
   {
@@ -66,7 +52,7 @@
     "hours": 0,
     "gems": 0,
     "role": "weapon",
-    "sort": 5,
+    "sort": 4,
     "art": "missile"
   },
   {
@@ -80,7 +66,7 @@
     "hours": 0,
     "gems": 0,
     "role": "weapon",
-    "sort": 6,
+    "sort": 5,
     "art": "fire_barrel"
   },
   {
@@ -94,22 +80,8 @@
     "hours": 0,
     "gems": 0,
     "role": "weapon",
-    "sort": 7,
+    "sort": 6,
     "art": "frost_shell"
-  },
-  {
-    "id": "weapon-twin_cannon",
-    "category": "weapon",
-    "name": "مدفع مزدوج",
-    "desc": "+140 ضرر لكل ضربة",
-    "price": 90000,
-    "currency": "coin",
-    "power": 140,
-    "hours": 0,
-    "gems": 0,
-    "role": "weapon",
-    "sort": 8,
-    "art": "twin_cannon"
   },
   {
     "id": "weapon-torpedo",
@@ -122,50 +94,8 @@
     "hours": 0,
     "gems": 0,
     "role": "weapon",
-    "sort": 9,
+    "sort": 7,
     "art": "torpedo"
-  },
-  {
-    "id": "weapon-vip_missile",
-    "category": "weapon",
-    "name": "صاروخ VIP",
-    "desc": "+200 ضرر لكل ضربة",
-    "price": 150,
-    "currency": "gem",
-    "power": 200,
-    "hours": 0,
-    "gems": 0,
-    "role": "weapon",
-    "sort": 10,
-    "art": "vip_missile"
-  },
-  {
-    "id": "weapon-dragon_cannon",
-    "category": "weapon",
-    "name": "مدفع التنين",
-    "desc": "+240 ضرر لكل ضربة",
-    "price": 250,
-    "currency": "gem",
-    "power": 240,
-    "hours": 0,
-    "gems": 0,
-    "role": "weapon",
-    "sort": 11,
-    "art": "dragon_cannon"
-  },
-  {
-    "id": "weapon-nuke",
-    "category": "weapon",
-    "name": "قنبلة ذرية",
-    "desc": "+300 ضرر لكل ضربة",
-    "price": 450,
-    "currency": "gem",
-    "power": 300,
-    "hours": 0,
-    "gems": 0,
-    "role": "weapon",
-    "sort": 12,
-    "art": "nuke"
   },
   {
     "id": "armor-wood",

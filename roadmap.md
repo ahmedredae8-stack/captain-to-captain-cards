@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Create transparent artwork for the remaining nets, coolers, selected crew, and gem bundles; remove five non-gameplay weapons from the store
 - [x] Phase 1: game ported, new database, captain name + password login
 - [ ] Fix live duel presence, challenge delivery, and battle transport for quick two-player testing
 - [ ] Replace Playroom in King of the Seas with live rooms; never add bots unless explicitly requested
