@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bell, Crown, Fish, Shield, Skull, Swords, Trophy, Users } from "lucide-react";
+import { Bell, Crown, Fish, MessageCircle, Shield, Skull, Swords, Trophy, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { CaptainAvatar } from "@/components/GameSprite";
@@ -14,6 +14,7 @@ import { markAlertsSeen } from "@/lib/unread";
 import { useArtworkMap } from "@/lib/artwork";
 import { StoreItemArt } from "@/components/StoreItemArt";
 import "@/styles/game-systems.css";
+import "@/styles/polish-v4.css";
 import { THEME_COUNT, getTheme as getFrameTheme } from "@/lib/luxuryCosmetics";
 import { CosmeticFrame } from "@/components/CosmeticFrame";
 
@@ -197,6 +198,7 @@ const EVENT_ICON: Record<string, string> = { support: "🔧", crew_repair: "🔧
 function useOceanEvents(kinds?: string[], markSeen = false) {
   const [rows, setRows] = useState<OceanEvent[] | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
+  const [people, setPeople] = useState<Record<string, Player>>({});
   useEffect(() => {
     let alive = true;
     const load = async () => {
@@ -206,11 +208,13 @@ function useOceanEvents(kinds?: string[], markSeen = false) {
       const list = (data ?? []) as OceanEvent[];
       const ids = [...new Set(list.map((e) => e.actor_id).filter(Boolean))] as string[];
       const nm: Record<string, string> = {};
+      const pp: Record<string, Player> = {};
       if (ids.length) {
-        const { data: ps } = await supabase.from("player_public_profiles").select("id,name").in("id", ids);
-        for (const p of (ps ?? []) as { id: string; name: string }[]) nm[p.id] = p.name;
+        // الملف العام كامل: الاسم والصورة والإطار المجهّز، لنعرض القبطان كما يراه الجميع.
+        const { data: ps } = await supabase.from("player_public_profiles").select("*").in("id", ids);
+        for (const p of (ps ?? []) as unknown as Player[]) { if (!p?.id) continue; nm[p.id] = p.name; pp[p.id] = p; }
       }
-      if (alive) { setRows(list); setNames(nm); }
+      if (alive) { setRows(list); setNames(nm); setPeople(pp); }
     };
     void load();
     const ch = supabase.channel(`ocean-events-${Date.now()}`)
@@ -219,19 +223,50 @@ function useOceanEvents(kinds?: string[], markSeen = false) {
     if (markSeen) void markAlertsSeen();
     return () => { alive = false; void supabase.removeChannel(ch); };
   }, []);
-  return { rows, names };
+  return { rows, names, people };
 }
 
-/** التنبيهات: كل هجوم ونهب ودعم وقع فعلاً على محيطك، لحظياً. */
-export function AlertsWindow() {
-  const { rows, names } = useOceanEvents(undefined, true);
+/** أحداث عدائية: يظهر معها زر «هجوم» لزيارة محيط القبطان والرد عليه. */
+const HOSTILE = new Set(["attack", "sunk", "plunder", "duel_loss"]);
+
+function ago(iso: string) {
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (m < 1) return "الآن";
+  if (m < 60) return `قبل ${m} د`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `قبل ${h} س`;
+  return new Date(iso).toLocaleDateString("ar", { day: "numeric", month: "short" });
+}
+
+/** التنبيهات: كل هجوم ونهب ودعم وقع فعلاً على محيطك، لحظياً — مع صورة القبطان وإطاره وأزرار الرد. */
+export function AlertsWindow({ onVisit, onChat }: { onVisit?: (p: Player) => void; onChat?: (p: Player) => void } = {}) {
+  const { rows, people } = useOceanEvents(undefined, true);
   return <div className="dock-content"><div className="dock-section-heading"><Bell size={20} /><strong>سجل التنبيهات</strong></div>
-    {rows === null ? <p className="dock-loading">جارٍ التحميل…</p> : rows.length ? <ol className="ranking-list">
-      {rows.map((e) => <li key={e.id} style={{ opacity: e.seen ? 0.75 : 1 }}>
-        <b className="ranking-position">{EVENT_ICON[e.kind] ?? "⚔️"}</b>
-        <strong>{(EVENT_TEXT[e.kind] ?? ((n: string) => n))(names[e.actor_id ?? ""] ?? "قبطان", e)}</strong>
-        <span>{new Date(e.created_at).toLocaleTimeString("ar", { hour: "2-digit", minute: "2-digit" })}</span>
-      </li>)}
+    {rows === null ? <p className="dock-loading">جارٍ التحميل…</p> : rows.length ? <ol className="alert-list">
+      {rows.map((e, index) => {
+        const who = e.actor_id ? people[e.actor_id] : undefined;
+        const name = who?.name ?? "قبطان مجهول";
+        const hostile = HOSTILE.has(e.kind);
+        return <li key={e.id} className={`alert-card ${hostile ? "alert-hostile" : "alert-friendly"} ${e.seen ? "" : "alert-new"}`} style={{ animationDelay: `${Math.min(index, 12) * 45}ms` }}>
+          <span className="alert-avatar">
+            <CaptainAvatar seed={who?.avatar_index ?? 0} url={who?.avatar_url ?? null} playerId={e.actor_id} frameIndex={typeof who?.frame_index === "number" ? who.frame_index : undefined} size={62} />
+            <b className="alert-kind" aria-hidden="true">{EVENT_ICON[e.kind] ?? "⚔️"}</b>
+          </span>
+          <span className="alert-body">
+            <strong className="alert-name" title={name}>{name}</strong>
+            <span className="alert-text">{(EVENT_TEXT[e.kind] ?? ((n: string) => n))(name, e)}</span>
+            <small className="alert-time">{ago(e.created_at)}</small>
+          </span>
+          {who && (onVisit || onChat) && <span className="alert-actions">
+            {onVisit && <button type="button" className="tos-btn alert-btn" onClick={() => onVisit(who)}>
+              <Swords size={15} />{hostile ? "هجوم" : "زيارة"}
+            </button>}
+            {onChat && <button type="button" className="tos-btn tos-btn-ghost alert-btn" onClick={() => onChat(who)}>
+              <MessageCircle size={15} />محادثة
+            </button>}
+          </span>}
+        </li>;
+      })}
     </ol> : <EmptyState icon={Bell} title="لا توجد تنبيهات حالياً" detail="تظهر هنا الهجمات والسرقات والهدايا والطاقم المرسل لك عندما تقع فعلاً." />}
   </div>;
 }
