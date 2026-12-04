@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect } from "react";
-import { Anchor, Check, Crown, Fish, Frame, Gem, Minus, Plus, Shield, ShipWheel, Snowflake, Swords, Users, X } from "lucide-react";
+import { Anchor, Check, Crown, Fish, Frame, Gem, Minus, Plus, Shield, ShipWheel, Snowflake, Sparkles, Swords, Users, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { CAPTAINS } from "@/lib/art";
@@ -82,7 +82,7 @@ import { currentPhase, phaseLabel, themes } from "@/lib/themes";
 import { playSfx } from "@/lib/sound";
 import { useArtworkMap } from "@/lib/artwork";
 
-type StoreTab = "ships" | "weapon" | "armor" | "crew" | "net" | "cooler" | "gems" | "worlds" | "frames";
+type StoreTab = "ships" | "weapon" | "armor" | "crew" | "net" | "cooler" | "shine" | "gems" | "worlds" | "frames";
 
 const sectionTitle: Record<StoreTab, string> = {
   ships: "السفن",
@@ -91,6 +91,7 @@ const sectionTitle: Record<StoreTab, string> = {
   crew: "الطاقم — يتفعّل من زر الطاقم عند الضغط على السفينة",
   net: "شباك الصيد — صيد أكثر في كل رحلة",
   cooler: "المبرّدات — السمك يتعفن أبطأ",
+  shine: "لمعة السفن — لمعة ذكية تتبع خامة سفينتك ويراها كل الزوار + صحة إضافية لسفنك",
   gems: "الجواهر — بدّل الذهب بجواهر",
   worlds: "الخلفيات",
   frames: "الإطارات الملكية",
@@ -128,6 +129,7 @@ export function GameStore({
     { id: "crew" as const, label: "طاقم", icon: Users },
     { id: "net" as const, label: "شباك", icon: Fish },
     { id: "cooler" as const, label: "مبرّدات", icon: Snowflake },
+    { id: "shine" as const, label: "لمعان", icon: Sparkles },
     { id: "gems" as const, label: "جواهر", icon: Gem },
     { id: "worlds" as const, label: "خلفيات", icon: Crown },
     { id: "frames" as const, label: "إطارات", icon: Frame },
@@ -299,6 +301,7 @@ function BuyBar({ items, art, owned, loadout, coins, gems }: { items: StoreItem[
     playSfx("click", 0.8);
     if (picked.category === "gems") setToast(`💎 +${fmt(r.data.gems)} جوهرة`);
     else if (picked.category === "crew") setToast(`✓ اشتريت ${qty} ${picked.name} — فعّله من زر الطاقم على السفينة`);
+    else if (picked.category === "shine") setToast(`✨ ${picked.name} تعمل الآن على سفنك — بدّلها من مخزن العتاد`);
     else setToast(`✓ ${picked.name} في مخزن العتاد وصار نشطًا`);
   };
 
