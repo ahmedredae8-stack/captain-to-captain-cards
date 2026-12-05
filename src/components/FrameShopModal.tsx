@@ -8,6 +8,7 @@ import {
   type LuxuryTheme,
 } from "@/lib/luxuryCosmetics";
 import { CosmeticFrame } from "@/components/CosmeticFrame";
+import { GemIcon } from "@/components/GemIcon";
 
 type Props = {
   isOpen: boolean;
@@ -189,7 +190,7 @@ export function FrameShopModal({
                     >
                       <span>شراء دائم في الحساب بـ</span>
                       <span>{cost.amount.toLocaleString()}</span>
-                      <span>{cost.type === "coins" ? "🪙" : "💎"}</span>
+                      <span>{cost.type === "coins" ? "🪙" : <GemIcon />}</span>
                     </button>
                   )}
                 </>
