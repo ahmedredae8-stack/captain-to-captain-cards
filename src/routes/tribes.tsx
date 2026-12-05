@@ -4,6 +4,8 @@ import { ArrowRight, Crown, Flag, Loader2, LogOut, Plus, Shield, Swords, Trophy 
 
 import { Button } from "@/components/ui/button";
 import { CaptainAvatar } from "@/components/GameSprite";
+import { TribeChat } from "@/components/TribeChat";
+import "@/styles/tribe-chat.css";
 import { usePlayer } from "@/hooks/usePlayer";
 import { playSfx } from "@/lib/sound";
 import {
@@ -197,7 +199,16 @@ export function TribesPage() {
                   <ul className="tribe-members">
                     {members.map((m) => (
                       <li key={m.id}>
-                        <CaptainAvatar seed={m.players?.avatar_index ?? 0} url={(m.players as { avatar_url?: string | null } | null)?.avatar_url} playerId={m.player_id} className="tribe-member-face" />
+                        <span className="tribe-member-frame">
+                          <CaptainAvatar
+                            seed={m.players?.avatar_index ?? 0}
+                            url={m.players?.avatar_url}
+                            playerId={m.player_id}
+                            {...(typeof m.players?.frame_index === "number" ? { frameIndex: m.players.frame_index } : {})}
+                            size={58}
+                            className="tribe-photo"
+                          />
+                        </span>
                         <div>
                           <strong>{m.players?.name ?? "قبطان"}</strong>
                           <small>
@@ -221,6 +232,15 @@ export function TribesPage() {
                     ))}
                   </ul>
                 </section>
+
+                {player && (
+                  <TribeChat
+                    tribeId={myTribe.id}
+                    tribeName={myTribe.name}
+                    me={{ id: player.id, name: player.name, avatar_index: player.avatar_index, avatar_url: player.avatar_url ?? null }}
+                    members={members}
+                  />
+                )}
               </>
             )}
 
