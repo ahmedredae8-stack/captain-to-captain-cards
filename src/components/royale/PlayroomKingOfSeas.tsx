@@ -14,7 +14,10 @@ export const PHOTON_APP_ID =
   (import.meta.env["VITE_PHOTON_APP_ID"] as string) || "3fa819a4-e442-4730-81e2-3c7420a8e033";
 const PHOTON_APP_VERSION = "1.0";
 const KOS_ROOM_NAME = "king-of-seas-arena";
-const LOBBY_SECONDS = 10;
+/** بلا عداد: الحرب تبدأ تلقائيًا عند اكتمال 5 قباطنة حقيقيين، ومن يدخل في نفس اللحظة ينضم حتى 10 */
+const MIN_PLAYERS = 5;
+/** مهلة قصيرة غير ظاهرة بعد اكتمال الخمسة حتى يلحق من يدخل الآن (حتى 10) */
+const FILL_GRACE_MS = 3500;
 const SLOTS = 10;
 
 const KOS_EVENT_STATE = 10;
@@ -226,17 +229,25 @@ export function KingOfSeas({ player, playerName, onClose }: { player?: Player | 
     return () => window.clearInterval(t);
   }, [phase]);
 
-  const roomStart = Math.min(joinedAt, ...humans.map((h) => h.joined));
-  const left = Math.max(0, Math.ceil((roomStart + LOBBY_SECONDS * 1000 - now) / 1000));
   const realSeats = [me, ...humans].slice(0, SLOTS);
-
-  // لا نضيف روبوتات في الردهة — فقط اللاعبون الحقيقيون المتصلون
+  const enough = realSeats.length >= MIN_PLAYERS;
+  /** قائد الغرفة (أقدم لاعب في فوتون) هو من يطلق الحرب للجميع حتى لا تبدأ مرتين */
+  const myNrNow = clientRef.current?.myActor?.()?.actorNr as number | undefined;
+  const hostNr = Math.min(...realSeats.map((s) => (s.me ? myNrNow : s.actorNr) ?? Number.MAX_SAFE_INTEGER));
+  const iAmHost = hostNr === Number.MAX_SAFE_INTEGER ? humans.every((h) => h.joined >= joinedAt) : myNrNow === hostNr;
+  const [fullAt, setFullAt] = useState<number | null>(null);
   useEffect(() => {
     if (phase !== "lobby") return;
-    if (left <= 0 && realSeats.length > 0) {
-      launch();
-    }
-  }, [left, phase, realSeats.length]);
+    if (enough && fullAt === null) setFullAt(Date.now());
+    if (!enough && fullAt !== null) setFullAt(null);
+  }, [enough, fullAt, phase]);
+
+  // لا روبوتات — الحرب تبدأ عند اكتمال 5 لاعبين حقيقيين (أو فورًا عند 10)
+  useEffect(() => {
+    if (phase !== "lobby" || !iAmHost || fullAt === null) return;
+    if (realSeats.length >= SLOTS || now - fullAt >= FILL_GRACE_MS) launch();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [now, fullAt, iAmHost, phase, realSeats.length]);
 
   const launchWithSeats = async (seatsList: RoyaleSeat[]) => {
     if (launchedRef.current) return;
@@ -385,10 +396,10 @@ export function KingOfSeas({ player, playerName, onClose }: { player?: Player | 
             <div className="kos-clock" aria-live="polite">
               <svg viewBox="0 0 100 100">
                 <circle cx="50" cy="50" r="44" className="kos-clock-bg" />
-                <circle cx="50" cy="50" r="44" className="kos-clock-fg" strokeDasharray={ring} strokeDashoffset={ring * (1 - left / LOBBY_SECONDS)} />
+                <circle cx="50" cy="50" r="44" className="kos-clock-fg" strokeDasharray={ring} strokeDashoffset={ring * (1 - Math.min(1, realSeats.length / MIN_PLAYERS))} />
               </svg>
-              <span>{phase === "loading" ? "…" : left}</span>
-              <small>{phase === "loading" ? "تجهيز البحر" : phase === "error" ? "تعذّر التحميل" : "تبدأ الحرب"}</small>
+              <span>{phase === "loading" ? "…" : `${Math.min(realSeats.length, MIN_PLAYERS)}/${MIN_PLAYERS}`}</span>
+              <small>{phase === "loading" ? "تجهيز البحر" : phase === "error" ? "تعذّر التحميل" : enough ? "اكتمل العدد · تبدأ الحرب" : `بانتظار ${MIN_PLAYERS - realSeats.length} قباطنة`}</small>
             </div>
             <div className="kos-hero kos-hero-foe">
               <div className="kos-count-big">{seats.length}<small>/{SLOTS}</small></div>
@@ -421,7 +432,9 @@ export function KingOfSeas({ player, playerName, onClose }: { player?: Player | 
             {phase === "error" ? (
               <button type="button" className="kos-go" onClick={launch}>إعادة المحاولة</button>
             ) : (
-              <button type="button" className="kos-go" disabled={phase === "loading"} onClick={launch}>ابدأ الآن</button>
+              <button type="button" className="kos-go" disabled={phase === "loading" || !enough || !iAmHost} onClick={launch}>
+                {enough ? (iAmHost ? "ابدأ الآن" : "القائد يبدأ الحرب…") : `تحتاج ${MIN_PLAYERS} قباطنة`}
+              </button>
             )}
           </div>
         </div>
