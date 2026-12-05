@@ -5,6 +5,7 @@
  * 3) أيقونة احتياطية
  * منتجات اللمعة تعرض سفينة حية بمحرك اللمعة الذكية بنفس شدة المنتج.
  */
+import "@/styles/ocean-actions.css";
 import { useEffect, useState, type ReactNode } from "react";
 import { GameSprite } from "@/components/GameSprite";
 import ShieldOverlay, { type ShieldState } from "@/shields/ShieldOverlay";
@@ -28,30 +29,29 @@ const SHIELD_SAMPLE: Record<number, string> = {
  * ينزل من فوق لتحت، يتلقى ضربة، ثم يرتفع ويختفي — ويتكرر.
  */
 function ShieldShowcase({ tier, className }: { tier: 1 | 2 | 3 | 4 | 5; className?: string | undefined }) {
+  // الدرع يبقى ظاهرًا دائمًا في المتجر: ينزل مرة، ثم يتلقى ضربة كل ثانيتين ويهدأ — بلا اختفاء
   const [state, setState] = useState<ShieldState>("spawn");
   const [trigger, setTrigger] = useState(0);
-  const [phase, setPhase] = useState<"down" | "up">("down");
   useEffect(() => {
     const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (reduce) { setState("idle"); return; }
     let step = 0;
     const seq = () => {
-      step = (step + 1) % 4;
-      if (step === 0) { setPhase("down"); setState("spawn"); }
-      else if (step === 1) setState(tier === 5 ? "reflect" : "hit");
-      else if (step === 2) setState("idle");
-      else setPhase("up");
+      step = (step + 1) % 3;
+      setState(step === 1 ? (tier === 5 ? "reflect" : "hit") : "idle");
       setTrigger((n) => n + 1);
     };
-    const t = window.setInterval(seq, 1300);
-    return () => window.clearInterval(t);
+    const first = window.setTimeout(() => setState("idle"), 700);
+    const t = window.setInterval(seq, 1100);
+    return () => { window.clearTimeout(first); window.clearInterval(t); };
   }, [tier]);
   return (
-    <span className={`shield-showcase ${className ?? ""}`}>
+    <span className={`shield-showcase shield-showcase-t${tier} ${className ?? ""}`}>
       <img src={SHIELD_SAMPLE[tier]} alt="" loading="lazy" className="shield-showcase-ship" />
-      <span className={phase === "down" ? "shield-veil shield-veil-down" : "shield-veil shield-veil-up"} key={phase}>
-        <ShieldOverlay tier={tier} state={state} trigger={trigger} impact={{ x: 260, y: 120 }} width="132%" style={{ left: "50%", top: "84%", transform: "translate(-50%,-77%)" }} />
+      <span className="shield-veil shield-veil-down shield-veil-show">
+        <ShieldOverlay tier={tier} state={state} trigger={trigger} impact={{ x: 260, y: 120 }} width="150%" style={{ left: "50%", top: "86%", transform: "translate(-50%,-77%)" }} />
       </span>
+      <span className="shield-showcase-badge" aria-hidden="true">🛡️ T{tier}</span>
     </span>
   );
 }
