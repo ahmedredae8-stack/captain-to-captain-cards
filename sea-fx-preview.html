@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>معاينة مؤثرات البحر</title>
+<style>
+  :root{color-scheme:dark;--bar:rgba(7,12,24,.82);--ln:rgba(255,255,255,.18);--ac:#8fd3ff}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:#04070d;color:#e9f1ff;font:14px/1.4 system-ui,"Segoe UI",Tahoma,sans-serif}
+  body{display:grid;place-items:center;overflow:hidden}
+  #stage{position:relative;height:100dvh;aspect-ratio:1080/1935;max-width:100vw;overflow:hidden;background:#000}
+  .bg,canvas{position:absolute;inset:0;width:100%;height:100%}
+  .bg{background-size:cover;background-position:center;transition:opacity 1.2s ease}
+  canvas{pointer-events:none}
+  #bar{position:fixed;inset-inline:0;bottom:0;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;background:var(--bar);border-top:1px solid var(--ln);backdrop-filter:blur(8px);transition:transform .25s}
+  #bar.hide{transform:translateY(calc(100% - 34px))}
+  button{font:inherit;color:inherit;background:transparent;border:1px solid var(--ln);border-radius:999px;padding:6px 13px;cursor:pointer}
+  button[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:#04121f}
+  .rain{display:flex;align-items:center;gap:8px;padding:0 6px}
+  input[type=range]{width:min(34vw,150px);accent-color:var(--ac)}
+  #tg{flex-basis:100%;height:18px;padding:0;border:0;border-radius:0;background:none;opacity:.55;font-size:12px}
+  button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  #err{position:fixed;top:8px;inset-inline:8px;color:#ffb4a8;font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="bg" id="bgA"></div><div class="bg" id="bgB" style="opacity:0"></div>
+  <canvas id="back"></canvas>
+  <canvas id="front"></canvas>
+</div>
+<div id="bar">
+  <button id="tg" aria-label="إخفاء أو إظهار الأزرار">⌃</button>
+  <button data-m="day" aria-pressed="true">نهار</button>
+  <button data-m="night" aria-pressed="false">ليل</button>
+  <button data-m="burned-day" aria-pressed="false">محروق نهار</button>
+  <button data-m="burned-night" aria-pressed="false">محروق ليل</button>
+  <label class="rain">مطر <input type="range" id="rain" min="0" max="100" value="0"></label>
+  <button id="lt" aria-pressed="false">برق</button>
+  <button id="au" aria-pressed="false">مطر عشوائي</button>
+  <button id="q" aria-pressed="true">جودة عالية</button>
+</div>
+<div id="err" hidden></div>
+<script type="module">
+const $ = s => document.querySelector(s), qs = new URLSearchParams(location.search);
+const sea = qs.get('sea') || 'alps';
+const tryFirst = async (urls, fn) => { let e; for (const u of urls) { try { return await fn(u); } catch (x) { e = x; } } throw e; };
+let cfg, createSeaFx;
+try {
+  ({ createSeaFx } = await tryFirst(['/src/components/seaFx.js', '../src/components/seaFx.js'], u => import(u)));
+  cfg = await tryFirst([`/src/data/seaFx/${sea}.json`, `../src/data/seaFx/${sea}.json`], async u => { const r = await fetch(u); if (!r.ok) throw new Error(u); return r.json(); });
+} catch (e) { const el = $('#err'); el.hidden = false; el.textContent = 'تعذّر تحميل ملفات المؤثرات. شغّل المشروع عبر خادم محلي.'; throw e; }
+
+const bgs = [$('#bgA'), $('#bgB')]; let cur = 0, mode = null;
+const urlFor = m => { let f = cfg.files[m] || cfg.files[m.endsWith('night') ? 'night' : 'day']; return cfg.base + f; };
+function showBg(m) { const n = 1 - cur; bgs[n].style.backgroundImage = `url(${urlFor(m)})`; bgs[n].style.opacity = 1; bgs[cur].style.opacity = 0; cur = n; }
+
+let thunderTimer = 0;
+const fx = createSeaFx({
+  backCanvas: $('#back'), frontCanvas: $('#front'),
+  onThunder: () => { const b = $('#lt'); b.style.boxShadow = '0 0 0 3px #fff'; clearTimeout(thunderTimer); thunderTimer = setTimeout(() => (b.style.boxShadow = ''), 350); }
+});
+await fx.setScene(cfg); fx.resize();
+
+function setMode(m) { mode = m; fx.setMode(m); showBg(m); document.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); }
+document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => setMode(b.dataset.m));
+const W = { rain: 0, lightning: false, auto: false };
+$('#rain').oninput = e => { W.rain = e.target.value / 100; fx.setWeather({ rain: W.rain }); };
+$('#lt').onclick = e => { W.lightning = !W.lightning; e.target.setAttribute('aria-pressed', W.lightning); fx.setWeather({ lightning: W.lightning }); if (W.lightning) fx.setWeather({ lightning: 'now' }); };
+$('#au').onclick = e => { W.auto = !W.auto; e.target.setAttribute('aria-pressed', W.auto); fx.setWeather({ auto: W.auto }); };
+$('#q').onclick = e => { const hi = e.target.getAttribute('aria-pressed') === 'true'; e.target.setAttribute('aria-pressed', !hi); e.target.textContent = hi ? 'جودة خفيفة' : 'جودة عالية'; fx.setQuality(hi ? 'low' : 'high'); };
+$('#tg').onclick = () => $('#bar').classList.toggle('hide');
+addEventListener('resize', () => fx.resize());
+setMode(qs.get('mode') || 'day');
+if (qs.get('rain')) { const v = +qs.get('rain'); $('#rain').value = v * 100; fx.setWeather({ rain: v }); }
+if (qs.get('bar') === '0') $('#bar').classList.add('hide');
+window.__fx = fx;
+</script>
+</body>
+</html>
