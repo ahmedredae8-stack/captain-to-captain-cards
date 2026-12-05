@@ -580,7 +580,13 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
               className="ship-hitbox"
               disabled={busy && !visitor}
               aria-label={`السفينة ${ship.id}${busy ? " تتحرك" : ""}`}
-              onClick={() => { setSelected((current) => current === ship.id ? null : ship.id); playSfx("click", 0.6); }}
+              onClick={() => {
+                const opening = selected !== ship.id;
+                setSelected(opening ? ship.id : null);
+                // إظهار الدرع المجهّز لحظة اختيار السفينة (للقبطان وللزائر) — ليعرف الجميع أنها محمية
+                if (opening && armorTier) raiseShield(index);
+                playSfx("click", 0.6);
+              }}
             >
               <span className={`ship-flip ${facingShore.includes(ship.state) ? "ship-flip-turned" : ""}`} aria-hidden="true">
                 <span className="ship-bob">
