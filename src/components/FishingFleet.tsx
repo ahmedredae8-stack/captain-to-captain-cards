@@ -214,6 +214,8 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
   // اللمعة الذكية: دائمة لمن فعّل منتج اللمعة، ولمعة قصيرة بعد الإصلاح لغيره، وتختفي مع الضرر
   const shineItem = usePlayerShine(visitor ? visitor.targetId : playerId);
   const shineLevel = shineIntensity(shineItem?.power);
+  // كل مستوى سفن له لمعة خاصة به (ذهب، كريستال بنفسجي، جليد...)
+  const shipTier = equippedShip.tier ?? null;
   const shineFor = (index: number): number => {
     const fx = shipFx(hpOf(index), now);
     if (fx === "damaged" || fx === "wrecked") return 0;
@@ -471,7 +473,7 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
                     draggable={false}
                   />
                   {!seaEngine && shineFor(index) > 0 && (
-                    <ShipShine src={resolveShipArtwork(artwork, catalogId, frame, bundledHull)} intensity={shineFor(index)} />
+                    <ShipShine src={resolveShipArtwork(artwork, catalogId, frame, bundledHull)} intensity={shineFor(index)} tier={shipTier} />
                   )}
                 </span>
               </span>
@@ -490,7 +492,7 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
       {seaEngine && (
         <FleetShineLayer
           engine={seaEngine}
-          ships={Object.fromEntries(ships.map((ship, index) => [String(ship.id), { intensity: ship.state === "sold" ? 0 : shineFor(index) }]))}
+          ships={Object.fromEntries(ships.map((ship, index) => [String(ship.id), { intensity: ship.state === "sold" ? 0 : shineFor(index), tier: shipTier }]))}
         />
       )}
 
