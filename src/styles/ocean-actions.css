@@ -1,0 +1,195 @@
+/* ═══════════════════════════════════════════════════════════════════
+   ocean-actions.css — أوامر الزائر في محيط قبطان آخر:
+   أزرار هجوم / سرقة / دعم فوق السفينة، نافذة الأسلحة، نافذة الغارة،
+   طبقة المقذوفات، سفينة الغارة المتحركة، واهتزاز الإصابة.
+   يُستورد من FishingFleet.tsx
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── أزرار الأوامر فوق سفينة العدو (نفس روح أزرار القبطان) ── */
+.ship-actions-lux { gap: 0.6rem; align-items: flex-end; bottom: 92%; z-index: 12; pointer-events: auto; }
+.lux-orb {
+  display: grid; justify-items: center; gap: 0.22rem;
+  background: none; border: 0; padding: 0; cursor: pointer;
+  animation: lux-orb-in 340ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  -webkit-tap-highlight-color: transparent;
+}
+.lux-orb:nth-child(2) { animation-delay: 60ms; translate: 0 -0.7rem; }
+.lux-orb:nth-child(3) { animation-delay: 120ms; }
+.lux-orb i {
+  display: grid; place-items: center;
+  width: clamp(2.9rem, 13cqw, 3.7rem); aspect-ratio: 1; border-radius: 50%;
+  border: 2px solid var(--orb-edge, #ffd77a);
+  background: radial-gradient(circle at 35% 28%, var(--orb-hi), var(--orb-lo) 72%);
+  box-shadow: 0 0 0 3px rgba(8, 12, 26, 0.75), 0 0 22px var(--orb-glow), inset 0 -5px 10px rgba(0, 0, 0, 0.55), inset 0 3px 6px rgba(255, 255, 255, 0.25);
+  color: #fff8e1; transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.lux-orb i svg { width: 54%; height: 54%; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.85)); }
+.lux-orb span {
+  padding: 0.08rem 0.6rem; border-radius: 999px; white-space: nowrap;
+  background: rgba(10, 14, 28, 0.9); border: 1px solid var(--orb-edge, #ffd77a);
+  color: var(--orb-edge, #ffd77a); font-size: 0.7rem; font-weight: 900;
+}
+.lux-orb:hover i, .lux-orb:focus-visible i { transform: scale(1.12) rotate(-6deg); box-shadow: 0 0 0 3px rgba(8, 12, 26, 0.75), 0 0 34px var(--orb-glow); }
+.lux-orb:active i { transform: scale(0.94); }
+.lux-orb-attack  { --orb-hi: #ff8a6b; --orb-lo: #7a1010; --orb-glow: rgba(255, 80, 60, 0.75); --orb-edge: #ffc2a8; }
+.lux-orb-raid    { --orb-hi: #ffe08a; --orb-lo: #7a4a06; --orb-glow: rgba(255, 196, 60, 0.8); --orb-edge: #ffe7a3; }
+.lux-orb-support { --orb-hi: #8fe8ff; --orb-lo: #0b4a6e; --orb-glow: rgba(80, 200, 255, 0.75); --orb-edge: #bdf1ff; }
+@keyframes lux-orb-in { from { opacity: 0; transform: translateY(16px) scale(0.4); } to { opacity: 1; transform: none; } }
+
+/* ── طبقة المقذوفات: تغطي الأسطول بالضبط فتنزل الضربة على السفينة نفسها ── */
+.ocean-weapons { position: absolute; inset: 0; z-index: 9; pointer-events: none; }
+
+/* ── اهتزاز ووميض السفينة لحظة الإصابة ── */
+.fleet-ship.ship-hit .ship-bob { animation: ship-hit-shake 520ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+.fleet-ship.ship-hit .ship-frame { filter: brightness(1.8) saturate(1.4) drop-shadow(0 0 12px rgba(255, 90, 40, 0.9)); transition: filter 90ms; }
+@keyframes ship-hit-shake {
+  10%, 90% { transform: translate3d(-2px, 1px, 0) rotate(-1deg); }
+  20%, 80% { transform: translate3d(4px, -1px, 0) rotate(1.5deg); }
+  30%, 50%, 70% { transform: translate3d(-6px, 2px, 0) rotate(-2deg); }
+  40%, 60% { transform: translate3d(6px, -2px, 0) rotate(2deg); }
+}
+
+/* ── سفينة الغارة: تبحر من طرف الشاشة إلى الهدف ثم تعود ── */
+.ocean-raider {
+  position: absolute; left: 0; top: 0; z-index: 8; width: var(--rw); aspect-ratio: 1024 / 640;
+  pointer-events: none; transform: translate(-50%, -50%);
+  animation: ocean-raid-trip 5.2s cubic-bezier(0.45, 0, 0.3, 1) both;
+}
+.ocean-raider img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 10px 10px rgba(0, 0, 0, 0.45)); }
+.ocean-raider-flag { position: absolute; left: 50%; top: -6%; translate: -50% 0; font-size: 1.3rem; animation: raid-flag 0.9s ease-in-out infinite alternate; }
+.ocean-raider-coins { position: absolute; left: 50%; top: 10%; display: flex; gap: 0.2rem; translate: -50% 0; font-style: normal; opacity: 0; animation: raid-coins 5.2s linear both; }
+.ocean-raider-coins i { font-style: normal; font-size: 1.1rem; animation: raid-coin-hop 0.6s ease-in-out infinite alternate; }
+.ocean-raider-coins i:nth-child(2) { animation-delay: 0.15s; }
+.ocean-raider-coins i:nth-child(3) { animation-delay: 0.3s; }
+.ocean-raider.blocked img { animation: raid-blocked 5.2s linear both; }
+@keyframes ocean-raid-trip {
+  0%   { left: var(--fx); top: var(--fy); opacity: 0; }
+  8%   { opacity: 1; }
+  36%  { left: var(--tx); top: var(--ty); }
+  60%  { left: var(--tx); top: var(--ty); }
+  92%  { opacity: 1; }
+  100% { left: var(--fx); top: var(--fy); opacity: 0; }
+}
+@keyframes raid-coins { 0%, 40% { opacity: 0; } 46%, 90% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes raid-coin-hop { from { transform: translateY(0); } to { transform: translateY(-6px); } }
+@keyframes raid-flag { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+@keyframes raid-blocked { 0%, 36% { filter: none; } 40%, 52% { filter: drop-shadow(0 0 14px #5ad1ff) brightness(1.3); } 60%, 100% { filter: none; } }
+
+/* ── نوافذ الأسلحة والغارة (فخامة ألعاب AAA) ── */
+.lux-overlay {
+  position: absolute; inset: 0; z-index: 60; display: grid; place-items: center; padding: 1rem;
+  background: radial-gradient(circle at 50% 45%, rgba(6, 10, 24, 0.55), rgba(2, 4, 12, 0.88));
+  backdrop-filter: blur(3px); pointer-events: auto; animation: lux-fade 200ms ease both;
+}
+.lux-panel {
+  position: relative; width: min(92%, 34rem); max-height: calc(var(--stage-h, 1504px) * 0.72); overflow: auto;
+  padding: 1.1rem 1rem 1rem; border-radius: 1.4rem; color: #f8f1dc;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 22%),
+    radial-gradient(120% 70% at 50% 0%, rgba(255, 196, 92, 0.18), transparent 60%),
+    linear-gradient(180deg, #1b2440, #0b1022 70%);
+  border: 2px solid #c9a24a;
+  box-shadow: 0 0 0 4px rgba(10, 14, 28, 0.9), 0 0 0 6px rgba(201, 162, 74, 0.45), 0 30px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  animation: lux-pop 300ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.lux-panel-war  { border-color: #e2674f; box-shadow: 0 0 0 4px rgba(10, 14, 28, 0.9), 0 0 0 6px rgba(226, 103, 79, 0.45), 0 30px 60px rgba(0, 0, 0, 0.65), 0 0 60px rgba(226, 103, 79, 0.25); }
+.lux-panel-raid { border-color: #f2c14e; }
+.lux-x {
+  position: absolute; top: 0.6rem; left: 0.6rem; display: grid; place-items: center; width: 2rem; height: 2rem;
+  border-radius: 50%; border: 1.5px solid rgba(255, 215, 122, 0.7); background: rgba(10, 14, 28, 0.85); color: #ffd77a; cursor: pointer;
+}
+.lux-x:hover { background: #2a1a10; }
+.lux-head { text-align: center; margin-bottom: 0.8rem; }
+.lux-kicker {
+  display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.7rem; border-radius: 999px;
+  background: rgba(255, 215, 122, 0.12); border: 1px solid rgba(255, 215, 122, 0.45); color: #ffd77a; font-size: 0.72rem; font-weight: 800;
+}
+.lux-head h2 {
+  margin: 0.35rem 0 0.15rem; font-family: "Lalezar", "Cairo", sans-serif; font-size: 1.65rem; letter-spacing: 0.02em;
+  background: linear-gradient(180deg, #fff6d6, #f2c14e 55%, #b07a1c); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.6));
+}
+.lux-head p { margin: 0; font-size: 0.78rem; color: #c9d3ea; }
+.lux-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(6.6rem, 1fr)); gap: 0.6rem; }
+.lux-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lux-grid li { animation: lux-card-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.lux-card {
+  display: grid; justify-items: center; gap: 0.25rem; width: 100%; padding: 0.55rem 0.4rem 0.6rem; cursor: pointer;
+  border-radius: 1rem; color: #fff; text-align: center;
+  background: linear-gradient(180deg, #26345c, #121a33);
+  border: 1.5px solid rgba(255, 215, 122, 0.45);
+  box-shadow: 0 4px 0 #0a0f20, 0 8px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+}
+.lux-card:hover:not(:disabled) { transform: translateY(-3px); border-color: #ffd77a; box-shadow: 0 7px 0 #0a0f20, 0 14px 26px rgba(0, 0, 0, 0.5), 0 0 22px rgba(255, 215, 122, 0.35); }
+.lux-card:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #0a0f20; }
+.lux-card.locked, .lux-card:disabled { cursor: not-allowed; filter: grayscale(0.85) brightness(0.7); }
+.lux-card-art { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 0.75rem; background: radial-gradient(circle at 50% 40%, rgba(255, 215, 122, 0.25), rgba(0, 0, 0, 0.15) 70%); }
+.lux-card-art img { width: 88%; height: 88%; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.6)); }
+.lux-card-ship { aspect-ratio: 1024 / 640; }
+.lux-card strong { font-size: 0.82rem; font-weight: 900; line-height: 1.2; }
+.lux-card small { font-size: 0.7rem; color: #ffd77a; font-weight: 700; }
+.lux-hp { display: block; width: 90%; height: 0.38rem; border-radius: 999px; background: rgba(0, 0, 0, 0.5); overflow: hidden; }
+.lux-hp i { display: block; height: 100%; background: linear-gradient(90deg, #36e07a, #b8ff6a); border-radius: inherit; }
+.lux-empty { text-align: center; color: #c9d3ea; padding: 1.2rem 0; }
+@keyframes lux-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lux-pop { from { opacity: 0; transform: scale(0.82) translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes lux-card-in { from { opacity: 0; transform: translateY(10px) scale(0.92); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .lux-orb, .lux-panel, .lux-grid li, .lux-overlay, .ocean-raider-flag, .ocean-raider-coins i { animation: none !important; }
+  .fleet-ship.ship-hit .ship-bob { animation: none; }
+}
+
+/* ── الدرع في المتجر: أكبر وأوضح وظاهر دائمًا ── */
+.store-product.item-card .product-art:has(.shield-showcase) { height: 9.5rem !important; }
+.shield-showcase { --sh: #7fd8ff; isolation: isolate; }
+.shield-showcase-t1 { --sh: #c8a26a; }
+.shield-showcase-t2 { --sh: #9fd3ff; }
+.shield-showcase-t3 { --sh: #6ff0ff; }
+.shield-showcase-t4 { --sh: #ff9d4d; }
+.shield-showcase-t5 { --sh: #ffe066; }
+.shield-showcase::before {
+  content: ""; position: absolute; inset: 8% 6% 4%; z-index: 0; border-radius: 50% 50% 40% 40%;
+  background: radial-gradient(60% 55% at 50% 60%, color-mix(in oklab, var(--sh) 40%, transparent), transparent 70%);
+  filter: blur(6px); animation: shield-aura 2.4s ease-in-out infinite alternate;
+}
+.shield-showcase-ship { width: 74% !important; bottom: 16% !important; z-index: 1; }
+.shield-veil-show { z-index: 2; }
+.shield-veil-show svg, .fleet-shield svg {
+  filter: drop-shadow(0 0 5px var(--sh, #7fd8ff)) drop-shadow(0 0 14px color-mix(in oklab, var(--sh, #7fd8ff) 60%, transparent)) brightness(1.3) saturate(1.35);
+}
+.shield-showcase-badge {
+  position: absolute; top: 0.35rem; inset-inline-start: 0.35rem; z-index: 3; padding: 0.05rem 0.45rem; border-radius: 99px;
+  font-size: 0.65rem; font-weight: 900; color: #0b1222; background: var(--sh); box-shadow: 0 0 10px var(--sh);
+}
+@keyframes shield-aura { from { opacity: 0.55; transform: scale(0.96); } to { opacity: 1; transform: scale(1.04); } }
+
+/* ── استوديو الأسعار (الأدمن) ── */
+.price-studio { display: grid; gap: 0.7rem; }
+.price-note { margin: 0; font-size: 0.8rem; color: #b9c6e4; }
+.price-tabs { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.price-tabs button { padding: 0.35rem 0.8rem; border-radius: 99px; font-weight: 800; font-size: 0.8rem; color: #ffe7a3; background: rgba(255, 215, 122, 0.08); border: 1px solid rgba(255, 215, 122, 0.4); cursor: pointer; }
+.price-tabs button.on { color: #231604; background: linear-gradient(135deg, #f4d18a, #d5a344); }
+.price-search { display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.7rem; border-radius: 0.7rem; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.12); color: #c9d3ea; }
+.price-search input { flex: 1; background: transparent; border: 0; outline: none; color: #fff; font-size: 16px; }
+.price-list { display: grid; gap: 0.45rem; }
+.price-row { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr) 6.5rem 2.4rem auto 3.6rem; align-items: center; gap: 0.5rem; padding: 0.5rem; border-radius: 0.8rem; background: rgba(8, 14, 30, 0.7); border: 1px solid rgba(255, 215, 122, 0.22); }
+.price-row.is-hidden { opacity: 0.55; }
+.price-art { width: 3.4rem; height: 3.4rem; display: grid; place-items: center; overflow: hidden; border-radius: 0.6rem; background: rgba(255, 255, 255, 0.04); }
+.price-art > * { width: 100%; height: 100%; object-fit: contain; min-height: 0 !important; }
+.price-info { min-width: 0; }
+.price-info strong { display: block; font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.price-info small { font-size: 0.68rem; color: #93a3c8; }
+.price-input { width: 100%; padding: 0.4rem 0.5rem; border-radius: 0.5rem; background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(120, 200, 255, 0.35); color: #fff; font-size: 16px; text-align: center; }
+.price-cur, .price-save { display: grid; place-items: center; height: 2.2rem; border-radius: 0.55rem; cursor: pointer; font-weight: 800; }
+.price-cur { color: #ffd77a; background: rgba(255, 215, 122, 0.1); border: 1px solid rgba(255, 215, 122, 0.4); }
+.price-save { color: #231604; background: linear-gradient(135deg, #f4d18a, #d5a344); border: 0; }
+.price-save:disabled { filter: grayscale(0.8) brightness(0.7); cursor: not-allowed; }
+.price-hide { display: flex; align-items: center; gap: 0.25rem; font-size: 0.72rem; color: #c9d3ea; }
+.price-err { grid-column: 1 / -1; margin: 0; color: #ff9a8a; font-size: 0.75rem; }
+@media (max-width: 560px) {
+  .price-row { grid-template-columns: 3rem minmax(0, 1fr) 5.5rem 2.2rem; }
+  .price-hide, .price-row > span:nth-child(5) { grid-column: 2; }
+  .price-save { grid-column: 3 / 5; }
+}
