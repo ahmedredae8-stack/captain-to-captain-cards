@@ -425,6 +425,27 @@ export function royaleScript(seats: RoyaleSeat[], selfId: string): string {
     var nonMeSeats = SEATS.filter(function(s){ return !s.me && s.id !== SELF_ID; });
     var totalCount = Math.max(1, nonMeSeats.length);
 
+    // مواقع البداية: كل قبطان على حافة البحر بزاوية خاصة به (نفس الترتيب عند كل اللاعبين)،
+    // فتبدأ كل سفينة بعيدة جدًا عن أعدائها بدل أن يبدأ الجميع من المركز فوق بعض.
+    var ARENA_R = (typeof CFG !== "undefined" && CFG && CFG.arena) ? CFG.arena : 330;
+    var SPAWN_R = ARENA_R * 0.92;
+    var seatCount = Math.max(2, SEATS.length);
+    function spawnOf(seat){
+      var i = Math.max(0, SEATS.indexOf(seat));
+      var a = (i / seatCount) * Math.PI * 2 + Math.PI / 2;
+      var x = Math.cos(a) * SPAWN_R, z = Math.sin(a) * SPAWN_R;
+      return { x: x, z: z, yaw: Math.atan2(-x, -z) };
+    }
+    try {
+      if(mySeat && typeof W !== "undefined" && W && W.ship && W.ship.pos) {
+        var mine = spawnOf(mySeat);
+        W.ship.pos.set(mine.x, 0, mine.z);
+        W.ship.yaw = mine.yaw;
+        if(W.aim) W.aim.yaw = mine.yaw;
+        if(root && root.position) root.position.set(mine.x, root.position.y, mine.z);
+      }
+    } catch(e) { /* إن لم تتوفر حالة السفينة نبقى على الافتراضي */ }
+
     nonMeSeats.forEach(function(s, idx){
       var maxHp = 350;
       var shipMesh = new THREE.Group();
@@ -440,10 +461,10 @@ export function royaleScript(seats: RoyaleSeat[], selfId: string): string {
       shipMesh.add(bb);
       shipMesh.userData.billboard = bb;
 
-      var angle = (idx / totalCount) * Math.PI * 2;
-      var dist = 280 + (idx % 3) * 70;
-      var initX = Math.cos(angle) * dist;
-      var initZ = Math.sin(angle) * dist;
+      var sp = spawnOf(s);
+      var angle = Math.atan2(sp.z, sp.x);
+      var initX = sp.x;
+      var initZ = sp.z;
 
       shipMesh.position.set(initX, 0, initZ);
       sScene.add(shipMesh);
@@ -457,7 +478,7 @@ export function royaleScript(seats: RoyaleSeat[], selfId: string): string {
         alive: true,
         hp: maxHp,
         maxHp: maxHp,
-        yaw: angle + Math.PI,
+        yaw: sp.yaw,
         speed: 16,
         steer: 0,
         fireCd: 3 + Math.random() * 4,
