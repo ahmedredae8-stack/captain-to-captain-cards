@@ -7,13 +7,21 @@
  *   fx.setWeather({ rain: .6, lightning: true, auto: false });
  *   fx.setQuality('high');                // 'low' | 'high'
  *
- * Back canvas  (under the ships): heat haze, sun rays, moon, stars, birds, water glitter/reflections,
+ * Back canvas  (under the ships): sun rays, moon, stars, birds, water glitter/reflections,
  *                                 windows, fire light, smoke, flames, far embers, sea-specific sky effects.
  * Front canvas (over the ships) : ash/snow/dust, near sparks, rain, ripples, fog, darkening, lightning.
  *
  * All coordinates in the config are 0..1 relative to the 1080x1935 background and are mapped with the
  * same "background-size: cover; background-position: center" rule as the background itself.
  * setWeather({ lightning: 'now' }) fires a single strike immediately (used by the preview button).
+ *
+ * v2 (اللعبة):
+ *  - أُزيل «التموج الحراري» نهائياً: كان يعيد رسم أجزاء من الخلفية مزاحة فتظهر نسخة شبحية من البيت
+ *    ومصنع السفن فوق الجبال/الأهرامات.
+ *  - انعكاسات النوافذ والنار تُحسب تلقائياً: تظهر فقط على الماء الموجود مباشرة تحت مصدر الضوء،
+ *    بدل قائمة water.reflections الثابتة (كانت نفس الإحداثيات لكل البحار فتقع تحت الجبال).
+ *  - في حالات الاحتراق: البيوت نفسها تشتعل (لهب ودخان من مواضع النوافذ) والنوافذ تتوهج بلون النار.
+ *  - occlude(ctx): دالة اختيارية تُستدعى بعد رسم الطبقة الخلفية لمسح أماكن السفن، فلا يُرسم انعكاس أو لمعان فوقها.
  */
 const BW = 1080, BH = 1935, TAU = Math.PI * 2;
 const MODES = ['day', 'night', 'burned-day', 'burned-night'];
@@ -93,7 +101,7 @@ function loadImg(src, cors) {
   return p;
 }
 
-export function createSeaFx({ backCanvas, frontCanvas, onThunder } = {}) {
+export function createSeaFx({ backCanvas, frontCanvas, onThunder, occlude } = {}) {
   const bx = backCanvas.getContext('2d'), fx = frontCanvas.getContext('2d');
   let cfg = null, mode = 'day', quality = 'high', dead = false, paused = false, raf = 0, last = 0, T = 0, sceneId = 0;
   let L = { w: 1, h: 1, dpr: 1, s: 1, ox: 0, oy: 0, u: 1 };
@@ -107,7 +115,8 @@ export function createSeaFx({ backCanvas, frontCanvas, onThunder } = {}) {
   let M = null;                       // water mask {wm,mw,mh}
   let waterPts = [];                  // flat [x,y,...] image fractions
   const bgs = {};                     // mode -> HTMLImageElement
-  let skyPath = null, stars = [], glitter = [], reflDash = [], birds = null, spec = null, clusters = [];
+  let skyPath = null, stars = [], glitter = [], reflDash = [], birds = null, spec = null;
+  let firePts = [], smokePts = [];      // نقاط النار والدخان (من الإعدادات + البيوت المشتعلة)
   const flames = [], embersB = [], embersF = [], smokes = [], rainL = [[], [], []], ripples = [], ash = [], bolts = { list: [], flash: 0, seq: [], next: 8 }, thunderQ = [], fogB = [];
   let fireAcc = [], smokeAcc = [];
 
@@ -187,20 +196,27 @@ export function createSeaFx({ backCanvas, frontCanvas, onThunder } = {}) {
       const k = ((r() * waterPts.length / 2) | 0) * 2, x = waterPts[k], y = waterPts[k + 1], d = Math.hypot(x - gl.x, (y - gl.y) * .8) / gl.r, w = Math.exp(-d * d * .7);
       if (r() > w * .9 + .06) continue; glitter.push({ x, y, ph: r() * TAU, f: 1 + r() * 2.6, s: .6 + r() * 1.2, w }); i++;
     }
-    // reflection dashes (restricted to water)
+    // نقاط النار: من الإعدادات + لهب يخرج من البيوت نفسها (مواضع النوافذ) في حالات الاحتراق
+    firePts = cfg.fire.points.slice(); smokePts = cfg.fire.smoke.slice();
+    (cfg.windows || []).forEach((win, i) => {
+      if (isWater(win.x, win.y)) return;
+      const size = clamp(Math.max(win.w, win.h) * .95, .012, .032);
+      firePts.push({ x: win.x, y: win.y + win.h * .45, size, intensity: .62 + r() * .3, house: true });
+      if (i % 2 === 0) smokePts.push({ x: win.x, y: win.y - win.h, size: size * 1.6, intensity: .55 });
+    });
+    // الانعكاسات: فقط على الماء الموجود مباشرة تحت مصدر الضوء (لا انعكاس فوق اليابسة أو تحت الجبال)
     reflDash = [];
-    for (const it of cfg.water.reflections) for (let i = 0, g = 0; i < 16 && g < 200; g++) {
-      const x = it.x + (r() - .5) * it.w, y = it.y + (r() - .5) * it.h; if (!isWater(x, y)) continue;
-      reflDash.push({ it, x, y, w: .012 + r() * .03, ph: r() * TAU, f: .6 + r() * 1.4 }); i++;
-    }
-    // fire clusters for heat haze
-    clusters = []; const grid = {};
-    for (const p of cfg.fire.points) { if (p.lava) continue; const k = ((p.x / .14) | 0) + ',' + ((p.y / .14) | 0); (grid[k] = grid[k] || []).push(p); }
-    for (const k in grid) { const a = grid[k]; let x0 = 9, x1 = -9, y0 = 9, y1 = -9, w = 0; for (const p of a) { x0 = Math.min(x0, p.x - p.size); x1 = Math.max(x1, p.x + p.size); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); w += p.size * p.intensity; } clusters.push({ x0: x0 - .02, x1: x1 + .02, y0: y0 - .13, y1: y1 + .01, w }); }
-    clusters.sort((a, b) => b.w - a.w); clusters = clusters.slice(0, 4);
+    const addRefl = (sx, sy, sw, color, source) => {
+      let wy = -1; for (let y = sy + .004; y < sy + .09; y += .002) if (isWater(sx, y) && isWater(sx, y + .006)) { wy = y; break; }
+      if (wy < 0) return;
+      const it = { color, source };
+      for (let i = 0, g = 0; i < 7 && g < 60; g++) { const x = sx + (r() - .5) * sw * 2.2, y = wy + r() * .03 + i * .002; if (!isWater(x, y)) continue; reflDash.push({ it, x, y, w: sw * (.5 + r() * .9) + .004, ph: r() * TAU, f: .6 + r() * 1.4 }); i++; }
+    };
+    for (const win of cfg.windows || []) addRefl(win.x, win.y, Math.max(win.w, .012), win.color, 'window');
+    for (const p of firePts) if (!p.lava && !p.shore) addRefl(p.x, p.y, p.size, [255, 150, 70], 'fire');
     // clear pools
     flames.length = embersB.length = embersF.length = smokes.length = ripples.length = ash.length = 0; rainL.forEach(a => (a.length = 0)); thunderQ.length = 0; bolts.list.length = 0;
-    fireAcc = cfg.fire.points.map(() => 0); smokeAcc = cfg.fire.smoke.map(() => 0);
+    fireAcc = firePts.map(() => 0); smokeAcc = smokePts.map(() => 0);
     fogB.length = 0; for (let i = 0; i < 9; i++) fogB.push({ x: r(), y: .3 + r() * .5, s: .6 + r() * .8, v: .004 + r() * .008, a: .5 + r() * .5 });
     birds = { list: [], timer: rnd(.5, 3) };
     spec = buildSpecial(cfg.special, r);
@@ -215,30 +231,6 @@ export function createSeaFx({ backCanvas, frontCanvas, onThunder } = {}) {
   };
   const wind = () => { const w = cfg.wind || { dir: .4, strength: .5 }; return w.dir * w.strength * (.75 + .5 * n2(T * .12, 7.3)); };
   const flick = () => clamp(.55 + .6 * (n2(T * 8, 1.7) * .6 + n2(T * 17, 4.2) * .4), .45, 1.1);
-
-  /* ---- heat haze: re-draws the background in displaced strips over a feathered region ---- */
-  let hz = null, hzx = null;
-  function haze(rc, amp, speed, mode) {
-    const bg = bgs[bgKey()]; if (!bg || reduced) return;
-    const rx = X(rc.x0), ry = Y(rc.y0), rw = X(rc.x1) - rx, rh = Y(rc.y1) - ry; if (rw < 6 || rh < 6) return;
-    const hs = L.dpr, cw = Math.ceil(rw * hs), ch = Math.ceil(rh * hs);
-    if (!hz) { hz = mkCanvas(1, 1); hzx = hz.getContext('2d'); }
-    if (hz.width !== cw || hz.height !== ch) { hz.width = cw; hz.height = ch; }
-    hzx.globalCompositeOperation = 'source-over'; hzx.clearRect(0, 0, cw, ch);
-    const st = 3, n = Math.ceil(rh / st);
-    for (let i = 0; i < n; i++) {
-      const f = i / n, dx = (Math.sin(i * .62 + T * speed) + .6 * Math.sin(i * .27 - T * speed * 1.37)) * amp * L.s * (mode === 'v' ? (1 - f * .5) : 1);
-      hzx.drawImage(bg, (rx - L.ox - dx) / L.s, (ry + i * st - L.oy) / L.s, rw / L.s, (st + 1) / L.s, 0, i * st * hs, cw, (st + 1) * hs);
-    }
-    hzx.globalCompositeOperation = 'destination-in';
-    let g = hzx.createLinearGradient(0, 0, 0, ch);
-    if (mode === 'v') { g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.5, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); }
-    else { g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.3, 'rgba(0,0,0,1)'); g.addColorStop(.7, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); }
-    hzx.fillStyle = g; hzx.fillRect(0, 0, cw, ch);
-    g = hzx.createLinearGradient(0, 0, cw, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.38, 'rgba(0,0,0,1)'); g.addColorStop(.62, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-    hzx.fillStyle = g; hzx.fillRect(0, 0, cw, ch);
-    bx.globalCompositeOperation = 'source-over'; bx.globalAlpha = .4; bx.drawImage(hz, rx, ry, rw, rh); bx.globalAlpha = 1;
-  }
 
   /* ---- sun / moon / stars / birds ---- */
   function drawSun(w) {
@@ -310,7 +302,7 @@ export function createSeaFx({ backCanvas, frontCanvas, onThunder } = {}) {
       bx.fillRect(px - r * 2.2, py - .5 * L.s, r * 4.4, 1.1 * L.s + .3); bx.fillRect(px - .5 * L.s, py - r, 1.1 * L.s + .3, r * 2);
       bx.globalAlpha *= .5; bx.beginPath(); bx.arc(px, py, r * .5 + .4, 0, TAU); bx.fill();
     }
-    if (w.fire > .02) for (const p of cfg.fire.points) {
+    if (w.fire > .02) for (const p of firePts) {
       if (!p.shore || !isWater(p.rx, p.ry + .008)) continue;
       const px = X(p.rx), py = Y(p.ry), sz = p.size * L.u;
       for (let k = 0; k < 6; k++) { const ww = sz * (1.6 - k * .18) * (.7 + .5 * n2(T * 3 + k + p.x * 40, 2)), yy = py + k * sz * .34 + Math.sin(T * 2.4 + k + p.x * 30) * sz * .08; bx.globalAlpha = clamp(w.fire * p.intensity * (.5 - k * .06) * (.6 + .4 * fl) * (1 - .5 * w.rn), 0, 1); bx.fillStyle = k < 2 ? '#ffb24a' : '#ff6a22'; bx.fillRect(px + Math.sin(T * 1.7 + k * 1.3) * sz * .3 - ww / 2, yy, ww, 1.8 * L.s + .4); }
@@ -340,11 +332,10 @@ export function createSeaFx({ backCanvas, frontCanvas, onThunder } = {}) {
       const px = X(win.x), py = Y(win.y), ww = win.w * L.u, hh = win.h * L.u, gr = Math.max(ww, hh) * (w.winFire > .5 ? 3.4 : 5.5);
       bx.globalAlpha = clamp(a * .55, 0, 1); bx.drawImage(glow(c[0], c[1], c[2]), px - gr, py - gr, gr * 2, gr * 2);
       bx.globalAlpha = clamp(a * .3, 0, 1); bx.fillStyle = `rgb(${c[0]},${Math.min(255, c[1] + 30)},${Math.min(255, c[2] + 20)})`; bx.beginPath(); bx.ellipse(px, py, ww * .4, hh * .4, 0, 0, TAU); bx.fill();
-      bx.globalAlpha = clamp(a * .14, 0, 1); bx.drawImage(glow(c[0], c[1], c[2]), px - gr * 1.4, py + hh * .6, gr * 2.8, gr * 1.2);
     });
   }
   function drawFireLight(w) {
-    if (w.fire < .02) return; bx.globalCompositeOperation = 'lighter'; const fl = flick(), pts = cfg.fire.points; const k = w.n * .75 + w.day * .1;
+    if (w.fire < .02) return; bx.globalCompositeOperation = 'lighter'; const fl = flick(), pts = firePts; const k = w.n * .75 + w.day * .1;
     for (let i = 0; i < pts.length; i += (quality === 'low' ? 2 : 1)) {
       const p = pts[i]; if (p.lava) continue; const px = X(p.x), py = Y(p.y), r = p.size * L.u * (5.5 + 2.5 * n2(T * 5 + i, 2)) * (.85 + .3 * fl);
       bx.globalAlpha = clamp(.07 * k * p.intensity * w.fire * (.7 + .5 * n2(T * 6 + i * 2.7, 4)), 0, 1); bx.drawImage(glow(255, 118, 38), px - r, py - r, r * 2, r * 2);
@@ -353,7 +344,7 @@ export function createSeaFx({ backCanvas, frontCanvas, onThunder } = {}) {
 
   /* ---- fire / smoke / embers ---- */
   function stepFire(dt, w) {
-    const pts = cfg.fire.points, cap = Math.floor(520 * Qf()), u = L.u, wd = wind();
+    const pts = firePts, cap = Math.floor(520 * Qf()), u = L.u, wd = wind();
     if (w.fire > .02) for (let i = 0; i < pts.length; i++) {
       const p = pts[i]; if (p.lava) continue; fireAcc[i] += dt * (p.shore ? 9 : 22) * Math.pow(p.size / .04, .8) * p.intensity * w.fire * Qf() * cfg.fire.flameScale;
       while (fireAcc[i] >= 1) { fireAcc[i]--; if (flames.length >= cap) { fireAcc[i] = 0; break; } const rr = p.size * u * rnd(.12, .22); flames.push({ x: X(p.x) + rnd(-.5, .5) * p.size * u * .7, y: Y(p.y) + rnd(-.1, .15) * p.size * u, vy: -rnd(.55, 1.15) * p.size * u * 1.6, r: rr, age: 0, life: rnd(.45, .95), sd: rnd(0, 100) }); }
@@ -369,7 +360,7 @@ export function createSeaFx({ backCanvas, frontCanvas, onThunder } = {}) {
     }
     for (const arr of [embersB, embersF]) for (let i = arr.length - 1; i >= 0; i--) { const e = arr[i]; e.age += dt; if (e.age > e.life) { arr[i] = arr[arr.length - 1]; arr.pop(); continue; } e.y += e.vy * dt; e.x += (e.vx + Math.sin(T * 3 + e.ph) * .018 * u) * dt; }
     // smoke
-    const scap = Math.floor(90 * Qf()), sm = cfg.fire.smoke;
+    const scap = Math.floor(90 * Qf()), sm = smokePts;
     if (w.smoke > .02) for (let i = 0; i < sm.length; i++) {
       smokeAcc[i] += dt * 2.5 * sm[i].intensity * w.smoke * Qf();
       while (smokeAcc[i] >= 1) { smokeAcc[i]--; if (smokes.length >= scap) { smokeAcc[i] = 0; break; } const s = sm[i]; smokes.push({ x: X(s.x) + rnd(-.01, .01) * u, y: Y(s.y), vy: -rnd(.018, .04) * u, r0: s.size * u * rnd(.45, .7), age: 0, life: rnd(8, 13), sd: rnd(0, 50), v: (Math.random() * 2) | 0, dark: Math.random() < .55 ? 1 : 0, a: s.intensity }); }
@@ -386,7 +377,7 @@ export function createSeaFx({ backCanvas, frontCanvas, onThunder } = {}) {
     }
     if (w.n > .2) { bx.globalCompositeOperation = 'lighter'; for (const p of smokes) { const k = p.age / p.life; if (k > .4) continue; const r = p.r0 * (1 + k * 3.2); bx.globalAlpha = clamp((1 - k / .4) * .35 * w.n * w.smoke, 0, 1); bx.drawImage(P.lit[p.v], p.x - r, p.y - r * .85, r * 2, r * 1.7); } }
     // flames: sculpted tongues (saturated, source-over) that morph between two shapes + hot additive core
-    const tg = tongues(), pts = cfg.fire.points, u = L.u, nMax = quality === 'low' ? 2 : 3;
+    const tg = tongues(), pts = firePts, u = L.u, nMax = quality === 'low' ? 2 : 3;
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i]; if (p.lava || (!p.shore && i % 2 && quality === 'low')) continue; const px = X(p.x), py = Y(p.y), sz = p.size * u, F = w.fire; if (F < .02) continue;
       bx.globalCompositeOperation = 'lighter'; bx.globalAlpha = clamp(.1 * p.intensity * F, 0, 1); bx.drawImage(glow(200, 60, 15), px - sz * 1.8, py - sz * 1.1, sz * 3.6, sz * 2);
@@ -428,7 +419,7 @@ export function createSeaFx({ backCanvas, frontCanvas, onThunder } = {}) {
       };
     } else if (T0 === 'mirage-sandstorm') {
       const gust = { t: rnd(3, 8), act: 0, pts: [] };
-      S.back = (dt, w) => { const k = w.day * (1 - .4 * w.b) * (1 - .6 * w.rn); if (k < .05) return; haze({ x0: sp.mirage.x0, x1: sp.mirage.x1, y0: sp.mirage.y0, y1: sp.mirage.y1 }, sp.mirage.amp * k, 2.6, 'h'); bx.globalCompositeOperation = 'lighter'; bx.globalAlpha = .06 * k; bx.fillStyle = '#fff3d0'; for (let i = 0; i < 4; i++) { const yy = Y(sp.mirage.y0 + (i + .5) / 4 * (sp.mirage.y1 - sp.mirage.y0)) + Math.sin(T * 1.4 + i * 2) * 2; bx.fillRect(X(sp.mirage.x0), yy, X(sp.mirage.x1) - X(sp.mirage.x0), 1.4 * L.s); } };
+      S.back = (dt, w) => { const k = w.day * (1 - .4 * w.b) * (1 - .6 * w.rn); if (k < .05) return; bx.globalCompositeOperation = 'lighter'; bx.globalAlpha = .06 * k; bx.fillStyle = '#fff3d0'; for (let i = 0; i < 4; i++) { const yy = Y(sp.mirage.y0 + (i + .5) / 4 * (sp.mirage.y1 - sp.mirage.y0)) + Math.sin(T * 1.4 + i * 2) * 2; bx.fillRect(X(sp.mirage.x0), yy, X(sp.mirage.x1) - X(sp.mirage.x0), 1.4 * L.s); } };
       S.front = (dt, w) => {
         gust.t -= dt; if (gust.t <= 0 && !gust.act) { gust.act = sp.gust.duration; gust.d = sp.gust.duration; gust.pts = Array.from({ length: Math.floor(sp.gust.count * q()) }, () => ({ x: rnd(-.2, .5), y: rnd(.22, .85), v: rnd(.35, .8), l: rnd(.02, .07) })); }
         if (!gust.act) return; gust.act -= dt; const env = Math.pow(Math.sin(Math.PI * clamp(1 - gust.act / gust.d, 0, 1)), 1.5); if (gust.act <= 0) { gust.act = 0; gust.t = rnd(sp.gust.everyMin, sp.gust.everyMax); return; }
@@ -472,7 +463,7 @@ export function createSeaFx({ backCanvas, frontCanvas, onThunder } = {}) {
       const sh = { t: rnd(3, 7), a: 0, x: 0, y: 0, dx: 0, dy: 0, d: .8 }, dust = Array.from({ length: 36 }, () => ({ x: rnd(.02, .6), y: rnd(.22, .5), ph: rnd(0, TAU), f: rnd(.6, 1.8) }));
       S.back = (dt, w) => {
         const dk = w.day * (1 - .5 * w.b) * (1 - .6 * w.rn);
-        if (dk > .05) { haze({ x0: sp.shimmer.x0, x1: sp.shimmer.x1, y0: sp.shimmer.y0, y1: sp.shimmer.y1 }, sp.shimmer.amp * dk, 2.2, 'h'); bx.globalCompositeOperation = 'lighter'; for (const d of dust) { if (isWater(d.x, d.y)) continue; const b = Math.pow(Math.max(0, Math.sin(T * d.f + d.ph)), 12); if (b < .05) continue; bx.globalAlpha = clamp(b * dk * .8, 0, 1); bx.fillStyle = '#fff0b8'; const z = 2.2 * L.s; bx.fillRect(X(d.x) - z, Y(d.y) - .5, z * 2, 1); bx.fillRect(X(d.x) - .5, Y(d.y) - z, 1, z * 2); } }
+        if (dk > .05) { bx.globalCompositeOperation = 'lighter'; for (const d of dust) { if (isWater(d.x, d.y)) continue; const b = Math.pow(Math.max(0, Math.sin(T * d.f + d.ph)), 12); if (b < .05) continue; bx.globalAlpha = clamp(b * dk * .8, 0, 1); bx.fillStyle = '#fff0b8'; const z = 2.2 * L.s; bx.fillRect(X(d.x) - z, Y(d.y) - .5, z * 2, 1); bx.fillRect(X(d.x) - .5, Y(d.y) - z, 1, z * 2); } }
         const nk = w.n * (1 - w.b) * (1 - .8 * w.rn); if (nk < .03) return; bx.globalCompositeOperation = 'lighter'; const ac = sp.aura.color;
         for (const p of sp.aura.points) { const r = L.u * .05, px = X(p[0]), py = Y(p[1]); bx.globalAlpha = clamp(.28 * nk * (.7 + .3 * Math.sin(T * .9 + p[0] * 20)), 0, 1); bx.drawImage(glow(ac[0], ac[1], ac[2]), px - r, py - r, r * 2, r * 2); }
         sh.t -= dt; if (sh.t <= 0 && sh.a <= 0) { sh.a = sh.d; sh.x = rnd(.1, .8); sh.y = rnd(.02, .12); const an = rnd(.35, .75) * (Math.random() < .5 ? 1 : -1) + Math.PI / 2; sh.dx = Math.cos(an); sh.dy = Math.sin(an); sh.t = rnd(sp.shooting.everyMin, sp.shooting.everyMax); }
@@ -483,7 +474,7 @@ export function createSeaFx({ backCanvas, frontCanvas, onThunder } = {}) {
       S.back = (dt, w) => {
         bx.globalCompositeOperation = 'lighter'; const lc = sp.lavaGlow.color;
         for (const c of sp.craters) { const px = X(c.x), py = Y(c.y), r = L.u * .1 * c.size * (.85 + .3 * n2(T * 1.3 + c.x * 9, 3)); bx.globalAlpha = clamp((.32 + .18 * w.b) * (1 - .4 * w.rn), 0, 1); bx.drawImage(glow(lc[0], lc[1], lc[2]), px - r, py - r, r * 2, r * 2); }
-        const k = (.35 + .35 * w.n + .2 * w.b) * (1 - .4 * w.rn), pts = cfg.fire.points;
+        const k = (.35 + .35 * w.n + .2 * w.b) * (1 - .4 * w.rn), pts = firePts;
         for (let i = 0; i < pts.length; i++) { const p = pts[i]; if (!p.lava) continue; const r = L.u * .03 * (.8 + .5 * n2(T * 1.6 + i, 2)), px = X(p.x), py = Y(p.y); bx.globalAlpha = clamp(k * p.intensity * (.5 + .5 * n2(T * .9 + i * 3, 1)), 0, 1); bx.drawImage(glow(lc[0], lc[1], lc[2]), px - r, py - r, r * 2, r * 2); }
         eT.t -= dt; if (eT.t <= 0) { eT.t = rnd(er.everyMin, er.everyMax); const c = sp.craters[(Math.random() * sp.craters.length) | 0], n = Math.floor(er.count * q() * c.size) + 4; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + rnd(-.65, .65), v = rnd(.22, .55) * c.size * L.u; bombs.push({ x: X(c.x), y: Y(c.y), vx: Math.cos(a) * v + wind() * L.u * .05, vy: Math.sin(a) * v, age: 0, life: rnd(1.6, 3.2), s: rnd(1.2, 3) }); } }
         for (let i = bombs.length - 1; i >= 0; i--) { const b = bombs[i]; b.age += dt; if (b.age > b.life) { bombs.splice(i, 1); continue; } b.vy += er.gravity * L.u * dt; b.x += b.vx * dt; b.y += b.vy * dt; const a = 1 - b.age / b.life; bx.globalAlpha = clamp(a, 0, 1); bx.fillStyle = `rgb(255,${120 + a * 100 | 0},40)`; bx.beginPath(); bx.arc(b.x, b.y, b.s * L.s * 1.6, 0, TAU); bx.fill(); bx.globalAlpha = a * .5; bx.strokeStyle = 'rgba(255,140,50,.8)'; bx.lineWidth = b.s * L.s; bx.beginPath(); bx.moveTo(b.x, b.y); bx.lineTo(b.x - b.vx * .05, b.y - b.vy * .05); bx.stroke(); }
@@ -582,10 +573,10 @@ export function createSeaFx({ backCanvas, frontCanvas, onThunder } = {}) {
     for (const [c] of [[bx], [fx]]) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, c.canvas.width, c.canvas.height); c.setTransform(L.dpr, 0, 0, L.dpr, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
     stepFire(dt, w);
     // ---- back layer ----
-    if (w.fire > .05 && quality === 'high') for (const c of clusters) haze(c, 3.2 * w.fire, 5, 'v');
     spec.back(dt, w);
     drawSun(w); drawMoon(w); drawStars(w); drawBirds(dt, w); drawWater(w); drawWindows(w); drawFireLight(w); drawFire(w);
     bx.globalAlpha = 1; bx.globalCompositeOperation = 'source-over';
+    if (occlude) { bx.save(); bx.globalCompositeOperation = 'destination-out'; try { occlude(bx, L); } catch (e) { /* game callback must not break fx */ } bx.restore(); }
     // ---- front layer ----
     drawFront(dt, w);
     fx.globalAlpha = 1; fx.globalCompositeOperation = 'source-over'; fx.shadowBlur = 0;
