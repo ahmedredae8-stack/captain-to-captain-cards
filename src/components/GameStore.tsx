@@ -6,6 +6,7 @@ import { CAPTAINS } from "@/lib/art";
 import { StoreItemArt } from "@/components/StoreItemArt";
 import { CATEGORY_LABEL, ROLE_ICON, itemsOf, isGear, type StoreCategory, type StoreItem } from "@/lib/storeCatalog";
 import { buyStoreItem, equipGear, useGear } from "@/lib/gear";
+import { useLivePrices, hiddenStoreItems } from "@/lib/livePrices";
 import "@/styles/game-systems.css";
 import { FramesTab } from "@/components/FramesTab";
 
@@ -120,6 +121,7 @@ export function GameStore({
   onSpend?: (kind: "gold" | "gems", amount: number) => boolean;
 }) {
   const resolvedAvatarSrc = avatarUrl || CAPTAINS[Math.abs(avatarIndex) % CAPTAINS.length];
+  const priceVersion = useLivePrices();
   const [tab, setTab] = useState<StoreTab>("ships");
   const [shipOpen, setShipOpen] = useState<LiveShip | null>(null);
   const { player } = usePlayer();
@@ -141,8 +143,9 @@ export function GameStore({
   const gear = useGear(playerId ?? player?.id);
   const productItems = useMemo<StoreItem[]>(() => {
     if (tab === "ships" || tab === "worlds" || tab === "frames") return [];
-    return itemsOf(tab as StoreCategory);
-  }, [tab]);
+    return itemsOf(tab as StoreCategory).filter((i) => !hiddenStoreItems.has(i.id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, priceVersion]);
 
   const spend = (kind: "gold" | "gems", amount: number): boolean => {
     if (onSpend) return onSpend(kind, amount);
