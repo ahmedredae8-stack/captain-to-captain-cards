@@ -1,4 +1,4 @@
-/**
+٠/**
  * economy.ts — كل عمليات المال والممتلكات تمر من هنا إلى دوال Supabase (RPC).
  * المتصفح لا يكتب الذهب أو الجواهر أو الممتلكات بنفسه أبداً؛ الخادم يتحقق ويخصم ويمنح في عملية واحدة.
  * يتطلب تشغيل ملف SQL: supabase/migrations/0005_real_economy.sql
@@ -45,83 +45,16 @@ const MESSAGES: Record<string, string> = {
   gift_limit: "وصلت للحد اليومي للهدايا (5 هدايا)",
   unknown_player: "هذا القبطان غير موجود",
   guarded: "حارس يحمي هذه السفينة من السرقة",
+  raid_not_allowed: "النهب متاح فقط لسفينة غارقة أو في رحلة صيد",
+  raider_not_ready: "سفينتك المختارة يجب أن تكون راسية في الميناء وسليمة",
+  not_admin: "هذه العملية للمشرفين فقط",
+  bad_price: "سعر غير صحيح",
+  bad_currency: "عملة غير صحيحة",
+  item_not_found: "المنتج غير موجود",
+  ship_not_found: "السفينة غير موجودة",
+  gems_need_coins: "باقات الجواهر تُباع بالعملات فقط",
 };
 
 /** يحوّل خطأ الخادم لرسالة عربية مفهومة. */
 export function economyError(error: unknown): string {
   const raw = String((error as { message?: string } | null)?.message ?? error ?? "");
-  for (const key of Object.keys(MESSAGES)) if (raw.includes(key)) return MESSAGES[key]!;
-  if (raw.includes("Could not find the function") || raw.includes("PGRST202")) {
-    return "قاعدة البيانات تحتاج تحديث: شغّل ملف 0006_store_gear_crew_fish_tribe.sql في Supabase";
-  }
-  return "تعذّرت العملية، حاول مرة أخرى";
-}
-
-async function call<T>(fn: string, args: Record<string, unknown> = {}, refresh = true): Promise<RpcResult<T>> {
-  const { data, error } = await supabase.rpc(fn as never, args as never);
-  if (error) return { ok: false, error: economyError(error) };
-  if (refresh) void globalRefresh();
-  return { ok: true, data: data as T };
-}
-
-/* ---------------- المستوى والخبرة ---------------- */
-export function levelFromXp(xp: number | null | undefined) {
-  const x = Math.max(0, Number(xp) || 0);
-  const level = Math.floor(Math.sqrt(x / 100)) + 1;
-  const start = 100 * (level - 1) ** 2;
-  const next = 100 * level ** 2;
-  return { level, pct: Math.round(((x - start) / (next - start)) * 100), toNext: next - x };
-}
-
-export const walletOf = (p: Player | null | undefined) => ({
-  gold: Math.max(0, Number(p?.coins) || 0),
-  gems: Math.max(0, Number(p?.gems) || 0),
-});
-
-/* ---------------- الإطارات ---------------- */
-export const buyFrame = (frame: number) => call<{ frame: number }>("buy_frame", { _frame: frame });
-export const equipFrameOnServer = (frame: number) => call<number>("equip_frame", { _frame: frame });
-
-/* ---------------- السفن ---------------- */
-export const buyShip = (shipId: number) => call<{ ship: number }>("buy_ship", { _ship_id: shipId });
-export const equipShip = (shipId: number) => call<number>("equip_ship", { _ship_id: shipId });
-export const upgradeShip = (shipId: number) => call<number>("upgrade_ship", { _ship_id: shipId });
-export const sellShip = (shipId: number) => call<number>("sell_ship", { _ship_id: shipId });
-
-export function ownsShip(p: Player | null | undefined, shipId: number) {
-  return shipId === 1 || (Array.isArray(p?.owned_ships) && p!.owned_ships!.includes(shipId));
-}
-export function equippedShipId(p: Player | null | undefined) {
-  const id = Array.isArray(p?.active_fleet) ? Number(p!.active_fleet![0]) : NaN;
-  return Number.isInteger(id) && id > 0 ? id : 1;
-}
-
-/* ---------------- الصيد وسوق السمك ---------------- */
-export const startFishingTrip = (berth: number) => call<number>("start_fishing_trip", { _berth: berth }, false);
-export const claimFishingTrip = (berth: number) => call<{ id: string; qty: number }[]>("claim_fishing_trip", { _berth: berth });
-export const sellFish = (fishId: string, qty: number) => call<{ gain: number; price: number }>("sell_fish", { _fish_id: fishId, _qty: qty });
-
-export type FishPrices = Record<string, { now: number; base?: number; history: { at: string; price: number }[] }>;
-export const fishMarketPrices = () => call<FishPrices>("fish_market_prices", {}, false);
-
-/* ---------------- المكافآت والمهام ---------------- */
-export const claimDailyReward = () =>
-  call<{ claimed: boolean; streak: number; coins?: number; gems?: number }>("claim_daily_reward");
-export const claimQuest = (questId: string) => call<number>("claim_quest", { _quest: questId });
-
-export function canClaimDaily(p: Player | null | undefined) {
-  if (!p) return false;
-  const today = new Date().toISOString().slice(0, 10);
-  return (p.daily_last ?? "") !== today;
-}
-
-/* ---------------- المحيط: نهب ودعم ---------------- */
-/** يرجع الغنيمة، أو -1 إذا كان حارس يحمي السفينة. */
-export const plunderShip = (me: string, target: string, berth: number) =>
-  call<number>("ocean_plunder", { _attacker: me, _target: target, _berth: berth });
-export const supportShip = (me: string, target: string, berth: number) =>
-  call<number>("ocean_support", { _helper: me, _target: target, _berth: berth }, false);
-
-/* ---------------- القتال الثنائي ---------------- */
-export const recordDuelResult = (foeId: string, won: boolean) =>
-  call<{ rewarded: boolean; coins?: number }>("record_duel_result", { _foe: foeId, _won: won });
