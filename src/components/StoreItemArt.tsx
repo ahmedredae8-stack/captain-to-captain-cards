@@ -5,7 +5,7 @@
  * 3) أيقونة احتياطية
  * منتجات اللمعة تعرض سفينة حية بمحرك اللمعة الذكية بنفس شدة المنتج.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { GameSprite } from "@/components/GameSprite";
 import ShieldOverlay, { type ShieldState } from "@/shields/ShieldOverlay";
 import { CARDS } from "@/components/battle/BattleScreen";
@@ -63,31 +63,38 @@ const SHINE_SAMPLE: Record<string, string> = {
   "3": "/ships/tier-10/level_10_boss_09.png",
 };
 
-const PRODUCT_ART: Record<string, string> = {
-  "net-cotton": "/store-items/net-cotton.png",
-  "net-nylon": "/store-items/net-nylon.png",
-  "net-steel": "/store-items/net-steel.png",
-  "net-golden": "/store-items/net-golden.png",
-  "net-poseidon": "/store-items/net-poseidon.png",
-  "cooler-icebox": "/store-items/cooler-icebox.png",
-  "cooler-wood": "/store-items/cooler-wood.png",
-  "cooler-fridge": "/store-items/cooler-fridge.png",
-  "cooler-royal": "/store-items/cooler-royal.png",
-  "crew-navigator": "/store-items/crew-navigator.png",
-  "crew-fisher-master": "/store-items/crew-fisher-master.png",
-  "crew-guard-elite": "/store-items/crew-guard-elite.png",
-  "gems-150": "/store-items/gems-150.png",
-  "gems-400": "/store-items/gems-400.png",
-  "gems-1000": "/store-items/gems-1000.png",
-  "gems-2500": "/store-items/gems-2500.png",
+/**
+ * صور المنتجات اليدوية: ضع ملف PNG باسم المنتج داخل  public/store-items/
+ *   مثال: public/store-items/net-cotton.png  ← يظهر لمنتج «شبكة قطن»
+ * أي منتج في src/data/store.json يقبل صورة بنفس اسم الـ id.
+ * إذا الملف غير موجود تُستخدم صورة اللعبة الأصلية ثم الأيقونة الاحتياطية، فلا تظهر صورة مكسورة.
+ */
+export const productImagePath = (id: string) => `/store-items/${id}.png`;
+
+/** صورة باقة الجواهر الاحتياطية من أطلس الجواهر (4 صور فقط): كل باقة تأخذ حجم يناسبها. */
+const GEM_ATLAS_INDEX: Record<string, number> = {
+  "gems-10": 0, "gems-30": 1, "gems-75": 1, "gems-150": 2, "gems-400": 2, "gems-1000": 3, "gems-2500": 3,
 };
 
-export function StoreItemArt({ item, art, className }: { item: StoreItem; art: Record<string, string>; className?: string }) {
-  const productArt = PRODUCT_ART[item.id];
-  if (productArt) return <img src={productArt} alt="" loading="lazy" className={className ?? "store-generated-art"} />;
+/** صورة تجرّب المصادر بالترتيب وتنتقل للتالي عند الفشل، ثم تعرض fallback. */
+function ArtChain({ sources, fallback, className }: { sources: string[]; fallback: ReactNode; className?: string | undefined }) {
+  const key = sources.join("|");
+  const [step, setStep] = useState(0);
+  useEffect(() => { setStep(0); }, [key]);
+  const src = sources[step];
+  if (!src) return <>{fallback}</>;
+  return <img key={src} src={src} alt="" loading="lazy" className={className} onError={() => setStep((n) => n + 1)} />;
+}
 
+export function StoreItemArt({ item, art, className }: { item: StoreItem; art: Record<string, string>; className?: string }) {
+  // 1) صورة الأدمن من الاستوديو  2) ملف public/store-items/<id>.png  3) صورة اللعبة/العرض الحي
   const custom = art[`store:${item.id}:idle`];
-  if (custom) return <img src={custom} alt="" loading="lazy" className={className} />;
+  const sources = [custom, productImagePath(item.id)].filter(Boolean) as string[];
+  return <ArtChain sources={sources} className={className ?? "store-generated-art"} fallback={<BuiltInArt item={item} className={className} />} />;
+}
+
+function BuiltInArt({ item, className }: { item: StoreItem; className?: string | undefined }) {
+
 
   if (item.category === "weapon") {
     const card = CARDS.find((c) => c.id === item.art);
@@ -111,7 +118,8 @@ export function StoreItemArt({ item, art, className }: { item: StoreItem; art: R
     );
   }
   if (item.category === "gems") {
-    return <GameSprite atlas="gem" index={Math.min(3, Number(item.art) || 0)} />;
+    return <GameSprite atlas="gem" index={GEM_ATLAS_INDEX[item.id] ?? Math.min(3, Number(item.art) || 0)} />;
   }
-  return <span className="store-icon-art">⚓</span>;
+  const ICON: Partial<Record<StoreItem["category"], string>> = { net: "🕸️", cooler: "🧊", crew: "🧑‍✈️" };
+  return <span className="store-icon-art">{ICON[item.category] ?? "⚓"}</span>;
 }
