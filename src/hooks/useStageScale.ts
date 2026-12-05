@@ -1,43 +1,50 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 /**
- * مسرح اللعبة المرن — نفس المنظر على الهاتف الصغير والتابلت الكبير.
+ * مسرح اللعبة المرن — نفس المنظر الجميل على الهاتف الصغير والتابلت الكبير والكمبيوتر.
  *
- * بدل مسرح ثابت 704×1504 يقصّ أو يترك أشرطة كبيرة، المسرح يأخذ نسبة الشاشة نفسها ضمن حدود آمنة:
- *  - الهاتف الطويل جدًا (أنحف من 0.414): 704×1700 مع أشرطة صغيرة فوق وتحت.
- *  - الهواتف العادية (0.414 → 0.468): العرض 704 والارتفاع يمتد حتى 1700 — يملأ الشاشة.
- *  - الهواتف العريضة والتابلت الصغير (0.468 → 0.62): الارتفاع 1504 والعرض يمتد حتى 932 — يملأ الشاشة.
- *  - التابلت العريض والكمبيوتر (أعرض من 0.62): 932×1504 والأطراف خلفية البحر المموهة (أشرطة أصغر بكثير من قبل).
+ * المسرح «لوحة تصميم» بمقاس منطقي يُكبَّر/يُصغَّر كقطعة واحدة (transform: scale)، فتبقى النسب
+ * بين السفن والهيدر والقائمة السفلية ثابتة على كل الأجهزة. الفرق عن النسخة القديمة:
  *
- * لوحة البحر (صورة البحر + السفن + نقاط الضغط) تُرسم داخل «صندوق المشهد» بنسبة الصورة الأصلية 1428×2560،
- * فتبقى السفن ونقاط اللمس فوق نفس مكانها من البحر مهما تغيّر حجم المسرح.
+ *  1) الهاتف (أنحف من 0.6): عرض اللوحة 640 بدل 704 → كل العناصر أكبر ≈10% فلا تبدو اللعبة
+ *     «مصغرة كوضع سطح المكتب». الارتفاع يتبع نسبة الشاشة فيملأها بلا أشرطة.
+ *  2) التابلت العمودي (0.6 → 0.8): الارتفاع 1504 والعرض يتبع الشاشة حتى 1128 → يملأ التابلت كاملاً
+ *     بلا حواف فارغة، والسفن تُقاس على الارتفاع فلا تتضخم.
+ *  3) الكمبيوتر والتابلت الأفقي: 1128×1504 في المنتصف والأطراف خلفية البحر المموهة.
+ *  4) الحساب يتم «قبل أول رسم» (داخل ref) — هذا يمنع القفزة/التكبير الغريب عند فتح محيط قبطان،
+ *     لأن المسرح كان يُرسم أول إطار بمقياس 1 (ضخم) ثم يصغر.
  *
- * المتغيرات التي يضعها على العنصر المضيف:
- *   --stage-scale  مقياس التكبير    --stage-w / --stage-h   مقاس المسرح بالبكسل
- *   --scene-w / --scene-h  مقاس صندوق المشهد بالبكسل (يغطي المسرح دائمًا)
- *
- * يُرجع ref على شكل دالة: يعمل حتى لو ظهر العنصر بعد أول رسم (مثل محيط القبطان الزائر الذي يُرسم في portal).
+ * المتغيرات على العنصر المضيف (و html كنسخة احتياطية لأي شاشة تُفتح لاحقاً):
+ *   --stage-scale  --stage-w  --stage-h  --scene-w  --scene-h  --stage-px
+ * عدّل PHONE_W لتكبير/تصغير الواجهة على الهواتف (أصغر = عناصر أكبر).
  */
-const SCENE_ASPECT = 1428 / 2560; // عرض/ارتفاع صورة البحر
-const MIN_W = 704, MAX_W = 932;
-const MIN_H = 1504, MAX_H = 1700;
+const PHONE_W = 640;          // عرض لوحة الهاتف (كان 704)
+const BASE_W = 704;           // عرض اللوحة الأصلي الذي صُممت عليه المسارات
+const BASE_H = 1504;          // ارتفاع اللوحة الأصلي
+const MAX_W = 1128;           // أقصى عرض (تابلت 3:4 يمتلئ بالكامل)
+const MIN_PHONE_H = 1180, MAX_PHONE_H = 1720;
+/** نسبة مسافة الإبحار القديمة: --scene-w كان 839.06 على مسرح 704 */
+const SAIL_RATIO = 839.06 / 704;
 
 export type StageSize = { w: number; h: number; scale: number; sceneW: number; sceneH: number };
 
 export function computeStage(screenW: number, screenH: number): StageSize {
   const r = screenW / screenH;
   let w: number, h: number;
-  if (r <= MIN_W / MAX_H) { w = MIN_W; h = MAX_H; }
-  else if (r < MIN_W / MIN_H) { w = MIN_W; h = Math.round(MIN_W / r); }
-  else if (r <= MAX_W / MIN_H) { h = MIN_H; w = Math.round(MIN_H * r); }
-  else { w = MAX_W; h = MIN_H; }
+  if (r < 0.6) {
+    // هاتف عمودي: العرض ثابت والارتفاع يتبع الشاشة (ضمن حدود آمنة)
+    w = r <= 0.5 ? PHONE_W : Math.round(PHONE_W + ((r - 0.5) / 0.1) * (BASE_W - PHONE_W));
+    h = Math.round(Math.min(MAX_PHONE_H, Math.max(MIN_PHONE_H, w / r)));
+  } else {
+    // تابلت/كمبيوتر: الارتفاع ثابت والعرض يتبع الشاشة حتى MAX_W
+    h = BASE_H;
+    w = Math.round(Math.min(MAX_W, Math.max(BASE_W, BASE_H * r)));
+  }
   const scale = Math.min(screenW / w, screenH / h);
-  const sceneW = Math.max(w, h * SCENE_ASPECT);
-  const sceneH = sceneW / SCENE_ASPECT;
-  return { w, h, scale, sceneW, sceneH };
+  return { w, h, scale, sceneW: w * SAIL_RATIO, sceneH: h };
 }
 
-/** منع التكبير بإصبعين وبـ Ctrl (النقر المزدوج يمنعه CSS: touch-action: manipulation) داخل شاشة اللعب (حتى لا تصغر اللعبة وتظهر خلفها شاشة بيضاء). */
+/* ── منع تصغير/تكبير صفحة اللعبة (يظهر خلفها أبيض) ─────────────────────── */
 let guards = 0;
 let removeGuards: (() => void) | null = null;
 function installZoomGuards() {
@@ -51,8 +58,16 @@ function installZoomGuards() {
   const stopKeys = (e: KeyboardEvent) => {
     if ((e.ctrlKey || e.metaKey) && ["+", "-", "=", "0", "_"].includes(e.key)) e.preventDefault();
   };
+  // منع النقر المزدوج السريع من تكبير الصفحة على iOS
+  let lastTouch = 0;
+  const stopDoubleTap = (e: TouchEvent) => {
+    const now = Date.now();
+    if (now - lastTouch < 300 && e.cancelable) e.preventDefault();
+    lastTouch = now;
+  };
   document.addEventListener("touchstart", stopMulti, { passive: false });
   document.addEventListener("touchmove", stopMulti, { passive: false });
+  document.addEventListener("touchend", stopDoubleTap, { passive: false });
   document.addEventListener("gesturestart", stopGesture, { passive: false } as AddEventListenerOptions);
   document.addEventListener("gesturechange", stopGesture, { passive: false } as AddEventListenerOptions);
   window.addEventListener("wheel", stopWheel, { passive: false });
@@ -61,6 +76,7 @@ function installZoomGuards() {
     html.classList.remove("game-locked");
     document.removeEventListener("touchstart", stopMulti);
     document.removeEventListener("touchmove", stopMulti);
+    document.removeEventListener("touchend", stopDoubleTap);
     document.removeEventListener("gesturestart", stopGesture);
     document.removeEventListener("gesturechange", stopGesture);
     window.removeEventListener("wheel", stopWheel);
@@ -72,44 +88,60 @@ function uninstallZoomGuards() {
   if (guards === 0 && removeGuards) { removeGuards(); removeGuards = null; }
 }
 
-export function useStageScale() {
-  const [host, setHost] = useState<HTMLDivElement | null>(null);
-  const ref = useCallback((el: HTMLDivElement | null) => setHost(el), []);
+/** مقاس الشاشة الفعلي: نستخدم visualViewport (لا يتأثر بشريط المتصفح) ثم حجم النافذة. */
+function screenSize(host: HTMLElement | null) {
+  const vv = typeof window !== "undefined" ? window.visualViewport : null;
+  // لو المستخدم كبّر الصفحة رغم المنع، نقيس على حجم التخطيط لا على الجزء المكبّر
+  const zoomed = vv && Math.abs(vv.scale - 1) > 0.01;
+  const w = (!zoomed && vv?.width) || host?.clientWidth || window.innerWidth;
+  const h = (!zoomed && vv?.height) || host?.clientHeight || window.innerHeight;
+  return { w: Math.round(w), h: Math.round(h) };
+}
 
-  useEffect(() => {
-    if (!host) return;
+function apply(host: HTMLElement) {
+  const { w, h } = screenSize(host);
+  if (!w || !h) return;
+  const s = computeStage(w, h);
+  if (!Number.isFinite(s.scale) || s.scale <= 0) return;
+  const vars: Record<string, string> = {
+    "--stage-scale": String(s.scale),
+    "--stage-w": `${s.w}px`,
+    "--stage-h": `${s.h}px`,
+    "--scene-w": `${s.sceneW.toFixed(2)}px`,
+    "--scene-h": `${s.sceneH.toFixed(2)}px`,
+    "--stage-px": `${Math.round(s.w * s.scale)}px`,
+  };
+  const root = document.documentElement;
+  for (const [k, v] of Object.entries(vars)) { host.style.setProperty(k, v); root.style.setProperty(k, v); }
+  const ratio = w / h;
+  host.classList.toggle("stage-wide", ratio > 0.62);
+  host.classList.toggle("stage-tablet", ratio >= 0.6 && ratio <= 1 && w >= 600);
+  host.classList.toggle("stage-phone", ratio < 0.6 && w < 560);
+  host.classList.add("stage-ready");
+}
+
+export function useStageScale() {
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const cleanup = useRef<(() => void) | null>(null);
+
+  const ref = useCallback((el: HTMLDivElement | null) => {
+    cleanup.current?.();
+    cleanup.current = null;
+    hostRef.current = el;
+    if (!el || typeof window === "undefined") return;
+
+    // الحساب فوراً قبل أول رسم → لا قفزة ولا تكبير غريب عند فتح الشاشة
+    apply(el);
     installZoomGuards();
 
     let raf = 0;
-    const fit = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        // نستخدم حجم العنصر نفسه (يغطي الشاشة) — وإن كان صفرًا نرجع لحجم نافذة المتصفح
-        const w = host.clientWidth || window.innerWidth;
-        const h = host.clientHeight || window.innerHeight;
-        if (!w || !h) return;
-        const s = computeStage(w, h);
-        if (!Number.isFinite(s.scale) || s.scale <= 0) return;
-        host.style.setProperty("--stage-scale", String(s.scale));
-        host.style.setProperty("--stage-w", `${s.w}px`);
-        host.style.setProperty("--stage-h", `${s.h}px`);
-        host.style.setProperty("--scene-w", `${s.sceneW.toFixed(2)}px`);
-        host.style.setProperty("--scene-h", `${s.sceneH.toFixed(2)}px`);
-        host.style.setProperty("--stage-px", `${Math.round(s.w * s.scale)}px`);
-        const ratio = w / h;
-        host.classList.toggle("stage-wide", ratio > 0.62);
-        host.classList.toggle("stage-phone", ratio <= 0.62 && w < 520);
-        host.classList.add("stage-ready");
-      });
-    };
-
-    fit();
+    const fit = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => apply(el)); };
     const observer = new ResizeObserver(fit);
-    observer.observe(host);
+    observer.observe(el);
     window.addEventListener("resize", fit);
     window.addEventListener("orientationchange", fit);
     window.visualViewport?.addEventListener("resize", fit);
-    return () => {
+    cleanup.current = () => {
       cancelAnimationFrame(raf);
       observer.disconnect();
       window.removeEventListener("resize", fit);
@@ -117,7 +149,9 @@ export function useStageScale() {
       window.visualViewport?.removeEventListener("resize", fit);
       uninstallZoomGuards();
     };
-  }, [host]);
+  }, []);
+
+  useEffect(() => () => { cleanup.current?.(); cleanup.current = null; }, []);
 
   return ref;
 }
