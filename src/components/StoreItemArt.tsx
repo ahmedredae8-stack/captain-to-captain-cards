@@ -50,7 +50,7 @@ function ShieldShowcase({ tier, className }: { tier: 1 | 2 | 3 | 4 | 5; classNam
     <span className={`shield-showcase ${className ?? ""}`}>
       <img src={SHIELD_SAMPLE[tier]} alt="" loading="lazy" className="shield-showcase-ship" />
       <span className={phase === "down" ? "shield-veil shield-veil-down" : "shield-veil shield-veil-up"} key={phase}>
-        <ShieldOverlay tier={tier} state={state} trigger={trigger} impact={{ x: 260, y: 120 }} width="118%" />
+        <ShieldOverlay tier={tier} state={state} trigger={trigger} impact={{ x: 260, y: 120 }} width="132%" style={{ left: "50%", top: "84%", transform: "translate(-50%,-77%)" }} />
       </span>
     </span>
   );
