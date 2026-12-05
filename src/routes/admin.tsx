@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, ShieldAlert, Sparkles, Image, Users, Tag } from "lucide-react";
+import { ArrowRight, ShieldAlert, Sparkles, Image, Users, Tag, CloudRain } from "lucide-react";
 import { PriceStudio } from "@/components/PriceStudio";
+import { WeatherStudio } from "@/components/WeatherStudio";
+import "@/styles/sea-fx.css";
 import "@/styles/ocean-actions.css";
 import { ArtworkStudio } from "@/components/ArtworkStudio";
 import { ShipPackageStudio } from "@/components/ShipPackageStudio";
@@ -26,7 +28,7 @@ export const Route = createFileRoute("/admin")({
 
 function AdminPage() {
   const [ok, setOk] = useState<boolean | null>(null);
-  const [tab, setTab] = useState<"package" | "poses" | "prices" | "requests">("package");
+  const [tab, setTab] = useState<"package" | "poses" | "prices" | "weather" | "requests">("package");
 
   useEffect(() => {
     void isArtworkAdmin()
@@ -73,6 +75,12 @@ function AdminPage() {
                 <Tag size={16} style={{ marginLeft: 6 }} /> أسعار المنتجات والإطارات
               </Button>
               <Button
+                variant={tab === "weather" ? "default" : "secondary"}
+                onClick={() => setTab("weather")}
+              >
+                <CloudRain size={16} style={{ marginLeft: 6 }} /> الطقس والمطر
+              </Button>
+              <Button
                 variant={tab === "requests" ? "default" : "secondary"}
                 onClick={() => setTab("requests")}
               >
@@ -83,6 +91,7 @@ function AdminPage() {
             {tab === "package" && <ShipPackageStudio />}
             {tab === "poses" && <ArtworkStudio />}
             {tab === "prices" && <PriceStudio />}
+            {tab === "weather" && <WeatherStudio />}
             {tab === "requests" && <AiAccessRequests />}
           </>
         ) : (
