@@ -17,7 +17,7 @@ function validateArtworkPath(input: unknown): { path: string } {
 
 export const getPublishedArtworkUrl = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(validateArtworkPath)
+  .validator(validateArtworkPath)
   .handler(async ({ data, context }) => {
     const { data: artwork, error: lookupError } = await context.supabase
       .from("artwork_poses")
