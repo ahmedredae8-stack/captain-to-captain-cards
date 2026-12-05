@@ -35,9 +35,13 @@ export const AT_SEA: ShipState[] = ["sailingOut", "turning", "casting", "fishing
 export const FACING_SHORE: ShipState[] = ["turning", "casting", "fishing", "hauling", "sailingHome"];
 export const BUSY: ShipState[] = ["sailingOut", "turning", "casting", "hauling", "sailingHome"];
 
+/** السفينة الغارقة تبقى غارقة (والجزيرة محترقة إذا غرقت الثلاث) 10 دقائق قبل أن يبدأ التعافي التلقائي — أو حتى تُصلح. */
+export const WRECK_HOLD_MS = 10 * 60_000;
+
 export function effectiveHp(s: Pick<OceanShip, "hp" | "maxHp" | "hpAt">, now = Date.now()): number {
   const max = s.maxHp || 1000;
-  const gained = Math.floor((max * REGEN_PER_MIN * Math.max(0, now - (s.hpAt || now))) / 60000);
+  const from = (s.hpAt || now) + ((s.hp ?? max) <= 0 ? WRECK_HOLD_MS : 0);
+  const gained = Math.floor((max * REGEN_PER_MIN * Math.max(0, now - from)) / 60000);
   return Math.max(0, Math.min(max, (s.hp ?? max) + gained));
 }
 
