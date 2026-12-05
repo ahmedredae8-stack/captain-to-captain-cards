@@ -19,7 +19,7 @@ export type TribeMember = {
   created_at: string;
 };
 
-export type MemberRow = TribeMember & { players: { name: string; avatar_index: number } | null };
+export type MemberRow = TribeMember & { players: { name: string; avatar_index: number; avatar_url?: string | null; frame_index?: number | null } | null };
 
 export const RANKS = ["member", "officer", "leader"] as const;
 export type Rank = (typeof RANKS)[number];
@@ -59,15 +59,23 @@ export async function listMembers(tribeId: string): Promise<MemberRow[]> {
     .order("contribution", { ascending: false });
   const members = data ?? [];
   if (!members.length) return [];
-  const { data: profiles } = await supabase
+  // frame_index موجود في العرض العام منذ ملف 0005 (الأنواع المولّدة أقدم منه)
+  const { data: profiles } = (await (supabase as unknown as { from: (t: string) => any })
     .from("player_public_profiles")
-    .select("id,name,avatar_index")
-    .in("id", members.map((member) => member.player_id));
+    .select("id,name,avatar_index,avatar_url,frame_index")
+    .in("id", members.map((member) => member.player_id))) as {
+    data: { id: string; name: string | null; avatar_index: number | null; avatar_url: string | null; frame_index: number | null }[] | null;
+  };
   const byId = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
   return members.map((member) => ({
     ...member,
     players: byId.get(member.player_id)
-      ? { name: byId.get(member.player_id)!.name ?? "", avatar_index: byId.get(member.player_id)!.avatar_index ?? 0 }
+      ? {
+          name: byId.get(member.player_id)!.name ?? "",
+          avatar_index: byId.get(member.player_id)!.avatar_index ?? 0,
+          avatar_url: (byId.get(member.player_id) as { avatar_url?: string | null }).avatar_url ?? null,
+          frame_index: (byId.get(member.player_id) as { frame_index?: number | null }).frame_index ?? null,
+        }
       : null,
   })) as MemberRow[];
 }
