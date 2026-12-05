@@ -1,0 +1,44 @@
+/* tribe-chat.css — ديوان القبيلة + صور الأعضاء داخل إطاراتهم */
+.tribe-photo { width: 100% !important; height: 100% !important; object-fit: cover; border-radius: 50%; display: block; }
+.tribe-member-frame { flex: none; display: grid; place-items: center; }
+
+.tribe-chat {
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto; gap: 0.5rem;
+  margin-top: 1rem; padding: 0.8rem; border-radius: 1.1rem; height: min(70vh, 34rem);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 18%), linear-gradient(180deg, #16203b, #0b1124);
+  border: 1.5px solid rgba(255, 215, 122, 0.45);
+  box-shadow: 0 0 0 3px rgba(8, 12, 26, 0.85), 0 18px 40px rgba(0, 0, 0, 0.5);
+}
+.tribe-chat-head { display: flex; align-items: center; gap: 0.45rem; color: #ffd77a; }
+.tribe-chat-head strong { font-family: "Lalezar", "Cairo", sans-serif; font-size: 1.15rem; font-weight: 400; }
+.tribe-chat-head span { margin-inline-start: auto; font-size: 0.72rem; color: #c9d3ea; padding: 0.1rem 0.55rem; border-radius: 99px; background: rgba(255, 255, 255, 0.06); }
+.tribe-chat-list {
+  overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: 0.75rem;
+  padding: 0.6rem 0.3rem; border-radius: 0.8rem; background: rgba(0, 0, 0, 0.22); touch-action: pan-y;
+}
+.tribe-chat-row { display: flex; align-items: flex-end; gap: 0.5rem; justify-content: flex-start; animation: tribe-msg-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.tribe-chat-row.mine { justify-content: flex-end; }
+.tribe-chat-row > div { min-width: 0; }
+.tribe-chat-avatar { flex: none; display: grid; place-items: center; }
+.tribe-chat-empty { display: grid; place-items: center; min-height: 8rem; color: #9fb0d4; font-size: 0.85rem; }
+.tribe-chat-quick { display: flex; gap: 0.35rem; overflow-x: auto; padding-bottom: 0.1rem; touch-action: pan-x; scrollbar-width: none; }
+.tribe-chat-quick button {
+  flex: none; padding: 0.3rem 0.7rem; border-radius: 99px; font-size: 0.75rem; font-weight: 800; cursor: pointer; white-space: nowrap;
+  color: #ffe7a3; background: linear-gradient(180deg, #3a2c12, #1d1608); border: 1px solid rgba(255, 215, 122, 0.55);
+  box-shadow: 0 2px 0 #0a0804;
+}
+.tribe-chat-quick button:active { transform: translateY(1px); box-shadow: none; }
+.tribe-chat-input { display: flex; gap: 0.45rem; }
+.tribe-chat-input input {
+  flex: 1; min-width: 0; padding: 0.65rem 0.9rem; border-radius: 99px; color: #fff; font-size: 16px;
+  background: rgba(0, 0, 0, 0.35); border: 1.5px solid rgba(120, 200, 255, 0.35); outline: none;
+}
+.tribe-chat-input input:focus { border-color: #ffd77a; box-shadow: 0 0 0 3px rgba(255, 215, 122, 0.2); }
+.tribe-chat-input button {
+  display: grid; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: 50%; cursor: pointer; color: #231604;
+  background: radial-gradient(circle at 35% 30%, #fff1b8, #f2c14e 55%, #a8701a); border: 2px solid #ffe7a3;
+  box-shadow: 0 3px 0 #5a3a08, 0 0 16px rgba(255, 196, 60, 0.45);
+}
+.tribe-chat-input button:disabled { filter: grayscale(0.7) brightness(0.7); cursor: not-allowed; }
+.tribe-chat-error { margin: 0; color: #ff9a8a; font-size: 0.78rem; text-align: center; }
+@keyframes tribe-msg-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
