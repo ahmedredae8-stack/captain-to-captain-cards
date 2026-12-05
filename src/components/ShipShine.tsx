@@ -1,7 +1,8 @@
 /**
  * ShipShine — طبقة اللمعة الذكية فوق صورة سفينة.
  *
- * <ShipShine src={صورة السفينة} intensity={1..1.75} />
+ * <ShipShine src={صورة السفينة} intensity={1..1.75} tier={1..10} />
+ *   لكل مستوى تأثير خاص (انظر src/lib/shipShine.ts). tier اختياري: يُقرأ من مسار الصورة إن لم يُعطَ.
  *   توضع داخل نفس الصندوق الذي فيه صورة السفينة (object-fit: contain) وتغطيه بالكامل.
  *
  * <FleetShineLayer engine={seaEngine} ships={{ "1": { intensity } }} />
@@ -33,26 +34,28 @@ export function ShipShine({
   style,
   flip,
   fadeMs = 600,
+  tier,
 }: {
   src: string | null | undefined;
   intensity: number;
+  tier?: number | null | undefined;
   className?: string;
   style?: CSSProperties;
   flip?: boolean;
   fadeMs?: number;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const [profile, setProfile] = useState<ShineProfile | null>(() => profileNow(src));
+  const [profile, setProfile] = useState<ShineProfile | null>(() => profileNow(src, tier));
   const live = useRef({ intensity, flip, shownAt: 0, visible: true });
   live.current.intensity = intensity;
   live.current.flip = flip;
 
   useEffect(() => {
     let alive = true;
-    setProfile(profileNow(src));
-    void analyzeShip(src).then((p) => { if (alive) setProfile(p); });
+    setProfile(profileNow(src, tier));
+    void analyzeShip(src, tier).then((p) => { if (alive) setProfile(p); });
     return () => { alive = false; };
-  }, [src]);
+  }, [src, tier]);
 
   useEffect(() => {
     const c = ref.current;
@@ -98,7 +101,7 @@ export function ShipShine({
 
 /* ───────────── لمعة فوق سفن محرك البحر ───────────── */
 
-export type FleetShineTarget = { intensity: number };
+export type FleetShineTarget = { intensity: number; tier?: number | null | undefined };
 
 export function FleetShineLayer({
   engine,
@@ -150,7 +153,7 @@ export function FleetShineLayer({
         const target = targets.current[s.id];
         const want = target?.intensity ?? 0;
         if (!s.src) continue;
-        const prof = profileNow(s.src);
+        const prof = profileNow(s.src, target?.tier);
         if (!prof) continue;
         // ظهور/اختفاء ناعم
         const prev = fades.current.get(s.id) ?? 0;
