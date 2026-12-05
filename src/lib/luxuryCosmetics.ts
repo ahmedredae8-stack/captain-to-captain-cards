@@ -83,14 +83,18 @@ export function frameSVG(index: number): string{const i=clampTheme(index);return
 export const RARITY_COLOR: Record<Rarity, string> = { "قبطان": "#9aa3b8", "نادر": "#5ec8ff", "ملحمي": "#b78bff", "أسطوري": "#ffb347" };
 export const RANK_ICON: Record<Rarity, string> = { "قبطان": "⚓", "نادر": "💠", "ملحمي": "⚔️", "أسطوري": "👑" };
 
-/** سعر تجريبي — عدّله حسب اقتصاد اللعبة. الثيم 0 مجاني. */
+/** أسعار الإطارات. الخادم (frame_catalog) هو المرجع: livePrices.ts يملأ FRAME_PRICE_OVERRIDE من قاعدة البيانات.
+ *  القيم أدناه احتياطية فقط وتطابق ملف 0009. الثيم 0 مجاني. */
 export type Price = { kind: "free" | "gold" | "gems"; value: number };
+export const FRAME_PRICE_OVERRIDE: Record<number, Price> = {};
 export function priceOf(index: number): Price {
   const i = clampTheme(index), r = getTheme(i).r;
+  const live = FRAME_PRICE_OVERRIDE[i];
+  if (live) return live;
   if (i === 0) return { kind: "free", value: 0 };
-  if (r === "نادر") return { kind: "gold", value: 60000 + (i % 3) * 10000 };
-  if (r === "ملحمي") return { kind: "gold", value: 180000 + (i % 3) * 20000 };
-  return { kind: "gems", value: 400 + (i % 4) * 100 };
+  if (r === "نادر") return { kind: "gold", value: 25000 + (i % 3) * 5000 };
+  if (r === "ملحمي") return { kind: "gold", value: 75000 + (i % 3) * 10000 };
+  return { kind: "gems", value: 150 + (i % 4) * 25 };
 }
 
 /** يحوّل نص CSS الخاص بالفقاعة إلى style لـ React */
