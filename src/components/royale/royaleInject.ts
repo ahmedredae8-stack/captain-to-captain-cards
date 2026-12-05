@@ -427,8 +427,10 @@ export function royaleScript(seats: RoyaleSeat[], selfId: string): string {
 
     // مواقع البداية: كل قبطان على حافة البحر بزاوية خاصة به (نفس الترتيب عند كل اللاعبين)،
     // فتبدأ كل سفينة بعيدة جدًا عن أعدائها بدل أن يبدأ الجميع من المركز فوق بعض.
-    var ARENA_R = (typeof CFG !== "undefined" && CFG && CFG.arena) ? CFG.arena : 330;
-    var SPAWN_R = ARENA_R * 0.92;
+    // بحر المعركة أوسع (البحر نفسه 1600) — كل سفينة تبدأ بعيدة جدًا جدًا عن أعدائها
+    try { if (typeof CFG !== "undefined" && CFG) CFG.arena = Math.max(Number(CFG.arena) || 330, 560); } catch(e) {}
+    var ARENA_R = (typeof CFG !== "undefined" && CFG && CFG.arena) ? CFG.arena : 560;
+    var SPAWN_R = ARENA_R * 0.95;
     var seatCount = Math.max(2, SEATS.length);
     function spawnOf(seat){
       var i = Math.max(0, SEATS.indexOf(seat));
