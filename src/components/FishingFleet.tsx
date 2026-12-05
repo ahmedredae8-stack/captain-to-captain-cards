@@ -3,7 +3,9 @@ import type { SeaEngine } from "@/components/SeaScene";
 import { X } from "lucide-react";
 
 import { fleetCatalog, hulls, type ShipPose, getEquippedShipCode } from "@/lib/fleetCatalog";
-import { Anchor, Sailboat, Users, Coins, Swords, ShieldAlert, Hammer } from "lucide-react";
+import { Anchor, Sailboat, Users, Coins, Swords, ShieldAlert, Hammer, Crosshair, Ship as ShipIcon } from "lucide-react";
+import WeaponsLayer, { type WeaponsApi, type WeaponId } from "@/fx/weapons/WeaponsLayer";
+import "@/styles/ocean-actions.css";
 import { CREW_ART, CREW_ART_MAP } from "@/lib/art";
 import { STORE_ITEMS, CREW_FOR_OTHERS, ROLE_ICON, itemById, type StoreItem } from "@/lib/storeCatalog";
 import { GEAR_UPDATED, hireCrew, timeLeftLabel, useCrewOn, useGear, usePlayerShine, type CrewAssignment } from "@/lib/gear";
@@ -11,7 +13,7 @@ import ShieldOverlay, { type ShieldState } from "@/shields/ShieldOverlay";
 import { supabase } from "@/integrations/supabase/client";
 import "@/styles/polish-v4.css";
 import { FleetShineLayer, ShipShine } from "@/components/ShipShine";
-import { shineIntensity } from "@/lib/shipShine";
+import { analyzeShip, shineIntensity } from "@/lib/shipShine";
 import "@/styles/game-systems.css";
 
 import { FleetCalibrator } from "@/components/FleetCalibrator";
@@ -22,7 +24,7 @@ import { playSfx } from "@/lib/sound";
 import { useArtworkMap } from "@/lib/artwork";
 import { resolveShipArtwork } from "@/lib/shipArtwork";
 import { FISH, CATCHES_UPDATED, fishForShip, fishImgStyle } from "@/lib/catches";
-import { claimFishingTrip, plunderShip, sellShip, startFishingTrip, supportShip } from "@/lib/economy";
+import { claimFishingTrip, oceanRaid, oceanStrike, sellShip, startFishingTrip } from "@/lib/economy";
 import catchArt from "@/assets/catch-return.jpg";
 import { useLiveShips } from "@/lib/shipOverrides";
 import {
@@ -32,6 +34,8 @@ import {
 } from "@/lib/oceanState";
 
 type FleetShip = { id: number; state: ShipState };
+type RaidFx = { id: number; berth: number; src: string; loot: number; blocked: boolean; fx: number; fy: number; tx: number; ty: number; w: number; flip: boolean };
+const WEAPON_IDS: WeaponId[] = ["cannon", "mortar", "missile", "torpedo", "fire_barrel", "frost_shell", "harpoon"];
 
 /** وضع الزائر: نفس محيط القبطان بالضبط، لكن الأوامر هجوم/نهب/دعم. */
 export type FleetVisitor = {
@@ -85,6 +89,14 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
   const [assetsReady, setAssetsReady] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
   const [crewFor, setCrewFor] = useState<number | null>(null);
+  /** نافذة الأسلحة (هجوم) ونافذة الغارة (نهب) للزائر */
+  const [weaponFor, setWeaponFor] = useState<number | null>(null);
+  const [raidFor, setRaidFor] = useState<number | null>(null);
+  const weapons = useRef<WeaponsApi>(null);
+  /** سفن الغارات المرئية (يراها صاحب المحيط وكل زائر) */
+  const [raids, setRaids] = useState<RaidFx[]>([]);
+  /** وميض الضربة واهتزاز السفينة + إظهار شريط الصحة لحظة الإصابة */
+  const [hitAt, setHitAt] = useState<Record<number, number>>({});
   const [sellFor, setSellFor] = useState<number | null>(null);
   /** Owner tool preview: which of the six hulls to show, poses and spray. */
   const [hullIndex, setHullIndex] = useState(0);
@@ -231,6 +243,13 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
   const armorItem = useLoadoutItem(visitor ? visitor.targetId : playerId, "armor");
   const armorTier = armorItem ? (Math.min(5, Math.max(1, Number(armorItem.art) || 1)) as 1 | 2 | 3 | 4 | 5) : null;
   const [shieldAt, setShieldAt] = useState<Record<number, number>>({});
+  /** حدود هيكل السفينة الفعلية داخل الصورة — الدرع يُقاس عليها فيحتوي السفن الطويلة والقصيرة بنفس الإحكام */
+  const [hullBox, setHullBox] = useState<[number, number, number, number] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void analyzeShip(activeHull, equippedShip.tier ?? null).then((p) => { if (alive) setHullBox(p?.bbox ?? null); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [activeHull, equippedShip.tier]);
   const seenHits = useRef<Record<number, number>>({});
   const raiseShield = (berth: number) => setShieldAt((m) => ({ ...m, [berth]: Date.now() }));
   useEffect(() => {
@@ -250,36 +269,139 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
     window.setTimeout(() => setFloats((f) => f.filter((x) => x.id !== id)), 1400);
   };
 
-  const visitorAct = async (index: number, type: "attack" | "plunder" | "support") => {
+  /* ───────── أدوات المقذوفات والغارات ───────── */
+  /** مقياس المسرح: مواضع getBoundingClientRect مكبّرة، وطبقة الأسلحة بالبكسل الداخلي */
+  const layerScale = () => {
+    const el = layer.current;
+    if (!el || !el.offsetWidth) return 1;
+    const k = el.getBoundingClientRect().width / el.offsetWidth;
+    return Number.isFinite(k) && k > 0 ? k : 1;
+  };
+  /** مركز هيكل السفينة داخل طبقة الأسطول (بكسل داخلي) — هنا تنزل الضربة بالضبط */
+  const shipPoint = (berth: number) => {
+    const host = layer.current;
+    const el = host?.querySelector<HTMLElement>(`[data-sea-ship="${berth + 1}"] .ship-frame`) ?? host?.querySelector<HTMLElement>(`[data-sea-ship="${berth + 1}"]`);
+    if (!host || !el) return null;
+    const r = host.getBoundingClientRect(), b = el.getBoundingClientRect(), k = layerScale();
+    return { x: (b.left + b.width / 2 - r.left) / k, y: (b.top + b.height * 0.55 - r.top) / k, w: b.width / k };
+  };
+  const launchPoint = (weapon: WeaponId) => {
+    const host = layer.current;
+    const w = host?.offsetWidth ?? 700, h = host?.offsetHeight ?? 1400;
+    return weapon === "torpedo" ? { x: w * 0.5, y: h * 1.02 } : { x: w * 0.5, y: h * 0.99 };
+  };
+  const flashHit = (berth: number) => setHitAt((m) => ({ ...m, [berth]: Date.now() }));
+
+  /** يرسم الضربة من أسفل الشاشة إلى السفينة، ويُظهر الضرر لحظة الاصطدام */
+  const animateStrike = (berth: number, weapon: WeaponId, dmg: number, sunk: boolean) => {
+    const to = shipPoint(berth);
+    const api = weapons.current;
+    const impact = () => {
+      flashHit(berth);
+      pop(berth, dmg > 0 ? `-${fmt(dmg)}` : "🛡️");
+      if (sunk) pop(berth, "💥");
+    };
+    if (!to || !api) { impact(); return; }
+    let done = false;
+    const once = () => { if (!done) { done = true; impact(); } };
+    void api.fire({ weapon, from: launchPoint(weapon), to, outcome: "hit", track: () => shipPoint(berth) ?? to, onImpact: once, onMissileImpact: (i) => { if (i === 0) once(); } }).then(once).catch(once);
+    // أمان: لو لم يصل حدث الاصطدام
+    window.setTimeout(once, 2600);
+  };
+
+  /** سفينة الغارة: تبحر من طرف الشاشة إلى سفينة العدو، تنهب، وترجع — يراها الجميع */
+  const animateRaid = (berth: number, raiderShip: number, loot: number, blocked: boolean) => {
+    const to = shipPoint(berth);
+    const host = layer.current;
+    if (!to || !host) { pop(berth, blocked ? "🛡️" : `🪙 ${fmt(loot)}`); return; }
+    const meta = fleetCatalog.find((x) => x.id === raiderShip) ?? fleetCatalog[0]!;
+    const src = resolveShipArtwork(artwork, meta.id, "idle", meta.hull);
+    const fromLeft = to.x > host.offsetWidth / 2;
+    const id = Date.now() + Math.random();
+    const raid: RaidFx = {
+      id, berth, src, loot, blocked,
+      fx: fromLeft ? -host.offsetWidth * 0.25 : host.offsetWidth * 1.25,
+      fy: host.offsetHeight * 0.9,
+      tx: to.x + (fromLeft ? -to.w * 0.55 : to.w * 0.55),
+      ty: to.y + to.w * 0.05,
+      w: Math.max(90, to.w * 0.75),
+      flip: !fromLeft,
+    };
+    setRaids((list) => [...list, raid]);
+    window.setTimeout(() => { pop(berth, blocked ? "🛡️ صدّها الحارس" : loot > 0 ? `🪙 ${fmt(loot)}` : "خزنة فارغة"); if (blocked) flashHit(berth); }, 1900);
+    window.setTimeout(() => setRaids((list) => list.filter((r) => r.id !== id)), 5200);
+  };
+
+  /** الأحداث المرئية لهذا المحيط من كل اللاعبين (ضربات وغارات) — لحظيًا عبر قاعدة البيانات */
+  const fxTarget = visitor ? visitor.targetId : playerId;
+  const fxMe = visitor ? visitor.attackerId : playerId;
+  const fxHandlers = useRef({ animateStrike, animateRaid });
+  fxHandlers.current = { animateStrike, animateRaid };
+  useEffect(() => {
+    if (!fxTarget) return;
+    const ch = supabase
+      .channel(`ocean-fx-${fxTarget}-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes" as never, { event: "INSERT", schema: "public", table: "ocean_fx", filter: `target_id=eq.${fxTarget}` } as never,
+        (payload: { new: { actor_id: string; kind: string; berth: number; weapon: string | null; amount: number; meta: { hp?: number; raider_ship?: number } } }) => {
+          const e = payload.new;
+          if (!e || (fxMe && e.actor_id === fxMe && visitor)) return; // ضرباتي أنا تُرسم فورًا محليًا
+          if (e.kind === "strike") {
+            const w = (WEAPON_IDS.includes(e.weapon as WeaponId) ? e.weapon : "cannon") as WeaponId;
+            fxHandlers.current.animateStrike(e.berth, w, e.amount, (e.meta?.hp ?? 1) <= 0);
+          } else {
+            fxHandlers.current.animateRaid(e.berth, Number(e.meta?.raider_ship) || 1, e.amount, e.kind === "raid_blocked");
+          }
+        })
+      .subscribe();
+    return () => { void supabase.removeChannel(ch); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fxTarget, fxMe]);
+
+  /** سفن الزائر نفسه (لاختيار سفينة الغارة) */
+  const myOcean = useOceanState(visitor ? visitor.attackerId : null);
+  const myGear = useGear(visitor ? visitor.attackerId : null);
+
+  /** هل يمكن نهب سفينة العدو؟ فقط إذا كانت غارقة أو في رحلة صيد */
+  const canRaid = (index: number) => {
+    const s = hpOf(index);
+    const st = ships[index]?.state ?? "docked";
+    const sunk = s ? effectiveHp(s, now) <= 0 : false;
+    return sunk || atSea.includes(st);
+  };
+
+  const fire = async (index: number, item: StoreItem | null) => {
+    if (!visitor?.attackerId) return;
+    setWeaponFor(null);
+    const weapon = (item ? item.id.replace("weapon-", "") : "cannon") as WeaponId;
+    const w: WeaponId = WEAPON_IDS.includes(weapon) ? weapon : "cannon";
+    playSfx("click", 0.9);
+    const r = await oceanStrike(visitor.attackerId, visitor.targetId, index, item ? item.id : "basic");
+    if (!r.ok) { visitor.onNotice?.(r.error, "info"); return; }
+    animateStrike(index, w, r.data.dmg, r.data.sunk);
+    window.setTimeout(() => visitor.onNotice?.(r.data.sunk ? `💥 أغرقت السفينة ${index + 1}! صارت جاهزة للنهب` : `🎯 ${item?.name ?? "المدفع الأساسي"} أصاب السفينة ${index + 1} · -${fmt(r.data.dmg)} · الصحة ${fmt(r.data.hp)}`, "attack"), 900);
+  };
+
+  const raid = async (index: number, raider: number) => {
+    if (!visitor?.attackerId) return;
+    setRaidFor(null);
+    playSfx("click", 0.8);
+    const r = await oceanRaid(visitor.attackerId, visitor.targetId, index, raider);
+    if (!r.ok) { visitor.onNotice?.(r.error, "info"); return; }
+    animateRaid(index, r.data.raider_ship, r.data.loot, r.data.blocked);
+    window.setTimeout(() => visitor.onNotice?.(
+      r.data.blocked ? `🛡️ حارس السفينة ${index + 1} صدّ غارتك`
+        : r.data.loot > 0 ? `🏴‍☠️ سفينتك نهبت ${fmt(r.data.loot)} ذهب من السفينة ${index + 1}` : "خزنة هذا القبطان فارغة",
+      r.data.blocked ? "info" : "plunder"), 2000);
+  };
+
+  const visitorAct = (index: number, type: "attack" | "plunder" | "support") => {
     if (!visitor) return;
     setSelected(null);
-    if (type === "attack") {
-      if (!visitor.attackerId) { visitor.onNotice?.("سجّل دخولك أولاً لتهاجم", "info"); return; }
-      playSfx("click", 0.9);
-      if (armorTier) raiseShield(index);
-      const before = hpOf(index) ? effectiveHp(hpOf(index)!, Date.now()) : null;
-      const { hp, error } = await damageEnemyShipVerbose(visitor.attackerId, visitor.targetId, index);
-      if (hp === null) { visitor.onNotice?.(error ?? "تعذّرت الضربة، حاول مرة أخرى", "info"); return; }
-      // الضرر الفعلي يحسبه الخادم (سلاحك النشط − درع الخصم)
-      const dealt = before !== null ? Math.max(0, before - hp) : CANNON_DAMAGE;
-      pop(index, `-${dealt || CANNON_DAMAGE}`);
-      visitor.onNotice?.(hp <= 0 ? "أغرقت السفينة! صارت خراباً" : `أصبت السفينة ${index + 1} · الصحة ${hp}`, "attack");
-    } else if (type === "plunder") {
-      if (!visitor.attackerId) { visitor.onNotice?.("سجّل دخولك أولاً", "info"); return; }
-      playSfx("click", 0.8);
-      const r = await plunderShip(visitor.attackerId, visitor.targetId, index);
-      if (!r.ok) { visitor.onNotice?.(r.error, "info"); return; }
-      if (r.data < 0) { pop(index, "🛡️"); visitor.onNotice?.(`🛡️ حارس يحمي السفينة ${index + 1} — لا يمكن سرقتها`, "info"); return; }
-      pop(index, `🪙 ${fmt(r.data)}`);
-      visitor.onNotice?.(r.data > 0 ? `نهبت ${fmt(r.data)} ذهب من السفينة ${index + 1}` : "خزنة هذا القبطان فارغة", "plunder");
-    } else {
-      if (!visitor.attackerId) { visitor.onNotice?.("سجّل دخولك أولاً", "info"); return; }
-      playSfx("click", 0.7);
-      const r = await supportShip(visitor.attackerId, visitor.targetId, index);
-      if (!r.ok) { visitor.onNotice?.(r.error, "info"); return; }
-      pop(index, "+200");
-      visitor.onNotice?.(`أصلحت السفينة ${index + 1} · الصحة ${r.data}`, "support");
-    }
+    if (!visitor.attackerId) { visitor.onNotice?.("سجّل دخولك أولاً", "info"); return; }
+    playSfx("click", 0.65);
+    if (type === "attack") setWeaponFor(index + 1);
+    else if (type === "plunder") setRaidFor(index + 1);
+    else setCrewFor(index + 1); // الدعم = إرسال طاقم (حارس أو مصلح)
   };
 
   const repair = async (index: number) => {
@@ -371,8 +493,8 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
           "--ship-x": `${lane.dockX}%`,
           "--ship-y": `${lane.dockY}%`,
           "--ship-size": String(lane.size),
-          "--ship-dx": `calc(${(lane.fishX - lane.dockX).toFixed(2)} * 1cqw)`,
-          "--ship-dy": `calc(${(lane.fishY - lane.dockY).toFixed(2)} * 1cqh)`,
+          "--ship-dx": `calc(${(lane.fishX - lane.dockX).toFixed(2)} * var(--scene-w, 839.06px) / 100)`,
+          "--ship-dy": `calc(${(lane.fishY - lane.dockY).toFixed(2)} * var(--scene-h, 1504px) / 100)`,
           "--ship-delay": delays[index] ?? "0ms",
           // كلما ابتعدت السفينة نحو الأفق (أعلى الشاشة) صغرت أكثر.
           "--ship-far-scale": Math.max(0.55, Math.min(1, 1 - Math.max(0, lane.dockY - lane.fishY) * 0.012)).toFixed(3),
@@ -384,14 +506,14 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
           ship.state === "sailingOut" || ship.state === "sailingHome" ? "fleet-ship-moving" : "",
         ].filter(Boolean).join(" ");
         return (
-          <div key={ship.id} className={laneClasses} style={style} data-sea-ship={ship.id} data-ship-flip={facingShore.includes(ship.state) ? "1" : "0"}>
+          <div key={ship.id} className={`${laneClasses}${(hitAt[index] ?? 0) > Date.now() - 650 ? " ship-hit" : ""}`} style={style} data-sea-ship={ship.id} data-ship-flip={facingShore.includes(ship.state) ? "1" : "0"}>
             {(() => {
               const s = hpOf(index);
               const fx = shipFx(s, now);
               // اللمعة القديمة (CSS) استُبدلت بمحرك اللمعة الذكية؛ هنا يبقى دخان الضرر وشرر التعافي فقط
               return fx === "normal" || fx === "shine" ? null : <span className={`ship-fx ship-fx-${fx}`} aria-hidden="true"><i /><i /><i /></span>;
             })()}
-            {armorTier && shieldAt[index] && <FleetShield key={shieldAt[index]} tier={armorTier} flip={facingShore.includes(ship.state)} />}
+            {armorTier && shieldAt[index] && <FleetShield key={shieldAt[index]} tier={armorTier} flip={facingShore.includes(ship.state)} box={hullBox} />}
             {crewAt(index).length > 0 && (
               <span className="ship-crew-badges" aria-label="طاقم مفعّل">
                 {crewAt(index).map((c) => <b key={c.id} className={c.role} title={`${STORE_ITEMS.find((i) => i.id === c.item_id)?.name ?? c.role} · ${timeLeftLabel(c.expires_at)}`}>{ROLE_ICON[c.role] ?? "👤"}</b>)}
@@ -400,7 +522,7 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
             {floats.filter((f) => f.berth === index).map((f) => (
               <span key={f.id} className={f.text.startsWith("+") ? "ship-float ship-float-heal" : "ship-float"}>{f.text}</span>
             ))}
-            {selected === ship.id && (visitor || !busy) && hpOf(index) && (() => {
+            {(selected === ship.id && (visitor || !busy) || (hitAt[index] ?? 0) > now - 2600) && hpOf(index) && (() => {
               const s = hpOf(index)!;
               const hp = effectiveHp(s, now);
               const pct = Math.round((hp / (s.maxHp || 1)) * 100);
@@ -412,22 +534,20 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
               );
             })()}
             {selected === ship.id && visitor && (
-              <div className="ship-actions" role="menu" aria-label={`أوامر سفينة العدو ${ship.id}`}>
-                <button type="button" role="menuitem" className="ship-orb ship-orb-attack" onClick={() => void visitorAct(index, "attack")} title="هجوم">
+              <div className="ship-actions ship-actions-lux" role="menu" aria-label={`أوامر سفينة العدو ${ship.id}`}>
+                <button type="button" role="menuitem" className="lux-orb lux-orb-attack" onClick={() => visitorAct(index, "attack")} title="هجوم — اختر سلاحك">
                   <i><Swords /></i>
                   <span>هجوم</span>
                 </button>
-                <button type="button" role="menuitem" className="ship-orb ship-orb-sell" onClick={() => void visitorAct(index, "plunder")} title="نهب">
-                  <i><Coins /></i>
-                  <span>نهب</span>
-                </button>
-                <button type="button" role="menuitem" className="ship-orb ship-orb-sail" onClick={() => void visitorAct(index, "support")} title="دعم">
+                {canRaid(index) && (
+                  <button type="button" role="menuitem" className="lux-orb lux-orb-raid" onClick={() => visitorAct(index, "plunder")} title="سرقة — أرسل سفينة من أسطولك">
+                    <i><Coins /></i>
+                    <span>سرقة</span>
+                  </button>
+                )}
+                <button type="button" role="menuitem" className="lux-orb lux-orb-support" onClick={() => visitorAct(index, "support")} title="دعم — أرسل حارسًا أو مصلحًا">
                   <i><ShieldAlert /></i>
                   <span>دعم</span>
-                </button>
-                <button type="button" role="menuitem" className="ship-orb ship-orb-crew" onClick={() => { setSelected(null); if (!visitor.attackerId) { visitor.onNotice?.("سجّل دخولك أولاً", "info"); return; } setCrewFor(ship.id); playSfx("click", 0.65); }} title="أرسل حارسًا أو مُصلحًا">
-                  <i><Users /></i>
-                  <span>طاقم</span>
                 </button>
               </div>
             )}
@@ -509,6 +629,41 @@ export function FishingFleet({ themeId, themeName, seaEngine, playerId, onSpendG
         pose={poseOverride}
         onPoseChange={setPoseOverride}
       />}
+
+      <div className="ocean-weapons" aria-hidden="true"><WeaponsLayer ref={weapons} /></div>
+      {raids.map((r) => (
+        <span
+          key={r.id}
+          className={`ocean-raider${r.blocked ? " blocked" : ""}`}
+          aria-hidden="true"
+          style={{ "--fx": `${r.fx}px`, "--fy": `${r.fy}px`, "--tx": `${r.tx}px`, "--ty": `${r.ty}px`, "--rw": `${r.w}px` } as CSSProperties}
+        >
+          <img src={r.src} alt="" style={r.flip ? { transform: "scaleX(-1)" } : undefined} draggable={false} />
+          <b className="ocean-raider-flag">🏴‍☠️</b>
+          {!r.blocked && r.loot > 0 && <em className="ocean-raider-coins"><i>🪙</i><i>🪙</i><i>🪙</i></em>}
+        </span>
+      ))}
+
+      {weaponFor !== null && visitor && (
+        <WeaponPicker
+          shipNo={weaponFor}
+          owned={myGear.items}
+          art={artwork}
+          onPick={(item) => void fire(weaponFor - 1, item)}
+          onClose={() => setWeaponFor(null)}
+        />
+      )}
+      {raidFor !== null && visitor && (
+        <RaidPicker
+          shipNo={raidFor}
+          mine={myOcean?.ships ?? []}
+          myShipId={myOcean?.ship_id ?? 1}
+          art={artwork}
+          now={now}
+          onPick={(berth) => void raid(raidFor - 1, berth)}
+          onClose={() => setRaidFor(null)}
+        />
+      )}
 
       {crewFor !== null && (
         <CrewPanel
@@ -654,7 +809,20 @@ function useLoadoutItem(playerId: string | null | undefined, slot: string) {
  * الدرع فوق السفينة عند الضربة:
  * ينزل من فوق لتحت حتى يغطي السفينة كاملة، يتلقى الضربة، ثم يرتفع من تحت لفوق ويختفي حتى الضربة التالية.
  */
-function FleetShield({ tier, flip }: { tier: 1 | 2 | 3 | 4 | 5; flip: boolean }) {
+/** يحسب مقاس وموضع قبة الدرع من حدود الهيكل (bbox نسبي لصورة 1024×640) */
+function shieldFit(box: [number, number, number, number] | null) {
+  if (!box) return { width: "150%", style: undefined as CSSProperties | undefined };
+  const [bx, by, bw, bh] = box;
+  const FRAME_AR = 640 / 1024;           // ارتفاع/عرض صورة السفينة
+  const byWidth = (bw * 1.14) / 0.68;    // عرض القبة = 68% من عرض الدرع
+  const byHeight = (bh * FRAME_AR * 1.12) / 0.31; // ارتفاع القبة ≈ 31% من عرض الدرع
+  const w = Math.min(2.6, Math.max(1.05, byWidth, byHeight));
+  const cx = bx + bw / 2;
+  const bottom = Math.min(1, by + bh * 0.96);
+  return { width: `${(w * 100).toFixed(1)}%`, style: { left: `${(cx * 100).toFixed(1)}%`, top: `${(bottom * 100).toFixed(1)}%`, transform: "translate(-50%,-77%)" } as CSSProperties };
+}
+
+function FleetShield({ tier, flip, box }: { tier: 1 | 2 | 3 | 4 | 5; flip: boolean; box?: [number, number, number, number] | null }) {
   const [state, setState] = useState<ShieldState>("spawn");
   const [trigger, setTrigger] = useState(0);
   const [phase, setPhase] = useState<"down" | "up" | "gone">("down");
@@ -669,7 +837,103 @@ function FleetShield({ tier, flip }: { tier: 1 | 2 | 3 | 4 | 5; flip: boolean })
   if (phase === "gone") return null;
   return (
     <span className={`fleet-shield shield-veil ${phase === "down" ? "shield-veil-down" : "shield-veil-up"}`} style={flip ? { transform: "scaleX(-1)" } : undefined} aria-hidden="true">
-      <ShieldOverlay tier={tier} state={state} trigger={trigger} impact={{ x: 250, y: 110 }} width="150%" />
+      {(() => { const fit = shieldFit(box ?? null); return <ShieldOverlay tier={tier} state={state} trigger={trigger} impact={{ x: 250, y: 110 }} width={fit.width} {...(fit.style ? { style: fit.style } : {})} />; })()}
     </span>
+  );
+}
+
+/**
+ * نافذة الأسلحة: المدفع الأساسي مجاني دائمًا + كل سلاح تملكه من المتجر.
+ * الضرر الحقيقي يحسبه الخادم من قوة السلاح − درع الخصم.
+ */
+function WeaponPicker({ shipNo, owned, art, onPick, onClose }: {
+  shipNo: number;
+  owned: Record<string, number>;
+  art: Record<string, string>;
+  onPick: (item: StoreItem | null) => void;
+  onClose: () => void;
+}) {
+  const list = STORE_ITEMS.filter((i) => i.category === "weapon");
+  return (
+    <div className="lux-overlay" role="dialog" aria-modal="true" aria-label="اختر سلاحك" onClick={onClose} dir="rtl">
+      <section className="lux-panel lux-panel-war" onClick={(e) => e.stopPropagation()}>
+        <button type="button" aria-label="إغلاق" onClick={onClose} className="lux-x"><X className="h-4 w-4" /></button>
+        <header className="lux-head">
+          <span className="lux-kicker"><Crosshair size={14} /> الهدف: السفينة {shipNo}</span>
+          <h2>اختر سلاحك</h2>
+        </header>
+        <ul className="lux-grid">
+          <li style={{ animationDelay: "0ms" }}>
+            <button type="button" className="lux-card" onClick={() => onPick(null)}>
+              <span className="lux-card-art"><img src={art["store:weapon-cannon:idle"] || "/store-items/weapon-cannon.png"} alt="" onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = "hidden"; }} /></span>
+              <strong>المدفع الأساسي</strong>
+              <small>مجاني · ضرر 120</small>
+            </button>
+          </li>
+          {list.map((item, i) => {
+            const have = owned[item.id] ?? 0;
+            return (
+              <li key={item.id} style={{ animationDelay: `${(i + 1) * 45}ms` }}>
+                <button type="button" className={`lux-card${have > 0 ? "" : " locked"}`} disabled={have <= 0} onClick={() => onPick(item)}>
+                  <span className="lux-card-art"><img src={art[`store:${item.id}:idle`] || `/store-items/${item.id}.png`} alt="" onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = "hidden"; }} /></span>
+                  <strong>{item.name}</strong>
+                  <small>{have > 0 ? `قوة +${item.power}` : "اشتره من المتجر"}</small>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+/**
+ * نافذة السرقة: اختر سفينة راسية من أسطولك لترسلها تنهب سفينة العدو.
+ * الغارة تظهر في محيط العدو له ولأي زائر يمر لحظتها.
+ */
+function RaidPicker({ shipNo, mine, myShipId, art, now, onPick, onClose }: {
+  shipNo: number;
+  mine: OceanShip[];
+  myShipId: number;
+  art: Record<string, string>;
+  now: number;
+  onPick: (berth: number) => void;
+  onClose: () => void;
+}) {
+  const meta = fleetCatalog.find((x) => x.id === myShipId) ?? fleetCatalog[0]!;
+  const src = resolveShipArtwork(art, meta.id, "idle", meta.hull);
+  return (
+    <div className="lux-overlay" role="dialog" aria-modal="true" aria-label="اختر سفينة الغارة" onClick={onClose} dir="rtl">
+      <section className="lux-panel lux-panel-raid" onClick={(e) => e.stopPropagation()}>
+        <button type="button" aria-label="إغلاق" onClick={onClose} className="lux-x"><X className="h-4 w-4" /></button>
+        <header className="lux-head">
+          <span className="lux-kicker"><ShipIcon size={14} /> غارة على السفينة {shipNo}</span>
+          <h2>أرسل سفينة للسرقة</h2>
+          <p>السفينة يجب أن تكون راسية في ميناءك وسليمة. الحارس يصد الغارة.</p>
+        </header>
+        {mine.length === 0 ? (
+          <p className="lux-empty">افتح محيطك مرة واحدة أولًا حتى تجهز سفنك</p>
+        ) : (
+          <ul className="lux-grid lux-grid-3">
+            {mine.slice(0, 3).map((s, berth) => {
+              const hp = effectiveHp(s, now);
+              const ready = (s.state ?? "docked") === "docked" && hp > 0;
+              const why = hp <= 0 ? "غارقة" : (s.state ?? "docked") !== "docked" ? "في البحر" : `الصحة ${fmt(hp)}`;
+              return (
+                <li key={berth} style={{ animationDelay: `${berth * 70}ms` }}>
+                  <button type="button" className={`lux-card${ready ? "" : " locked"}`} disabled={!ready} onClick={() => onPick(berth)}>
+                    <span className="lux-card-art lux-card-ship"><img src={src} alt="" /></span>
+                    <strong>سفينتك {berth + 1}</strong>
+                    <small>{why}</small>
+                    <span className="lux-hp"><i style={{ width: `${Math.round((hp / (s.maxHp || 1)) * 100)}%` }} /></span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </div>
   );
 }
