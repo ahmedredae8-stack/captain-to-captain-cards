@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, ShieldAlert, Sparkles, Image, Users } from "lucide-react";
+import { ArrowRight, ShieldAlert, Sparkles, Image, Users, Tag } from "lucide-react";
+import { PriceStudio } from "@/components/PriceStudio";
+import "@/styles/ocean-actions.css";
 import { ArtworkStudio } from "@/components/ArtworkStudio";
 import { ShipPackageStudio } from "@/components/ShipPackageStudio";
 import { isArtworkAdmin } from "@/lib/artwork";
@@ -24,7 +26,7 @@ export const Route = createFileRoute("/admin")({
 
 function AdminPage() {
   const [ok, setOk] = useState<boolean | null>(null);
-  const [tab, setTab] = useState<"package" | "poses" | "requests">("package");
+  const [tab, setTab] = useState<"package" | "poses" | "prices" | "requests">("package");
 
   useEffect(() => {
     void isArtworkAdmin()
@@ -65,6 +67,12 @@ function AdminPage() {
                 <Image size={16} style={{ marginLeft: 6 }} /> استوديو الوضعيات الفردية
               </Button>
               <Button
+                variant={tab === "prices" ? "default" : "secondary"}
+                onClick={() => setTab("prices")}
+              >
+                <Tag size={16} style={{ marginLeft: 6 }} /> أسعار المنتجات والإطارات
+              </Button>
+              <Button
                 variant={tab === "requests" ? "default" : "secondary"}
                 onClick={() => setTab("requests")}
               >
@@ -74,6 +82,7 @@ function AdminPage() {
 
             {tab === "package" && <ShipPackageStudio />}
             {tab === "poses" && <ArtworkStudio />}
+            {tab === "prices" && <PriceStudio />}
             {tab === "requests" && <AiAccessRequests />}
           </>
         ) : (
