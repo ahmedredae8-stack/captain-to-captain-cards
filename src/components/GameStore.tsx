@@ -77,6 +77,7 @@ import { equippedShipId, ownsShip } from "@/lib/economy";
 import { fmt } from "@/lib/ships";
 import { cachedLanes, defaultLanes, fetchLanes } from "@/lib/fleetLayout";
 import { saveSeaWorldToAccount } from "@/lib/player";
+import { GemIcon } from "@/components/GemIcon";
 
 import { currentPhase, phaseLabel, themes } from "@/lib/themes";
 import { playSfx } from "@/lib/sound";
@@ -166,7 +167,7 @@ export function GameStore({
           ))}
         </nav>
         <p className="store-banner">{sectionTitle[tab]}</p>
-        <div className="store-wallet"><span>🪙 {fmt(player?.coins ?? gold)}</span><span>💎 {fmt(player?.gems ?? gems)}</span></div>
+        <div className="store-wallet"><span>🪙 {fmt(player?.coins ?? gold)}</span><span><GemIcon /> {fmt(player?.gems ?? gems)}</span></div>
         <div className="store-body">
           <div className="store-scroll">
             {tab === "worlds" && <SeaWorlds playerId={playerId} ships={liveShips} art={art} />}
@@ -257,7 +258,7 @@ function ProductGrid({ items, art, owned, loadout }: { items: StoreItem[]; art: 
               <span className="product-copy">
                 <strong>{item.name}</strong>
                 <small>{itemSubtitle(item)}</small>
-                <b className="store-ship-price">{fmt(item.price)} {item.currency === "gem" ? "💎" : "🪙"}</b>
+                <b className="store-ship-price">{fmt(item.price)} {item.currency === "gem" ? <GemIcon /> : "🪙"}</b>
               </span>
             </Button>
           </li>
