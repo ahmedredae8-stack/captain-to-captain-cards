@@ -233,14 +233,23 @@ function Arena({ me, foe, seed, onClose, lab, online }: { me: Player; foe: Playe
   const shout = (text: string) => { const id = ++fid.current; setBanner({ text, id }); window.setTimeout(() => setBanner((b) => (b?.id === id ? null : b)), 1500); };
   const shieldState = (side: Side, ship: number, s: ShieldState) => setShieldFx((m) => ({ ...m, [`${side}${ship}`]: { state: s, trig: (m[`${side}${ship}`]?.trig ?? 0) + 1 } }));
 
+  /** مقياس الشاشة الحالي: المعركة داخل مسرح اللعبة المكبّر، فمقاسات getBoundingClientRect مكبّرة
+   *  بينما مواضع السفن (point) بالبكسل الداخلي. نقسم على المقياس حتى تنزل الضربة على السفينة بالضبط. */
+  const scaleOf = () => {
+    const el = root.current;
+    if (!el || !el.offsetWidth) return 1;
+    const k = el.getBoundingClientRect().width / el.offsetWidth;
+    return Number.isFinite(k) && k > 0 ? k : 1;
+  };
   const at = (side: Side, ship: number, spot: number, lift: number) => {
     const r = root.current?.getBoundingClientRect();
     const box = (side === foeS ? topBox : bottomBox).current;
     const sea = (side === foeS ? top : bottom).current;
     if (!r || !box || !sea) return { x: 0, y: 0 };
+    const k = scaleOf();
     const p = box.getBoundingClientRect();
     const q = sea.point(ship, spot, lift);
-    return { x: p.left - r.left + q.x, y: p.top - r.top + q.y };
+    return { x: (p.left - r.left) / k + q.x, y: (p.top - r.top) / k + q.y };
   };
 
   // Clock + energy. Lab: optional infinite energy and faster regen.
@@ -293,8 +302,8 @@ function Arena({ me, foe, seed, onClose, lab, online }: { me: Player; foe: Playe
     const s = seas.current, r = root.current;
     if (!s || !r) return;
     const p = at(side, ship, live.current[side].ships[ship]!.spot, 0.4);
-    const sr = s.getBoundingClientRect(), rr = r.getBoundingClientRect();
-    const ox = p.x - (sr.left - rr.left), oy = p.y - (sr.top - rr.top);
+    const sr = s.getBoundingClientRect(), rr = r.getBoundingClientRect(), k = scaleOf();
+    const ox = p.x - (sr.left - rr.left) / k, oy = p.y - (sr.top - rr.top) / k;
     s.style.transformOrigin = `${ox}px ${oy}px`;
     s.animate([{ transform: "scale(1)", filter: "saturate(1)" }, { transform: "scale(1.7)", filter: "saturate(.5) contrast(1.2)", offset: 0.3 }, { transform: "scale(1.7)", filter: "saturate(.5) contrast(1.2)", offset: 0.75 }, { transform: "scale(1)", filter: "saturate(1)" }], { duration: 2200, easing: "cubic-bezier(.2,.8,.2,1)" });
     top.current?.pause(320); bottom.current?.pause(320);
@@ -536,8 +545,10 @@ function Arena({ me, foe, seed, onClose, lab, online }: { me: Player; foe: Playe
         setDragArt(CARDS.find((c) => c.id === d.id)!.art);
         g.style.display = "grid";
       }
-      g.style.left = `${e.clientX}px`;
-      g.style.top = `${e.clientY}px`;
+      // الشبح داخل المسرح المكبّر: نحوّل موضع الإصبع لإحداثيات المسرح
+      const rr = root.current?.getBoundingClientRect(), k = scaleOf();
+      g.style.left = `${rr ? (e.clientX - rr.left) / k : e.clientX}px`;
+      g.style.top = `${rr ? (e.clientY - rr.top) / k : e.clientY}px`;
       const t = (document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)?.closest("[data-bt-target]") as HTMLElement | null;
       setDropHot(t ? `${t.dataset["side"]}${t.dataset["ship"]}` : null);
     };
@@ -561,7 +572,8 @@ function Arena({ me, foe, seed, onClose, lab, online }: { me: Player; foe: Playe
       live.current[side].ships.forEach((s, i) => {
         if (!s.alive) return;
         const p = at(side, i, s.spot, 0.45);
-        const dd = Math.hypot(p.x + rr.left - e.clientX, p.y + rr.top - e.clientY);
+        const k = scaleOf();
+        const dd = Math.hypot(p.x * k + rr.left - e.clientX, p.y * k + rr.top - e.clientY);
         if (dd < bd) { bd = dd; best = i; }
       });
       if (best >= 0) onTargetRef.current(side, best, d.id);
