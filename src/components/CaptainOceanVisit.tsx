@@ -117,19 +117,21 @@ export function CaptainOceanVisit({ player: initialPlayer, meId, live = false, i
         <img src={world.thumb} alt="" aria-hidden="true" className="stage-backdrop" />
         <main className="game-stage relative overflow-hidden bg-[oklch(0.15_0.04_250)]">
           <div className="scene-stage">
-            <SeaScene
-              theme={world}
-              params={seaParams}
-              onEngine={(engine) => { seaEngine.current = engine; }}
-              className="scene-video scene-sea"
-              style={{ aspectRatio: "auto", width: "100%", height: "100%" }}
-            />
-            <FishingFleet
-              themeId={laneTheme.id}
-              themeName={laneTheme.name}
-              seaEngine={seaEngine}
-              visitor={{ targetId: livePlayer.id, attackerId: isMe ? null : (meId ?? null), shipId, onNotice: showNotice }}
-            />
+            <div className="scene-content">
+              <SeaScene
+                theme={world}
+                params={seaParams}
+                onEngine={(engine) => { seaEngine.current = engine; }}
+                className="scene-video scene-sea"
+                style={{ aspectRatio: "auto", width: "100%", height: "100%" }}
+              />
+              <FishingFleet
+                themeId={laneTheme.id}
+                themeName={laneTheme.name}
+                seaEngine={seaEngine}
+                visitor={{ targetId: livePlayer.id, attackerId: isMe ? null : (meId ?? null), shipId, onNotice: showNotice }}
+              />
+            </div>
           </div>
 
           <div className="absolute inset-x-0 top-0 z-10 px-1 pt-[max(0.35rem,env(safe-area-inset-top))]">
