@@ -4,6 +4,7 @@ import { clampTheme, getTheme, type LuxuryTheme } from "@/lib/luxuryCosmetics";
 import { useEquippedFrame } from "@/lib/equippedFrame";
 import { CosmeticFrame } from "@/components/CosmeticFrame";
 import { CAPTAINS } from "@/lib/art";
+import { GemIcon } from "@/components/GemIcon";
 
 export type TopUpKind = "gold" | "ruby" | "diamond";
 
@@ -55,7 +56,7 @@ function LuxuryCapsule({
   badge,
   disabled,
 }: {
-  icon: string;
+  icon: ReactNode;
   value?: number;
   color: string;
   label: string;
@@ -284,7 +285,7 @@ export function TopHud({
                     onPlus={onTopUp ? () => onTopUp("gold") : onOpenStore}
                   />
                   <LuxuryCapsule
-                    icon="💎"
+                    icon={<GemIcon size={20} />}
                     value={resolvedDiamond}
                     color="#5ee0ff"
                     label="الجواهر"
