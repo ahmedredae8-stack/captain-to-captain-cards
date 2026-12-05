@@ -1,0 +1,68 @@
+/* ═══ sea-fx.css — طبقات تأثيرات البحر، الضرر، الدرع، السرقة، لافتة السلاح، استوديو الطقس ═══ */
+
+/* طبقات المحرك داخل طبقة الأسطول (كلها لا تلتقط اللمس) */
+.sea-fx-canvas, .ship-condition-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.sea-fx-back { z-index: 1; }
+.ship-condition-layer { z-index: 6; }
+.sea-fx-front { z-index: 9; }
+
+/* الدرع داخل البحر — موضعه ومقاسه يُحسبان من السفينة المرسومة */
+.sea-shield { position: absolute; inset: auto; z-index: 7; pointer-events: none; transform-origin: 50% 76.8%; }
+.sea-shield svg { filter: drop-shadow(0 0 5px var(--sh, #7fd8ff)) drop-shadow(0 0 14px color-mix(in oklab, var(--sh, #7fd8ff) 60%, transparent)) brightness(1.3) saturate(1.35); }
+
+/* سفينة الغارة: الحركة بالـ JS حسب مدة السرقة */
+.ocean-raider.ocean-raider-live { animation: none; }
+.ocean-raider-live .ocean-raider-coins { animation: raid-coins-live var(--steal, 6s) linear var(--sail, 2.4s) both; }
+.ocean-raider-live.blocked img { animation: raid-blocked-live 1.6s ease-out var(--sail, 2.4s) both; }
+@keyframes raid-coins-live { 0% { opacity: 0; } 8%, 92% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes raid-blocked-live { 0% { filter: none; } 25%, 60% { filter: drop-shadow(0 0 14px #5ad1ff) brightness(1.3); } 100% { filter: none; } }
+.raid-timer {
+  position: absolute; left: 50%; bottom: -4%; translate: -50% 0; width: 70%; height: 0.5rem; border-radius: 99px;
+  background: rgba(8, 14, 26, 0.75); border: 1px solid rgba(255, 215, 122, 0.7); overflow: hidden;
+  opacity: 0; animation: raid-timer-show var(--steal, 6s) linear var(--sail, 2.4s) both;
+}
+.raid-timer i { position: absolute; inset: 0; transform-origin: left center; background: linear-gradient(90deg, #ffe08a, #f4b942, #ff8a3d); animation: raid-timer-fill var(--steal, 6s) linear var(--sail, 2.4s) both; }
+.raid-timer small { position: absolute; top: 120%; left: 50%; translate: -50% 0; font-size: 0.65rem; font-weight: 900; color: #ffe8a8; text-shadow: 0 1px 2px #000; white-space: nowrap; }
+@keyframes raid-timer-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes raid-timer-show { 0% { opacity: 0; } 4%, 96% { opacity: 1; } 100% { opacity: 0; } }
+
+/* لافتة السلاح لحظة الإطلاق */
+.strike-banner {
+  position: absolute; left: 50%; top: 13%; z-index: 12; translate: -50% 0; display: flex; align-items: center; gap: 0.6rem;
+  padding: 0.4rem 1rem 0.4rem 0.5rem; border-radius: 1rem; pointer-events: none; direction: rtl;
+  background: linear-gradient(160deg, rgba(36, 22, 8, 0.94), rgba(12, 10, 20, 0.94));
+  border: 1.5px solid rgba(255, 215, 122, 0.85); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5), inset 0 0 18px rgba(255, 200, 90, 0.18);
+  animation: strike-banner 2.2s cubic-bezier(.2, .9, .3, 1) both;
+}
+.strike-banner-art { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 0.8rem; background: radial-gradient(circle, rgba(255, 215, 122, 0.3), transparent 70%); }
+.strike-banner-img, .strike-banner-art img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.6)); }
+.strike-banner-text { display: flex; flex-direction: column; line-height: 1.2; }
+.strike-banner-text small { font-size: 0.68rem; color: #ffd77a; font-weight: 700; }
+.strike-banner-text b { font-size: 1rem; color: #fff; font-weight: 900; }
+@keyframes strike-banner { 0% { opacity: 0; transform: translateY(-12px) scale(.9); } 12% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
+
+/* صور الأسلحة في نافذة الهجوم */
+.lux-card-art .lux-weapon-img { width: 88%; height: 88%; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.6)); }
+
+/* زر الإصلاح بالجواهر */
+.ship-orb-gems i { background: radial-gradient(circle at 35% 30%, oklch(0.7 0.16 230), oklch(0.32 0.1 260) 70%); color: oklch(0.97 0.04 230); }
+
+/* استوديو الطقس (لوحة الأدمن) */
+.weather-studio { display: grid; gap: 0.9rem; padding: 0.4rem 0 1.2rem; }
+.weather-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; }
+.weather-modes button {
+  display: grid; justify-items: center; gap: 0.25rem; padding: 0.9rem 0.4rem; border-radius: 1rem; color: #fff;
+  background: linear-gradient(160deg, rgba(18, 54, 69, 0.95), rgba(9, 31, 44, 0.95)); border: 1.5px solid rgba(246, 194, 75, 0.25);
+}
+.weather-modes button.on { border-color: #f6c24b; box-shadow: 0 0 0 2px rgba(246, 194, 75, 0.35), 0 8px 22px rgba(0, 0, 0, 0.35); }
+.weather-modes button strong { font-size: 0.95rem; }
+.weather-modes button small { font-size: 0.7rem; color: #bfd4dd; text-align: center; }
+.weather-row { display: grid; gap: 0.35rem; font-size: 0.85rem; }
+.weather-row span { display: flex; justify-content: space-between; }
+.weather-row input[type="range"] { accent-color: #f6c24b; }
+.weather-check { display: flex; align-items: center; gap: 0.5rem; }
+.weather-save { justify-self: start; min-width: 9rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .strike-banner { animation-duration: .01s; }
+}
