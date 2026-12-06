@@ -336,7 +336,8 @@ function analyzePixels(img: HTMLImageElement, src: string, tierHint: number | nu
     }
   }
 
-  const tier = tierHint ?? guessTier(hist);
+  // المستوى 11 «أساطير البحار» خاماته مختلطة: نخمّن الخامة من ألوان كل سفينة بدل فرض الذهب
+  const tier = tierHint && TIER_MATERIAL[tierHint] ? tierHint : guessTier(hist);
   const material = TIER_MATERIAL[tier] ?? "gold";
   const style = STYLE[material];
 
@@ -470,7 +471,7 @@ function silhouetteProfile(img: HTMLImageElement, src: string, tierHint: number 
   tx.globalCompositeOperation = "source-in";
   tx.fillStyle = "rgba(255,255,255,0.4)";
   tx.fillRect(0, 0, w, h);
-  const tier = tierHint ?? 3;
+  const tier = tierHint && TIER_MATERIAL[tierHint] ? tierHint : 3;
   const material = TIER_MATERIAL[tier] ?? "gold";
   const mix = Object.fromEntries(Object.keys(MATERIAL_LABEL).map((m) => [m, m === material ? 1 : 0])) as Record<Material, number>;
   return {
