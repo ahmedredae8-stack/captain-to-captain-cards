@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Bell, Bot, Camera, Gauge, LogOut, Music2, ShieldCheck, Sparkles, Vibrate, Waves } from "lucide-react";
+import { Bell, Bot, Camera, Check, Copy, Gauge, IdCard, LogOut, Mail, Music2, Pencil, ShieldCheck, Sparkles, Vibrate, Waves, X } from "lucide-react";
+import "@/styles/v11.css";
 
 import { CaptainAvatar, nameSeed } from "@/components/GameSprite";
 import { CaptainGate } from "@/components/CaptainGate";
 import { usePlayer } from "@/hooks/usePlayer";
 import { CAPTAINS } from "@/lib/art";
-import { signOutCaptain } from "@/lib/auth";
+import { linkEmail, myIdentity, renameCaptain, signOutCaptain, type CaptainIdentity } from "@/lib/auth";
 import { isArtworkAdmin } from "@/lib/artwork";
 import { clearPlayer, saveAvatarToAccount, saveAvatarUrl } from "@/lib/player";
 import { isMuted, playSfx, setMuted, startAmbient } from "@/lib/sound";
@@ -66,6 +67,8 @@ export function SettingsPage({ onOpenStudio }: { onOpenStudio?: () => void }) {
         {!player && <button type="button" className="tos-btn" onClick={() => setGate(true)}>تسجيل الدخول</button>}
       </section>
 
+      {player && <IdentityCard player={player} onRenamed={(name) => setPlayer({ ...player, name })} />}
+
       {faces && player && (
         <div className="gate-grid cfg-faces">
           {CAPTAINS.map((src, i) => <button key={src} type="button" className="gate-face" onClick={() => void chooseFace(i)}><img src={src} alt="" /></button>)}
@@ -101,4 +104,81 @@ export function SettingsPage({ onOpenStudio }: { onOpenStudio?: () => void }) {
 
 function Row({ icon, title, on, onToggle }: { icon: React.ReactNode; title: string; on: boolean; onToggle: () => void }) {
   return <div className="cfg-row"><span className="cfg-ico">{icon}</span><b>{title}</b><button type="button" role="switch" aria-checked={on} aria-label={title} className={on ? "cfg-switch on" : "cfg-switch"} onClick={onToggle}><span /></button></div>;
+}
+
+/** هوية القبطان: المعرّف الفريد، الاسم (قابل للتغيير)، البريد وطريقة الدخول. */
+function IdentityCard({ player, onRenamed }: { player: { id: string; name: string }; onRenamed: (name: string) => void }) {
+  const [id, setId] = useState<CaptainIdentity | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(player.name);
+  const [mail, setMail] = useState("");
+  const [linking, setLinking] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => { void myIdentity().then(setId); }, [player.id]);
+  useEffect(() => { setName(player.name); }, [player.name]);
+
+  const save = async () => {
+    if (busy || name.trim() === player.name) { setEditing(false); return; }
+    setBusy(true);
+    const r = await renameCaptain(name);
+    setBusy(false);
+    if (r.error) return setMsg({ ok: false, text: r.error });
+    onRenamed(r.name ?? name.trim());
+    setEditing(false);
+    setMsg({ ok: true, text: "تم تغيير الاسم — يمكنك الدخول بالاسم الجديد" });
+    playSfx("click", 0.7);
+  };
+  const link = async () => {
+    setBusy(true);
+    const r = await linkEmail(mail);
+    setBusy(false);
+    setMsg(r.error ? { ok: false, text: r.error } : { ok: true, text: "أرسلنا رابط تأكيد لبريدك — بعد التأكيد ادخل بالبريد وكلمة مرورك" });
+    if (!r.error) setLinking(false);
+  };
+  const copy = async () => {
+    if (!id) return;
+    try { await navigator.clipboard.writeText(String(id.captain_code)); setCopied(true); window.setTimeout(() => setCopied(false), 1400); } catch { /* clipboard blocked */ }
+  };
+  const via = !id ? "…" : id.providers.includes("google") ? "حساب جوجل" : id.email ? "البريد الإلكتروني" : "اسم القبطان وكلمة المرور";
+
+  return (
+    <section className="cfg-identity" aria-label="هوية القبطان">
+      <div className="cfg-id-row">
+        <span className="cfg-ico"><IdCard /></span>
+        <div><small>معرّف القبطان</small><b dir="ltr">#{id?.captain_code ?? "——"}</b></div>
+        <button type="button" className="cfg-mini" onClick={() => void copy()} aria-label="نسخ المعرّف">{copied ? <Check /> : <Copy />}</button>
+      </div>
+      <div className="cfg-id-row">
+        <span className="cfg-ico"><Pencil /></span>
+        {editing ? (
+          <form className="cfg-id-edit" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={16} dir="auto" autoFocus aria-label="الاسم الجديد" />
+            <button type="submit" className="cfg-mini on" disabled={busy} aria-label="حفظ"><Check /></button>
+            <button type="button" className="cfg-mini" onClick={() => { setEditing(false); setName(player.name); }} aria-label="إلغاء"><X /></button>
+          </form>
+        ) : (
+          <>
+            <div><small>اسم القبطان</small><b>{player.name}</b></div>
+            <button type="button" className="cfg-mini" onClick={() => { setEditing(true); setMsg(null); }} aria-label="تغيير الاسم"><Pencil /></button>
+          </>
+        )}
+      </div>
+      <div className="cfg-id-row">
+        <span className="cfg-ico"><Mail /></span>
+        <div><small>البريد الإلكتروني · {via}</small><b dir="ltr">{id?.email ?? "غير مربوط"}</b></div>
+        {id && !id.email && !id.providers.includes("google") && <button type="button" className="cfg-mini" onClick={() => setLinking((v) => !v)} aria-label="ربط بريد">{linking ? <X /> : <Mail />}</button>}
+      </div>
+      {linking && (
+        <form className="cfg-id-edit cfg-id-link" onSubmit={(e) => { e.preventDefault(); void link(); }}>
+          <input value={mail} onChange={(e) => setMail(e.target.value)} type="email" dir="ltr" placeholder="you@example.com" aria-label="البريد الإلكتروني" />
+          <button type="submit" className="cfg-mini on" disabled={busy}>ربط</button>
+        </form>
+      )}
+      {msg && <p className={msg.ok ? "cfg-id-msg ok" : "cfg-id-msg"}>{msg.text}</p>}
+      {id?.is_admin && <p className="cfg-id-admin"><ShieldCheck className="h-3.5 w-3.5" /> لديك صلاحية الأدمن</p>}
+    </section>
+  );
 }
