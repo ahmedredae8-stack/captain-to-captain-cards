@@ -1,6 +1,6 @@
 // src/components/CaptainOceanVisit.tsx
 // محيط القبطان كما يراه الزائر — البحر والأسطول الفعليان في ملفه العام.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Anchor, ShipWheel } from "lucide-react";
 import { TopHud } from "@/components/TopHud";
@@ -95,11 +95,18 @@ export function CaptainOceanVisit({ player: initialPlayer, meId, live = false, i
   const laneTheme = getTheme(livePlayer.theme_id || defaultTheme.id);
   const shipId = ocean?.ship_id ?? activeFleetIds(livePlayer.active_fleet)[0] ?? 1;
 
-  const showNotice = (text: string, tone: NoticeTone) => {
+  const showNotice = useCallback((text: string, tone: NoticeTone) => {
     setNotice({ text, tone });
     window.clearTimeout(noticeTimer.current);
-    noticeTimer.current = window.setTimeout(() => setNotice(null), 2800);
-  };
+    noticeTimer.current = window.setTimeout(() => setNotice(null), 2200);
+  }, []);
+  // كائن ثابت: ظهور إشعار لا يعيد رسم الأسطول والبحر كاملين
+  const attackerId = isMe ? null : (meId ?? null);
+  const visitor = useMemo(
+    () => ({ targetId: livePlayer.id, attackerId, shipId, onNotice: showNotice }),
+    [livePlayer.id, attackerId, shipId, showNotice],
+  );
+  const onEngine = useCallback((engine: SeaEngine | null) => { seaEngine.current = engine; }, []);
   const tone = TONE[notice?.tone ?? "info"] ?? { icon: "⚓", color: "#d4a24a" };
 
   if (!mounted) return null;
@@ -121,7 +128,7 @@ export function CaptainOceanVisit({ player: initialPlayer, meId, live = false, i
               <SeaScene
                 theme={world}
                 params={seaParams}
-                onEngine={(engine) => { seaEngine.current = engine; }}
+                onEngine={onEngine}
                 className="scene-video scene-sea"
                 style={{ aspectRatio: "auto", width: "100%", height: "100%" }}
               />
@@ -129,7 +136,7 @@ export function CaptainOceanVisit({ player: initialPlayer, meId, live = false, i
                 themeId={laneTheme.id}
                 themeName={laneTheme.name}
                 seaEngine={seaEngine}
-                visitor={{ targetId: livePlayer.id, attackerId: isMe ? null : (meId ?? null), shipId, onNotice: showNotice }}
+                visitor={visitor}
               />
             </div>
           </div>
@@ -151,13 +158,13 @@ export function CaptainOceanVisit({ player: initialPlayer, meId, live = false, i
           </div>
 
           {notice && (
-            <div role="status" aria-live="polite" className="absolute left-1/2 top-40 z-30 flex -translate-x-1/2 items-center gap-3 rounded-2xl border px-5 py-2.5 shadow-2xl backdrop-blur-xl" style={{ background: "rgba(10,14,28,0.92)", borderColor: tone.color, color: tone.color }}>
+            <div role="status" aria-live="polite" className="absolute left-1/2 top-40 z-30 flex -translate-x-1/2 items-center gap-3 rounded-2xl border px-5 py-2.5 shadow-2xl pointer-events-none" style={{ background: "rgba(10,14,28,0.92)", borderColor: tone.color, color: tone.color }}>
               <span className="text-xl">{tone.icon}</span>
               <span className="text-sm font-black text-white">{notice.text}</span>
             </div>
           )}
 
-          <footer className="absolute bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-4 rounded-full border border-white/20 bg-black/70 px-4 py-1.5 text-xs font-bold text-white/90 backdrop-blur-md">
+          <footer className="absolute bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-4 rounded-full border border-white/20 bg-black/80 px-4 py-1.5 text-xs font-bold text-white/90">
             <div className="flex items-center gap-1.5"><Anchor size={14} className="text-amber-400" /><span>{world.name}</span></div>
             <span className="h-1 w-1 rounded-full bg-white/40" />
             <div className="flex items-center gap-1.5"><ShipWheel size={14} className="text-cyan-400" /><span>أسطول حي</span></div>
