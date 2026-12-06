@@ -137,3 +137,29 @@
 .admin-roles-list small { color: #9fb2d9; }
 .admin-roles-list em { font-style: normal; font-size: .72rem; padding: .05rem .5rem; border-radius: 99px; color: #231604; background: linear-gradient(135deg, #f4d18a, #d5a344); }
 .admin-roles-list button { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: .6rem; color: #ff9a9a; background: oklch(.3 .08 25 / .35); }
+
+/* ── 8) محيط الخصم: الأزرار على السفينة نفسها + خفة وسرعة ── */
+/* المرساة تتبع الهيكل كما يرسمه محرك البحر (تُحدَّث كل إطار بـ transform فقط) */
+.ship-anchor { position: absolute; left: 0; top: 0; z-index: 12; pointer-events: none; will-change: transform; contain: layout style; }
+.ship-anchor > * { pointer-events: auto; }
+.ship-anchor .ship-hp-plate, .ship-anchor .ship-float { pointer-events: none; }
+.ship-anchor .ship-actions { bottom: calc(100% + 0.2rem); animation-duration: 140ms; }
+.ship-anchor .ship-actions-lux { bottom: calc(100% + 0.1rem); }
+.ship-anchor .ship-hp-plate { top: 82%; animation-duration: 160ms; }
+.ship-anchor .ship-float { top: 10%; }
+/* ظهور أسرع للأزرار (كان 340ms + تأخير) */
+.lux-orb { animation-duration: 170ms !important; touch-action: manipulation; }
+.lux-orb:nth-child(2) { animation-delay: 25ms !important; }
+.lux-orb:nth-child(3) { animation-delay: 50ms !important; }
+.lux-orb:nth-child(4) { animation-delay: 75ms !important; }
+.lux-orb i { transition: transform 90ms ease, box-shadow 90ms ease; }
+.lux-orb span { max-width: 6.5rem; overflow: hidden; text-overflow: ellipsis; }
+.lux-orb-swap { --orb-hi: #c9b6ff; --orb-lo: #3b2a7a; --orb-glow: rgba(160, 130, 255, 0.7); --orb-edge: #ddd0ff; }
+.lux-orb-swap i { width: clamp(2.3rem, 10cqw, 2.9rem) !important; }
+/* نافذة الأسلحة فوق البحر الحي: بدون ضبابية خلفية (كانت تعيد رسم البحر مضببًا كل إطار = تعليق) */
+.lux-overlay { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgba(4, 7, 18, 0.72) !important; animation-duration: 120ms !important; }
+.lux-panel { animation-duration: 180ms !important; }
+.lux-grid li { animation-duration: 160ms !important; animation-delay: 0ms !important; }
+.lux-card { touch-action: manipulation; }
+.strike-banner { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.ship-hitbox { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
