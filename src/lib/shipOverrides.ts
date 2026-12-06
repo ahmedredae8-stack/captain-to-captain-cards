@@ -68,7 +68,12 @@ export function applyOverrides(rows: ShipOverride[]): LiveShip[] {
     }
   }
 
-  return [...baseShips, ...customShips];
+  return sortStrongestFirst([...baseShips, ...customShips]);
+}
+
+/** الأقوى أولاً: أعلى مستوى ← أقوى درع ← أغلى سعر. السفينة رقم 1 في القائمة هي الأقوى. */
+export function sortStrongestFirst<T extends { tier: number; shieldMax: number; price: number; id: number }>(ships: T[]): T[] {
+  return [...ships].sort((a, b) => (b.tier - a.tier) || (b.shieldMax - a.shieldMax) || (b.price - a.price) || (b.id - a.id));
 }
 
 export function useLiveShips(includeHidden = false) {
