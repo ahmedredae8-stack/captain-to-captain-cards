@@ -13,7 +13,8 @@ import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 
 import type { SeaEngine } from "@/components/SeaScene";
 import { analyzeShip, drawShine, onShineFrame, prefersReducedShine, profileNow, type ShineProfile } from "@/lib/shipShine";
 
-const DPR_CAP = 2;
+// 1.5 تكفي لطبقة لمعة شفافة وتخفف الرسم على الهواتف ذات الشاشات الكثيفة
+const DPR_CAP = 1.5;
 
 function fitCanvas(c: HTMLCanvasElement, maxW = 900) {
   const r = c.getBoundingClientRect();
@@ -122,10 +123,20 @@ export function FleetShineLayer({
     const c = ref.current;
     if (!c || !engine) return;
     const reduced = prefersReducedShine();
+    // أداء: لا نرسم شيئًا (ولا نقيس الشاشة) إذا لم تكن هناك لمعة ظاهرة على أي سفينة
+    let drawn = false, fitMode = "", fitAge = 0;
     const paint = (t: number) => {
+      const anyWanted = Object.values(targets.current).some((x) => (x?.intensity ?? 0) > 0);
+      let anyFading = false;
+      fades.current.forEach((v) => { if (v > 0.001) anyFading = true; });
+      if (!anyWanted && !anyFading) {
+        if (drawn) { c.getContext("2d")?.clearRect(0, 0, c.width, c.height); drawn = false; }
+        return;
+      }
+      drawn = true;
       const eng = engine.current;
       const info = eng?.getShips?.();
-      const size = fitCanvas(c, 1400);
+      const size = fitCanvas(c, 1100);
       if (!size) return;
       const ctx = c.getContext("2d");
       if (!ctx) return;
@@ -138,7 +149,9 @@ export function FleetShineLayer({
       const sr = sea.getBoundingClientRect();
       const lr = c.getBoundingClientRect();
       if (!sr.width || !sr.height) return;
-      const fit = getComputedStyle(sea).objectFit;
+      // getComputedStyle مكلف جدًا لو استُدعي كل إطار — نقرأه مرة كل ثانيتين تقريبًا
+      if (!fitMode || ++fitAge > 120) { fitMode = getComputedStyle(sea).objectFit; fitAge = 0; }
+      const fit = fitMode;
       const iw = sea.width || 1, ih = sea.height || 1;
       let cw = sr.width, ch = sr.height, ox = 0, oy = 0;
       if (fit === "cover" || fit === "contain") {
