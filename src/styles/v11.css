@@ -1,0 +1,139 @@
+/* ══════════════════════════════════════════════════════════════
+   v11 — التابلت، المعارك السريعة، عرض الدروع، بوابة الدخول، دليل اللعب،
+   هوية القبطان، والمشرفون. ملف واحد يُحمَّل بعد باقي الأنماط.
+   ══════════════════════════════════════════════════════════════ */
+
+/* ── 1) السفن على التابلت: تكبر مع الشاشة بدل حجم الهاتف ── */
+.fleet-ship { width: calc(var(--ship-size) * min(1cqw, 0.56cqh)); }
+
+/* ── 2) المعركة: ضربة سريعة بلمسة على سفينة العدو (منطقة لمس غير مزعجة) ── */
+.bt-target.bt-quick {
+  background: transparent !important;
+  animation: none;
+  color: transparent;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.bt-target.bt-quick svg { opacity: 0; transition: opacity .12s; }
+.bt-target.bt-quick:hover svg { opacity: .55; color: #ffd77a; }
+.bt-target.bt-quick:active { background: radial-gradient(circle, oklch(.85 .17 60 / .35) 0%, transparent 70%) !important; transform: translate(-50%,-50%) scale(.94); }
+.bt-target.bt-quick:active svg { opacity: 1; color: #ffd77a; }
+.bt-mana-track > i { transition: width .25s linear; }
+.bt-card { transition: transform .08s ease, filter .12s ease; }
+.bt-card:active { transform: scale(.94); }
+
+/* ── 3) الدروع في المتجر: زر shadcn كان يصغّر أي SVG إلى 16px — هنا نرجع القبة لحجمها الحقيقي ── */
+.store-product.item-card .product-art:has(.shield-showcase) { height: 11rem !important; }
+.shield-showcase {
+  min-height: 9rem;
+  border-radius: 1rem;
+  background:
+    radial-gradient(70% 45% at 50% 92%, color-mix(in oklab, var(--sh) 45%, transparent), transparent 70%),
+    radial-gradient(120% 80% at 50% 0%, oklch(0.32 0.08 235 / .9), transparent 65%),
+    linear-gradient(180deg, oklch(0.2 0.06 240), oklch(0.11 0.05 248));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--sh) 45%, transparent), inset 0 -18px 30px oklch(0.05 0.03 240 / .6);
+}
+.shield-showcase::after {
+  /* خط ماء لامع تحت السفينة */
+  content: ""; position: absolute; left: 8%; right: 8%; bottom: 13%; height: 10%; z-index: 0; border-radius: 50%;
+  background: radial-gradient(50% 50% at 50% 50%, color-mix(in oklab, var(--sh) 55%, white 10%), transparent 70%);
+  opacity: .55; filter: blur(3px);
+}
+.shield-showcase .shield-veil,
+.shield-showcase .shield-veil > div { pointer-events: none; }
+.shield-showcase .shield-veil svg,
+.store-product .shield-showcase svg,
+.fleet-shield svg,
+.bt-shield svg {
+  width: 100% !important;
+  height: auto !important;
+  max-width: none !important;
+  flex: none !important;
+}
+.shield-showcase-ship { width: 62% !important; bottom: 18% !important; filter: drop-shadow(0 8px 8px oklch(0.05 0.03 240 / .75)) brightness(1.05); }
+.shield-showcase-badge { font-size: .7rem; padding: .1rem .55rem; letter-spacing: .02em; }
+.store-detail .shield-showcase { min-height: 14rem; }
+
+/* ── 4) بوابة الدخول: جوجل + البريد + كيف ألعب ── */
+.gate-social { display: grid; place-items: center; min-height: 44px; margin-bottom: .2rem; }
+.gate-google-slot { display: flex; justify-content: center; width: 100%; min-height: 44px; }
+.gate-google {
+  display: inline-flex; align-items: center; justify-content: center; gap: .55rem; width: 100%; padding: .65rem 1rem;
+  border-radius: 999px; font-weight: 800; font-size: .9rem; color: #f4f6fb;
+  background: linear-gradient(180deg, oklch(0.27 0.03 250), oklch(0.18 0.03 250));
+  border: 1px solid color-mix(in oklab, var(--tos-gold, #e8c46a) 45%, transparent);
+  box-shadow: 0 6px 16px oklch(0 0 0 / .35), inset 0 1px 0 oklch(1 0 0 / .08);
+  transition: transform .12s, border-color .15s;
+}
+.gate-google:hover { transform: translateY(-1px); border-color: var(--tos-gold, #e8c46a); }
+.gate-or { display: flex; align-items: center; gap: .6rem; margin: .55rem 0 .7rem; font-size: .7rem; font-weight: 800; color: var(--tos-subtle); }
+.gate-or::before, .gate-or::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--tos-line), transparent); }
+.gate-via { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; margin-bottom: .7rem; }
+.gate-via button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .3rem; padding: .45rem .5rem; border-radius: .8rem;
+  font-size: .75rem; font-weight: 800; color: var(--tos-subtle); background: var(--tos-card); border: 1px solid var(--tos-line); transition: .15s;
+}
+.gate-via button.on { color: var(--tos-gold); border-color: color-mix(in oklab, var(--tos-gold) 70%, transparent); box-shadow: 0 0 12px color-mix(in oklab, var(--tos-gold) 25%, transparent); }
+.gate-actions { display: flex; align-items: stretch; gap: .45rem; }
+.gate-actions > .tos-btn { flex: 1; }
+.gate-howto {
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; min-width: 3.6rem; padding: .3rem .45rem;
+  border-radius: .9rem; font-size: .6rem; font-weight: 800; color: var(--tos-aqua);
+  background: var(--tos-card); border: 1px solid color-mix(in oklab, var(--tos-aqua) 40%, transparent); transition: .15s;
+}
+.gate-howto:hover { color: var(--tos-gold); border-color: var(--tos-gold); }
+.gate-link { align-self: flex-start; font-size: .72rem; font-weight: 700; color: var(--tos-aqua); text-decoration: underline; text-underline-offset: 3px; }
+.gate-notice { font-size: .75rem; color: oklch(.85 .14 155); text-align: center; }
+
+/* ── 5) دليل اللعب ── */
+.htp-overlay { z-index: 95; }
+.htp-panel { width: min(100%, 24rem); text-align: center; }
+.htp-x { position: absolute; top: .7rem; inset-inline-end: .7rem; }
+.htp-slide { display: grid; justify-items: center; gap: .45rem; min-height: 15rem; padding: .6rem .2rem; animation: htpIn .35s cubic-bezier(.2,1.2,.4,1) both; }
+.htp-icon {
+  display: grid; place-items: center; width: 5rem; height: 5rem; margin-top: .4rem; border-radius: 50%; font-size: 2.6rem;
+  background: radial-gradient(circle, color-mix(in oklab, var(--tos-gold) 30%, transparent), transparent 70%);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--tos-gold) 40%, transparent), 0 0 30px color-mix(in oklab, var(--tos-gold) 25%, transparent);
+}
+.htp-body { font-size: .9rem; line-height: 1.75; color: var(--tos-text); }
+.htp-tip { font-size: .75rem; line-height: 1.6; padding: .45rem .7rem; border-radius: .8rem; color: var(--tos-aqua); background: var(--tos-card); border: 1px dashed color-mix(in oklab, var(--tos-aqua) 40%, transparent); }
+.htp-dots { display: flex; justify-content: center; gap: .35rem; margin: .5rem 0 .8rem; }
+.htp-dots button { width: .5rem; height: .5rem; border-radius: 999px; background: var(--tos-line); transition: .2s; }
+.htp-dots button.on { width: 1.4rem; background: var(--tos-gold); }
+.htp-nav { display: flex; gap: .5rem; }
+.htp-prev { display: inline-flex; align-items: center; gap: .2rem; padding: .5rem .8rem; border-radius: 999px; font-size: .8rem; font-weight: 800; color: var(--tos-subtle); background: var(--tos-card); border: 1px solid var(--tos-line); }
+.htp-prev:disabled { opacity: .4; }
+.htp-next { flex: 1; }
+@keyframes htpIn { from { opacity: 0; transform: translateX(-18px) scale(.97); } to { opacity: 1; transform: none; } }
+
+/* ── 6) هوية القبطان في الإعدادات ── */
+.cfg-identity { display: grid; gap: .1rem; padding: .35rem .75rem; border-radius: 1.2rem; background: var(--tos-card); border: 1px solid var(--tos-line); }
+.cfg-id-row { display: flex; align-items: center; gap: .7rem; padding: .55rem 0; border-bottom: 1px solid color-mix(in oklab, var(--tos-line) 60%, transparent); }
+.cfg-id-row:last-of-type { border-bottom: 0; }
+.cfg-id-row > div { flex: 1; min-width: 0; display: grid; }
+.cfg-id-row small { font-size: .62rem; font-weight: 800; color: var(--tos-aqua); }
+.cfg-id-row b { font-size: .92rem; color: var(--tos-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cfg-mini { display: inline-grid; place-items: center; min-width: 2rem; height: 2rem; padding: 0 .5rem; border-radius: .7rem; font-size: .75rem; font-weight: 800; color: var(--tos-aqua); background: color-mix(in oklab, var(--tos-abyss) 60%, transparent); border: 1px solid var(--tos-line); }
+.cfg-mini svg { width: .95rem; height: .95rem; }
+.cfg-mini.on { color: var(--tos-abyss); background: var(--tos-btn-face); border-color: transparent; }
+.cfg-id-edit { flex: 1; display: flex; gap: .35rem; align-items: center; }
+.cfg-id-edit input { flex: 1; min-width: 0; padding: .45rem .6rem; border-radius: .7rem; color: var(--tos-text); background: color-mix(in oklab, var(--tos-abyss) 70%, transparent); border: 1px solid var(--tos-gold); outline: 0; }
+.cfg-id-link { padding: 0 0 .55rem; }
+.cfg-id-msg { padding: 0 0 .5rem; font-size: .72rem; color: var(--destructive); }
+.cfg-id-msg.ok { color: oklch(.85 .14 155); }
+.cfg-id-admin { display: flex; align-items: center; gap: .3rem; padding: 0 0 .5rem; font-size: .7rem; font-weight: 800; color: var(--tos-gold); }
+
+/* ── 7) المشرفون (استوديو الإدارة) ── */
+.admin-roles { display: grid; gap: .7rem; }
+.admin-roles-note { margin: 0; font-size: .8rem; color: #b9c6e4; }
+.admin-roles-form { display: flex; gap: .5rem; flex-wrap: wrap; }
+.admin-roles-form input { flex: 1; min-width: 12rem; padding: .6rem .8rem; border-radius: .8rem; color: #f4f6fb; background: oklch(.2 .04 245); border: 1px solid oklch(.45 .06 230); outline: 0; }
+.admin-roles-form input:focus { border-color: #f4d18a; }
+.admin-roles-msg { margin: 0; font-size: .8rem; color: #ff8a8a; }
+.admin-roles-msg.ok { color: #8ee6b0; }
+.admin-roles-list { display: grid; gap: .4rem; padding: 0; margin: 0; list-style: none; }
+.admin-roles-list li { display: flex; align-items: center; gap: .55rem; padding: .55rem .75rem; border-radius: .8rem; color: #f4d18a; background: oklch(.2 .04 245 / .8); border: 1px solid oklch(.4 .05 230); }
+.admin-roles-list b { flex: 1; color: #f4f6fb; }
+.admin-roles-list small { color: #9fb2d9; }
+.admin-roles-list em { font-style: normal; font-size: .72rem; padding: .05rem .5rem; border-radius: 99px; color: #231604; background: linear-gradient(135deg, #f4d18a, #d5a344); }
+.admin-roles-list button { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: .6rem; color: #ff9a9a; background: oklch(.3 .08 25 / .35); }
