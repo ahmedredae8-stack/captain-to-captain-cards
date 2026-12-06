@@ -50,9 +50,19 @@ export const powerOf = (p: Pick<Player, "score">) => 1000 + (p.score ?? 0);
 export const MANA_MAX = 10;
 export const MATCH_SECONDS = 120;
 export const OVERTIME_AT = 30; // last 30s: energy flows twice as fast
-export const MANA_PER_SEC = 0.75;
+export const MANA_PER_SEC = 1.05;
+/** طاقة البداية: المعركة تبدأ بأكشن فوري بدل الانتظار. */
+export const START_MANA = 6;
 /** The enemy captain gathers energy a bit slower than the player so duels are winnable. */
-export const BOT_MANA_FACTOR = 0.8;
+export const BOT_MANA_FACTOR = 0.85;
+
+/** سرعة المقذوفات في المعركة: أسرع وأخف من المعاينة حتى يحس اللاعب أن الضربة استجابت فوراً. */
+const FAST_FX = {
+  cannon: { flight: { dur: 0.42 }, hit: { stop: 0.03, shakeMs: 240 } },
+  missile: { flight: { dur: 0.62 }, salvo: { gap: 0.08 }, hit: { stop: [0.02, 0.015, 0.03] } },
+  mortar: { flight: { dur: 0.78 }, hit: { stop: 0.04, shakeMs: 300 } },
+  torpedo: { run: { dur: 0.85 }, hit: { stop: 0.035, shakeMs: 300 } },
+} as const;
 export type CardId = "cannon" | "missile" | "mortar" | "torpedo" | "fire_barrel" | "frost_shell" | "harpoon" | "shield" | "royal";
 export const CARDS: { id: CardId; cost: number; name: string; art: string; note: string }[] = [
   { id: "cannon", cost: 2, name: "المدفع", art: cannonArt, note: `ضرر ${WEAPONS["cannon"]!.dmg}` },
@@ -94,28 +104,28 @@ function VsScreen({ me, foe, onGo, onClose }: { me: Player; foe: Player; onGo: (
     return () => window.clearInterval(id);
   }, []);
   useEffect(() => {
-    if (t === 9) playSfx("click", 1);
-    if (t === 22) playSfx("click", 0.9);
-    if (t === 34 || t === 44 || t === 54) playSfx("hover", 0.8);
-    if (t >= 64) onGo();
+    if (t === 5) playSfx("click", 1);
+    if (t === 11) playSfx("click", 0.9);
+    if (t === 16 || t === 21 || t === 26) playSfx("hover", 0.8);
+    if (t >= 30) onGo();
   }, [t, onGo]);
-  const count = t < 34 ? null : t < 44 ? 3 : t < 54 ? 2 : t < 64 ? 1 : null;
+  const count = t < 16 ? null : t < 21 ? 3 : t < 26 ? 2 : t < 30 ? 1 : null;
   return (
     <div className="bt-root bt-vs bt-storm" dir="rtl" role="dialog" aria-label="بدء المعركة">
       <div className="bt-lightning" aria-hidden="true" />
       <div className="bt-rain" aria-hidden="true" />
       <button type="button" className="tos-x bt-close" aria-label="انسحاب" onClick={onClose}><X className="h-4 w-4" /></button>
       <p className="bt-kicker">نداء الحرب</p>
-      <div className={t >= 9 ? "bt-vs-row clashed" : "bt-vs-row"}>
+      <div className={t >= 5 ? "bt-vs-row clashed" : "bt-vs-row"}>
         <VsCard p={me} label="أنت" side="a" />
         <div className="bt-vs-mid">
-          <strong className={t >= 9 ? "bt-vs-word slam" : "bt-vs-word"}>VS</strong>
-          {t >= 9 && <span className="bt-sparks" aria-hidden="true" />}
+          <strong className={t >= 5 ? "bt-vs-word slam" : "bt-vs-word"}>VS</strong>
+          {t >= 5 && <span className="bt-sparks" aria-hidden="true" />}
         </div>
         <VsCard p={foe} label="الخصم" side="b" />
       </div>
       <div className="bt-vs-stage" aria-live="polite">
-        {t >= 22 && count === null && t < 64 && <strong className="bt-warcry">إلى المدافع!</strong>}
+        {t >= 11 && count === null && t < 30 && <strong className="bt-warcry">إلى المدافع!</strong>}
         {count !== null && <b className="bt-count" key={count}>{count}</b>}
       </div>
       <button type="button" className="tos-btn bt-skip" onClick={onGo}>ابدأ الآن</button>
@@ -139,8 +149,9 @@ function Arena({ me, foe, seed, onClose, lab, online }: { me: Player; foe: Playe
   const rnd = useRef(mulberry(seed)).current;
   const [view, setView] = useState<DuelState>(() => newState({ first: "a", a: LOADOUT, b: LOADOUT }));
   const live = useRef(view);
-  const [mana, setMana] = useState({ a: 4, b: 4 });
-  const manaRef = useRef({ a: 4, b: 4 });
+  const [mana, setMana] = useState({ a: START_MANA, b: START_MANA });
+  const manaRef = useRef({ a: START_MANA, b: START_MANA });
+  const leftRef = useRef(MATCH_SECONDS);
   const [left, setLeft] = useState(MATCH_SECONDS);
   const [card, setCard] = useState<CardId | null>(null);
   const [dropHot, setDropHot] = useState<string | null>(null);
@@ -170,7 +181,7 @@ function Arena({ me, foe, seed, onClose, lab, online }: { me: Player; foe: Playe
   const myS: Side = online?.role === "guest" ? "b" : "a";
   const foeS: Side = other(myS);
   const session = useRef<DuelSession | null>(null);
-  const [foeMana, setFoeMana] = useState(4);
+  const [foeMana, setFoeMana] = useState(START_MANA);
   const onlineRef = useRef(online);
   onlineRef.current = online;
 
@@ -228,7 +239,7 @@ function Arena({ me, foe, seed, onClose, lab, online }: { me: Player; foe: Playe
   const float = (side: Side, ship: number, text: string, tone: Float["tone"]) => {
     const id = ++fid.current;
     setFloats((f) => [...f, { id, side, ship, text, tone }]);
-    window.setTimeout(() => setFloats((f) => f.filter((x) => x.id !== id)), 1400);
+    window.setTimeout(() => setFloats((f) => f.filter((x) => x.id !== id)), 1000);
   };
   const shout = (text: string) => { const id = ++fid.current; setBanner({ text, id }); window.setTimeout(() => setBanner((b) => (b?.id === id ? null : b)), 1500); };
   const shieldState = (side: Side, ship: number, s: ShieldState) => setShieldFx((m) => ({ ...m, [`${side}${ship}`]: { state: s, trig: (m[`${side}${ship}`]?.trig ?? 0) + 1 } }));
@@ -259,19 +270,20 @@ function Arena({ me, foe, seed, onClose, lab, online }: { me: Player; foe: Playe
     const id = window.setInterval(() => {
       const now = performance.now(), dt = (now - last) / 1000; last = now;
       const L = labRef.current;
-      setLeft((s) => {
-        const next = L ? s : Math.max(0, s - dt);
-        const rate = manaRate(next) * (L?.regenX ?? 1) * dt;
-        const m = manaRef.current;
-        if (online) m[myS] = Math.min(MANA_MAX, m[myS] + rate);
-        else {
-          m.a = L?.infinite ? MANA_MAX : Math.min(MANA_MAX, m.a + rate);
-          m.b = Math.min(MANA_MAX, m.b + rate * BOT_MANA_FACTOR);
-        }
-        setMana({ ...m });
-        if (next <= 0) finish();
-        return next;
-      });
+      const prev = leftRef.current;
+      const next = L ? prev : Math.max(0, prev - dt);
+      leftRef.current = next;
+      const rate = manaRate(next) * (L?.regenX ?? 1) * dt;
+      const m = manaRef.current;
+      if (online) m[myS] = Math.min(MANA_MAX, m[myS] + rate);
+      else {
+        m.a = L?.infinite ? MANA_MAX : Math.min(MANA_MAX, m.a + rate);
+        m.b = Math.min(MANA_MAX, m.b + rate * BOT_MANA_FACTOR);
+      }
+      // نعيد رسم الشاشة فقط لما يتغير شيء ظاهر (ثانية جديدة أو ربع نقطة طاقة) بدل 10 مرات بالثانية
+      if (Math.floor(next) !== Math.floor(prev)) setLeft(next);
+      setMana((old) => (Math.floor(old.a * 4) !== Math.floor(m.a * 4) || Math.floor(old.b * 4) !== Math.floor(m.b * 4) || m.a >= MANA_MAX !== old.a >= MANA_MAX ? { ...m } : old));
+      if (next <= 0) finish();
     }, 100);
     return () => window.clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -294,7 +306,7 @@ function Arena({ me, foe, seed, onClose, lab, online }: { me: Player; foe: Playe
       });
       return;
     }
-    if (s.a.ships.every((x) => !x.alive) || s.b.ships.every((x) => !x.alive)) window.setTimeout(finish, 1800);
+    if (s.a.ships.every((x) => !x.alive) || s.b.ships.every((x) => !x.alive)) window.setTimeout(finish, 1100);
   };
 
   /** Cinematic death cam: slow-mo, camera dives to the wreck, war shout. */
@@ -305,8 +317,8 @@ function Arena({ me, foe, seed, onClose, lab, online }: { me: Player; foe: Playe
     const sr = s.getBoundingClientRect(), rr = r.getBoundingClientRect(), k = scaleOf();
     const ox = p.x - (sr.left - rr.left) / k, oy = p.y - (sr.top - rr.top) / k;
     s.style.transformOrigin = `${ox}px ${oy}px`;
-    s.animate([{ transform: "scale(1)", filter: "saturate(1)" }, { transform: "scale(1.7)", filter: "saturate(.5) contrast(1.2)", offset: 0.3 }, { transform: "scale(1.7)", filter: "saturate(.5) contrast(1.2)", offset: 0.75 }, { transform: "scale(1)", filter: "saturate(1)" }], { duration: 2200, easing: "cubic-bezier(.2,.8,.2,1)" });
-    top.current?.pause(320); bottom.current?.pause(320);
+    s.animate([{ transform: "scale(1)", filter: "saturate(1)" }, { transform: "scale(1.7)", filter: "saturate(.5) contrast(1.2)", offset: 0.3 }, { transform: "scale(1.7)", filter: "saturate(.5) contrast(1.2)", offset: 0.75 }, { transform: "scale(1)", filter: "saturate(1)" }], { duration: 1300, easing: "cubic-bezier(.2,.8,.2,1)" });
+    top.current?.pause(160); bottom.current?.pause(160);
     flash.current?.animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: 500 });
     root.current?.animate([{ transform: "translate(9px,-5px)" }, { transform: "translate(-8px,4px)" }, { transform: "translate(4px,2px)" }, { transform: "none" }], { duration: 600 });
     shout(side === foeS ? "سفينة العدو غرقت!" : "سفينتك تغرق!");
@@ -475,9 +487,9 @@ function Arena({ me, foe, seed, onClose, lab, online }: { me: Player; foe: Playe
         ? ["torpedo", "missile", "cannon", "harpoon"]
         : m >= 8 ? ["torpedo", "mortar", "missile", "cannon", "frost_shell", "fire_barrel", "harpoon"]
         : ["mortar", "missile", "cannon", "fire_barrel", "frost_shell", "harpoon"];
-      if (rnd() < 0.55) return; // breathe: saves energy for heavier cards
+      if (rnd() < 0.45) return; // breathe: saves energy for heavier cards
       for (const c of order) if (m >= cardCost(c) && gunner("b", c) >= 0) { play("b", c, weak.i); return; }
-    }, 1500);
+    }, 1100);
     return () => window.clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [over]);
@@ -510,7 +522,7 @@ function Arena({ me, foe, seed, onClose, lab, online }: { me: Player; foe: Playe
     onShake: (a: number, ms: number) => root.current?.animate([{ transform: `translate(${a}px,${-a / 2}px)` }, { transform: `translate(${-a}px,${a / 2}px)` }, { transform: "translate(0,0)" }], { duration: ms, easing: "ease-out" }),
     onZoom: (s: number, ms: number) => seas.current?.animate([{ transform: "scale(1)" }, { transform: `scale(${s})` }, { transform: "scale(1)" }], { duration: ms, easing: "ease-out" }),
     onFlash: (a: number, ms: number) => flash.current?.animate([{ opacity: a }, { opacity: 0 }], { duration: ms }),
-    onHitStop: (ms: number) => { top.current?.pause(ms); bottom.current?.pause(ms); },
+    onHitStop: (ms: number) => { const t = Math.min(ms, 45); top.current?.pause(t); bottom.current?.pause(t); },
     onRecoil: (weapon: string) => {
       const f = firing.current; if (!f) return;
       const api = (f.side === foeS ? top : bottom).current;
@@ -524,8 +536,17 @@ function Arena({ me, foe, seed, onClose, lab, online }: { me: Player; foe: Playe
     const c = forced ?? card;
     if (!c) return;
     setDropHot(null);
-    if (play(myS, c, i)) { playSfx("click", 0.7); if (!labRef.current) setCard(null); }
-    else { playSfx("hover", 0.4); if (manaRef.current.a < cardCost(c)) shout("طاقة غير كافية"); }
+    // البطاقة تبقى مختارة بعد الضربة: اضغط على السفينة مرة ثانية لتضرب فوراً بدون إعادة الاختيار
+    if (play(myS, c, i)) { playSfx("click", 0.7); if (c === "shield" || c === "royal") setCard(null); }
+    else { playSfx("hover", 0.4); if (manaRef.current[myS] < cardCost(c)) shout("طاقة غير كافية"); }
+  };
+  /** ضربة سريعة: لمسة على سفينة العدو بدون بطاقة = أقوى سلاح تكفيه طاقتك الآن. */
+  const quickFire = (i: number) => {
+    const m = manaRef.current[myS];
+    const pick = (["torpedo", "mortar", "missile", "cannon"] as CardId[]).find((c) => m >= cardCost(c) && gunner(myS, c) >= 0)
+      ?? (["cannon", "missile", "mortar", "torpedo"] as CardId[]).find((c) => gunner(myS, c) >= 0);
+    if (!pick) return;
+    onTarget(foeS, i, pick);
   };
   const onTargetRef = useRef(onTarget);
   onTargetRef.current = onTarget;
@@ -596,6 +617,7 @@ function Arena({ me, foe, seed, onClose, lab, online }: { me: Player; foe: Playe
     const targetable = s.alive && !over && card && (isShieldCard ? side === myS && !s.shield : side === foeS);
     const c = point(i, s.spot, 0.35);
     const movable = side === myS && s.alive && !over && !card && !s.frozen && !(s.lock > 0);
+    const quick = side === foeS && s.alive && !over && !card;
     return (
       <div key={i}>
         {s.alive && !targetable && (
@@ -624,6 +646,17 @@ function Arena({ me, foe, seed, onClose, lab, online }: { me: Player; foe: Playe
             aria-label={isShieldCard ? `درّع سفينتك ${i + 1}` : `اضرب سفينة العدو ${i + 1}`}
           >
             {isShieldCard ? <Shield /> : <Crosshair />}
+          </button>
+        )}
+        {quick && (
+          <button
+            type="button"
+            className="bt-target bt-quick"
+            style={{ left: c.x, top: c.y, width: hs.w * 1.1, height: hs.h * 1.4 }}
+            onClick={() => quickFire(i)}
+            aria-label={`ضربة سريعة على سفينة العدو ${i + 1}`}
+          >
+            <Crosshair />
           </button>
         )}
         {movable && (
@@ -655,14 +688,14 @@ function Arena({ me, foe, seed, onClose, lab, online }: { me: Player; foe: Playe
           <span className="bt-tag">{foe.name} {!online && <Bot className="h-3 w-3" />} <em>⚡{Math.floor(online ? foeMana : mana[foeS])}</em></span>
         </div>
         <div className="bt-divider">
-          <span className="bt-turn me">{over ? "انتهت المعركة" : card ? (isShieldCard ? "اسحب الدرع على سفينتك" : "اسحب البطاقة على سفينة العدو!") : "اسحب بطاقة أو اخترها"}</span>
+          <span className="bt-turn me">{over ? "انتهت المعركة" : card ? (isShieldCard ? "المس سفينتك لتدرّعها" : "المس سفينة العدو — كل لمسة ضربة!") : "المس سفينة العدو للضربة السريعة أو اختر بطاقة"}</span>
         </div>
         <div className="bt-panel bt-panel-me" ref={bottomBox}>
           <BattleSea ref={bottom} theme={myWorld} ships={view[myS].ships} hull={hull} stormy>{overlay(myS)}</BattleSea>
           <span className="bt-tag">{me.name}</span>
         </div>
       </div>
-      <div className="bt-fx-layer"><WeaponsLayer ref={layer} {...hooks} /></div>
+      <div className="bt-fx-layer"><WeaponsLayer ref={layer} {...hooks} config={FAST_FX} /></div>
       <div className="bt-flash" ref={flash} />
       <div className="bt-ghost" ref={ghostRef} aria-hidden="true">{dragArt && <img src={dragArt} alt="" draggable={false} />}</div>
       {banner && <strong className="bt-shout" key={banner.id}>{banner.text}</strong>}
