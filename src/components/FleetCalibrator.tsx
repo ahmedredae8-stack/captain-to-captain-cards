@@ -7,10 +7,8 @@ import { defaultLanes, publishLanes, publishLanesEverywhere, type Lane } from "@
 import { themes } from "@/lib/themes";
 import { playSfx } from "@/lib/sound";
 
-/** The day/night badge quietly asks for the owner tool through this event. */
+/** زر «تعديل خط سفني» في الإعدادات يفتح الأداة مباشرة عبر هذا الحدث (بدون كلمة سر). */
 export const CALIB_EVENT = "ib:calibrator-open";
-
-const SECRET = "123";
 
 type Props = {
   lanes: Lane[];
@@ -35,12 +33,10 @@ const poseTabs: { key: ShipPose; label: string }[] = [
 
 type Grab = { index: number; kind: "dock" | "fish" };
 
-/** Hidden owner tool: tap the invisible corner, enter 123, then drag each ship's
- *  berth and fishing mark. Publishing stores the layout for every player. */
+/** أداة تعديل خط السفن: تُفتح من الإعدادات ← «تعديل خط سفني».
+ *  اسحب مرسى كل سفينة ومكان صيدها. الحفظ يكون على جهازك، وحساب الأدمن ينشره لكل اللاعبين. */
 export function FleetCalibrator({ lanes, onChange, onTest, themeId, themeName, hullIndex, onHullChange, spray, onSprayChange, pose, onPoseChange }: Props) {
-  const [stage, setStage] = useState<"hidden" | "gate" | "open">("hidden");
-  const [code, setCode] = useState("");
-  const [wrong, setWrong] = useState(false);
+  const [stage, setStage] = useState<"hidden" | "open">("hidden");
   const [active, setActive] = useState(0);
   const [status, setStatus] = useState("");
   const [exported, setExported] = useState("");
@@ -92,7 +88,7 @@ export function FleetCalibrator({ lanes, onChange, onTest, themeId, themeName, h
   };
 
   useEffect(() => {
-    const open = () => setStage((current) => (current === "hidden" ? "gate" : current));
+    const open = () => { setStage("open"); playSfx("click", 0.6); };
     window.addEventListener(CALIB_EVENT, open);
     return () => window.removeEventListener(CALIB_EVENT, open);
   }, []);
@@ -113,41 +109,6 @@ export function FleetCalibrator({ lanes, onChange, onTest, themeId, themeName, h
 
 
   if (stage === "hidden") return null;
-
-  if (stage === "gate") {
-    return (
-      <div className="calib-gate" dir="rtl">
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (code.trim() === SECRET) {
-              setStage("open");
-              setWrong(false);
-              playSfx("click", 0.6);
-            } else {
-              setWrong(true);
-            }
-            setCode("");
-          }}
-        >
-          <strong>أدخل كلمة السر</strong>
-          <input
-            autoFocus
-            inputMode="numeric"
-            maxLength={8}
-            value={code}
-            onChange={(event) => setCode(event.target.value)}
-            aria-label="كلمة السر"
-          />
-          {wrong && <span className="calib-note">كلمة السر غير صحيحة</span>}
-          <Button type="submit">فتح</Button>
-          <Button type="button" variant="secondary" onClick={() => setStage("hidden")}>
-            إلغاء
-          </Button>
-        </form>
-      </div>
-    );
-  }
 
   return (
     <div
