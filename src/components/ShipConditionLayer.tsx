@@ -8,6 +8,7 @@
  *
  * مكان كل سفينة وزاويتها تُقرأ من محرك البحر في كل إطار (مثل طبقة اللمعة)، فالتأثير يلتصق بالسفينة وهي تتمايل.
  */
+import { capDpr, gfxPaused } from "@/lib/perf";
 import { useEffect, useRef, type RefObject } from "react";
 import type { SeaEngine } from "@/components/SeaScene";
 import {
@@ -76,7 +77,7 @@ export function ShipConditionLayer({ engine, host, ships }: {
     const c = ref.current;
     if (!c) return;
     const back = document.createElement("canvas");
-    let raf = 0, lastPaint = 0;
+    let raf = 0, lastPaint = 0, dirty = true;
     const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const paint = (now: number) => {
@@ -84,16 +85,22 @@ export function ShipConditionLayer({ engine, host, ships }: {
       if (now - lastPaint < 1000 / 30) return; // 30 إطار تكفي للدخان والنار
       lastPaint = now;
       const list = live.current;
+      // أداء: لا شيء يُرسم (كل السفن سليمة) ⇒ امسح مرة واحدة ثم لا تقِس ولا ترسم
+      const active = list.filter((s) => s.wrecked || s.ratio < 0.999 || now - toPerf(s.repairAt) < REPAIR_FX_MS || now - toPerf(s.hitAt) < 600);
+      if (!active.length || (engine?.current?.pausable && gfxPaused())) {
+        if (dirty) { c.getContext("2d")?.clearRect(0, 0, c.width, c.height); dirty = false; }
+        return;
+      }
       const ctx = c.getContext("2d");
       if (!ctx) return;
       const r = c.getBoundingClientRect();
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (!r.width) return;
+      const dpr = capDpr(r.width, r.height);
       const cw = Math.max(1, Math.round(r.width * dpr)), ch = Math.max(1, Math.round(r.height * dpr));
       if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
       if (back.width !== cw || back.height !== ch) { back.width = cw; back.height = ch; }
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cw, ch);
-      const active = list.filter((s) => s.wrecked || s.ratio < 0.999 || now - toPerf(s.repairAt) < REPAIR_FX_MS || now - toPerf(s.hitAt) < 600);
-      if (!active.length || !r.width) return;
+      dirty = true;
 
       // مكان قماش البحر على الشاشة
       const info = engine?.current?.getShips?.() ?? null;
