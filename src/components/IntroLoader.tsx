@@ -2,10 +2,9 @@ import { useEffect, useRef, useState } from "react";
 
 import { playSfx } from "@/lib/sound";
 import introArt from "@/assets/intro-epic.jpg";
-import { hulls, fleetCatalog } from "@/lib/fleetCatalog";
-import { FISH } from "@/lib/catches";
-import { themes } from "@/lib/themes";
-import { listArtwork, artworkUrl } from "@/lib/artwork";
+import { CAPTAINS } from "@/lib/art";
+import { artworkSnapshot, isVideoPath, primeArtwork } from "@/lib/artwork";
+import { preloadSeaImage } from "@/components/seaScene";
 
 const STAGES = [
   "تجهيز الأسطول والمدافع",
@@ -16,130 +15,126 @@ const STAGES = [
   "رفع راية المعركة",
 ];
 
-// جلب كافة الأصول والصور المضمنة في مجلد assets تلقائياً
-const bundledImages = Object.values(
-  import.meta.glob("@/assets/**/*.{png,jpg,jpeg,webp}", { eager: true, import: "default" })
-) as string[];
+/**
+ * صور الواجهة التي تظهر فور فتح اللعبة (أزرار الشريط السفلي + صور القباطنة).
+ * لم نعد نحمّل كل مجلد assets (127 صورة ≈ 31MB) — كان هذا يخنق الإنترنت فتتأخر
+ * الصور المهمة نفسها (البحر والسفينة والأزرار) وتظهر فارغة بعد المقدمة.
+ * باقي الصور (المتجر، السمك، السفن الأخرى) تُحمّل عند فتح نافذتها.
+ */
+const UI_IMAGES = [
+  ...(Object.values(import.meta.glob("@/assets/dock3/*.{png,jpg,jpeg,webp}", { eager: true, import: "default" })) as string[]),
+  ...CAPTAINS,
+].filter(Boolean);
 
-/** جمع كافة الصور الثابتة التي تحتاجها اللعبة عند البداية */
-function baseCriticalImages(): string[] {
-  const list = [
-    ...bundledImages,
-    ...themes.flatMap((t) => [t.day.poster, t.night.poster]),
-    ...hulls,
-    ...fleetCatalog.map((s) => s.hull),
-    ...fleetCatalog.map((s) => s.photo),
-    ...FISH.map((f) => f.img),
-  ];
-  return [...new Set(list.filter(Boolean))];
-}
+/** أقصى عدد تنزيلات في نفس الوقت — الهاتف يحمّل أسرع حين لا تتزاحم الطلبات */
+const PARALLEL = 6;
+/** أقل مدة للمقدمة (لتظهر الشعار والموسيقى) وأقصى مدة قبل الفتح مهما حدث */
+const MIN_TIME = 1800;
+const MAX_TIME = 14000;
 
 function preloadImage(src: string): Promise<void> {
   return new Promise<void>((resolve) => {
     const img = new Image();
     img.decoding = "async";
     img.onload = () => {
-      if ("decode" in img) {
-        img.decode().then(resolve).catch(resolve);
-      } else {
-        resolve();
-      }
+      if ("decode" in img) img.decode().then(() => resolve(), () => resolve());
+      else resolve();
     };
     img.onerror = () => resolve();
     img.src = src;
   });
 }
 
-export function IntroLoader({ ready = true, onDone }: { ready?: boolean; onDone: () => void }) {
+/** طابور تحميل بتوازي محدود، كل عنصر يزيد العداد عند انتهائه (نجاحًا أو فشلًا). */
+function runQueue(tasks: (() => Promise<unknown>)[], onEach: () => void, alive: () => boolean): Promise<void> {
+  let i = 0;
+  const worker = async () => {
+    while (alive() && i < tasks.length) {
+      const t = tasks[i++]!;
+      try { await t(); } catch { /* skip broken asset */ }
+      if (alive()) onEach();
+    }
+  };
+  return Promise.all(Array.from({ length: Math.min(PARALLEL, tasks.length) }, worker)).then(() => undefined);
+}
+
+/**
+ * شاشة المقدمة: لا تُفتح اللعبة إلا بعد أن تكون جاهزة فعلًا:
+ *   1) حساب اللاعب محمّل (ready)
+ *   2) صورة البحر وقناعه وسفينة اللاعب داخل كاش محرك البحر (critical)
+ *   3) صور الأدمن (السفن، الأزرار، المنتجات) جاهزة بروابط ثابتة مشتركة
+ *   4) أزرار الواجهة السفلية وصور القباطنة
+ */
+export function IntroLoader({ ready = true, critical = [], onDone }: { ready?: boolean; critical?: (string | null | undefined)[]; onDone: () => void }) {
   const [progress, setProgress] = useState(0);
   const [leaving, setLeaving] = useState(false);
   const started = useRef(false);
+  const doneRef = useRef(onDone);
+  doneRef.current = onDone;
+  const criticalRef = useRef(critical);
+  criticalRef.current = critical;
+  const readyRef = useRef(ready);
+  readyRef.current = ready;
 
+  // يعمل مرة واحدة فقط (كان يعيد التحميل من الصفر كلما تغيّر ready)
   useEffect(() => {
     let alive = true;
-    let totalAssets = 0;
-    let loadedAssets = 0;
-    let cloudArtworkFetched = false;
+    const isAlive = () => alive;
     const t0 = performance.now();
-    const MIN_TIME = 2000;
+    let total = 1;
+    let loaded = 0;
+    let gameAssetsDone = false;
+    let finished = false;
+    const bump = () => { loaded++; };
 
-    const updateProgress = () => {
+    // المرحلة 1: الواجهة + صور الأدمن (تبدأ فورًا بالتوازي مع تحميل الحساب)
+    total += UI_IMAGES.length;
+    const uiDone = runQueue(UI_IMAGES.map((u) => () => preloadImage(u)), bump, isAlive);
+    const cloudDone = primeArtwork().then(() => {
       if (!alive) return;
-      const assetRatio = totalAssets > 0 ? loadedAssets / totalAssets : 0;
-      const timeRatio = Math.min(1, (performance.now() - t0) / MIN_TIME);
-      
-      const isCloudReady = cloudArtworkFetched && ready;
-      const real = isCloudReady ? assetRatio : Math.min(assetRatio, 0.75);
+      const snap = artworkSnapshot();
+      const urls = [...new Set(Object.values(snap.map))].filter((u) => !isVideoPath(u.split("?")[0] ?? u));
+      total += urls.length;
+      return runQueue(urls.map((u) => () => preloadImage(u)), bump, isAlive);
+    }).catch(() => undefined);
 
-      const combined = Math.min(real, timeRatio);
-      setProgress(combined * 100);
-
-      if (assetRatio >= 1 && isCloudReady && timeRatio >= 1) {
-        setLeaving(true);
-        window.setTimeout(() => {
-          if (alive) onDone();
-        }, 500);
-        return;
-      }
-
-      requestAnimationFrame(updateProgress);
-    };
-
-    const raf = requestAnimationFrame(updateProgress);
-
-    // 1. تحميل الصور المضمنة
-    const localUrls = baseCriticalImages();
-    totalAssets = localUrls.length;
-
-    localUrls.forEach((url) => {
-      void preloadImage(url).then(() => {
-        if (alive) loadedAssets++;
-      });
+    // المرحلة 2: بعد معرفة حساب اللاعب ⇒ بحره وسفينته داخل كاش محرك البحر نفسه
+    const waitReady = new Promise<void>((resolve) => {
+      const check = () => { if (!alive) return resolve(); if (readyRef.current) resolve(); else window.setTimeout(check, 60); };
+      check();
+    });
+    const seaDone = waitReady.then(() => {
+      if (!alive) return;
+      const list = [...new Set(criticalRef.current.filter((s): s is string => Boolean(s)))];
+      total += list.length;
+      return runQueue(list.map((u) => () => preloadSeaImage(u)), bump, isAlive);
     });
 
-    // 2. جلب صور السفن والتأثيرات المخصصة من Supabase وتحميلها فوراً قبل الفتح
-    void (async () => {
-      try {
-        const rows = await listArtwork();
-        const cloudUrls: string[] = [];
-        for (const row of rows) {
-          try {
-            const signed = await artworkUrl(row.image_path);
-            if (signed) cloudUrls.push(signed);
-          } catch {
-            // تخطي الرابط إن تعذر
-          }
-        }
+    void Promise.all([uiDone, cloudDone, seaDone]).then(() => { loaded = total; gameAssetsDone = true; });
 
-        if (alive && cloudUrls.length > 0) {
-          totalAssets += cloudUrls.length;
-          cloudUrls.forEach((u) => {
-            void preloadImage(u).then(() => {
-              if (alive) loadedAssets++;
-            });
-          });
-        }
-      } catch {
-        // الاستمرار بالصور الافتراضية
-      } finally {
-        if (alive) cloudArtworkFetched = true;
-      }
-    })();
-
-    // صمام أمان حتى لا يتعطل اللاعب إذا كان الإنترنت بطيئاً جداً
-    const timeoutGuard = window.setTimeout(() => {
-      if (alive) {
-        cloudArtworkFetched = true;
-        loadedAssets = totalAssets;
-      }
-    }, 8000);
-
-    return () => {
-      alive = false;
-      cancelAnimationFrame(raf);
-      window.clearTimeout(timeoutGuard);
+    const finish = () => {
+      if (finished || !alive) return;
+      finished = true;
+      setProgress(100);
+      setLeaving(true);
+      window.setTimeout(() => { if (alive) doneRef.current(); }, 450);
     };
-  }, [ready, onDone]);
+
+    let raf = 0;
+    const tick = () => {
+      if (!alive) return;
+      const elapsed = performance.now() - t0;
+      const assetRatio = Math.min(1, loaded / Math.max(1, total));
+      const timeRatio = Math.min(1, elapsed / MIN_TIME);
+      const real = gameAssetsDone && readyRef.current ? assetRatio : Math.min(assetRatio, 0.92);
+      setProgress(Math.min(real, timeRatio) * 100);
+      if ((gameAssetsDone && readyRef.current && timeRatio >= 1) || elapsed > MAX_TIME) { finish(); return; }
+      raf = window.setTimeout(tick, 80) as unknown as number; // 12 تحديث/ث تكفي للعداد (بدل 60)
+    };
+    tick();
+
+    return () => { alive = false; window.clearTimeout(raf); };
+  }, []);
 
   // تشغيل الموسيقى التصويرية فور أول تفاعل
   useEffect(() => {
@@ -157,7 +152,7 @@ export function IntroLoader({ ready = true, onDone }: { ready?: boolean; onDone:
 
   return (
     <div className={`tos-intro ${leaving ? "out" : ""}`} role="status" aria-live="polite" aria-label="جاري تحميل اللعبة">
-      <img src={introArt} alt="عرش إله البحار وأسطول يشق الموج العاصف" width={1088} height={1920} className="tos-intro-art" />
+      <img src={introArt} alt="عرش إله البحار وأسطول يشق الموج العاصف" width={1088} height={1920} className="tos-intro-art" fetchPriority="high" />
       <div className="tos-intro-rays" aria-hidden="true" />
       <div className="tos-intro-top" dir="rtl">
         <span className="tos-intro-badge">الموسم الأول</span>
