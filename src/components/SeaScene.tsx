@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { createSeaScene, type SeaShipsInfo } from "./seaScene";
+import { gfxPaused, onGfxPause } from "@/lib/perf";
 export type SeaTheme = { id: string; name?: string; bg: string; mask: string; sky?: [number, number, number]; sun?: [number, number, number]; foam?: number };
 export type SeaShip = { id: string; src: string; x: number; y: number; width?: number; waterline?: number; visible?: boolean; squash?: number; flip?: boolean };
 export type SeaParams = { amp?: number; spd?: number; ref?: number; sun?: number; foam?: number; rip?: number; paused?: boolean };
@@ -14,6 +15,8 @@ export type SeaEngine = {
   setBackground?: (file: string | null) => void;
   /** البحر المعروض الآن (يستخدمه محرك التأثيرات ليعرف إعدادات أي بحر يحمّل). */
   getTheme?: () => SeaTheme | null;
+  /** true للبحر الرئيسي: الطبقات فوقه تتوقف معه عندما تغطيه نافذة. */
+  pausable?: boolean;
 };
 type Props = {
   theme: SeaTheme;
@@ -23,6 +26,8 @@ type Props = {
   style?: React.CSSProperties;
   /** Receives the live engine so callers can stream ship positions every frame. */
   onEngine?: (e: SeaEngine | null) => void;
+  /** البحر الرئيسي فقط: يتوقف رسمه تمامًا عندما تغطيه نافذة أو زيارة محيط أو معركة. */
+  pausable?: boolean;
 };
 
 /** مسار نسخة الخلفية داخل نفس مجلد البحر. */
@@ -32,7 +37,7 @@ const variantBg = (theme: SeaTheme, file: string | null) => {
   return dir + file;
 };
 
-export default function SeaScene({ theme, ships, params, className, style, onEngine }: Props) {
+export default function SeaScene({ theme, ships, params, className, style, onEngine, pausable }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const raw = useRef<ReturnType<typeof createSeaScene> | null>(null);
   const themeRef = useRef(theme);
@@ -56,11 +61,18 @@ export default function SeaScene({ theme, ships, params, className, style, onEng
       getShips: () => raw.current?.getShips() ?? null,
       setBackground: (file) => { variant.current = file; apply(); },
       getTheme: () => themeRef.current,
+      pausable: Boolean(pausable),
     };
     onEngine?.(api);
     return () => { onEngine?.(null); raw.current?.destroy(); raw.current = null; applied.current = ""; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // إيقاف/استئناف الرسم للبحر الرئيسي حسب ما يغطيه
+  useEffect(() => {
+    if (!pausable) return;
+    raw.current?.setActive(!gfxPaused());
+    return onGfxPause((p) => raw.current?.setActive(!p));
+  }, [pausable]);
   // عند تغيير البحر نحافظ على نسخة الخلفية الحالية (ليل/محروق) — محرك التأثيرات يحدّثها إن لم تكن موجودة في البحر الجديد
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { apply(); }, [theme.id, theme.bg, theme.mask]);
