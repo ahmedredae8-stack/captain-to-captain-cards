@@ -68,7 +68,13 @@ export function applyOverrides(rows: ShipOverride[]): LiveShip[] {
     }
   }
 
-  return sortStrongestFirst([...baseShips, ...customShips]);
+  // المتجر وسوق السفن: الأضعف في الأعلى ← الأقوى في أسفل النافذة
+  return sortWeakestFirst([...baseShips, ...customShips]);
+}
+
+/** الأضعف أولاً: أقل مستوى ← أضعف درع ← أرخص سعر. أقوى سفينة تكون آخر القائمة (أسفل المتجر). */
+export function sortWeakestFirst<T extends { tier: number; shieldMax: number; price: number; id: number }>(ships: T[]): T[] {
+  return [...ships].sort((a, b) => (a.tier - b.tier) || (a.shieldMax - b.shieldMax) || (a.price - b.price) || (a.id - b.id));
 }
 
 /** الأقوى أولاً: أعلى مستوى ← أقوى درع ← أغلى سعر. السفينة رقم 1 في القائمة هي الأقوى. */
