@@ -2,6 +2,7 @@ import { Anchor, Clock, Fish, Shield, Swords, X, Check, ShoppingBag, Sparkles, C
 import { tripLabel, WEAPON_AR, type FleetShip, fleetCatalog, setEquippedShipCode } from "@/lib/fleetCatalog";
 import { useState } from "react";
 import { playSfx } from "@/lib/sound";
+import { fishPerTrip } from "@/lib/catches";
 import { useArtworkMap } from "@/lib/artwork";
 import { resolveShipArtwork } from "@/lib/shipArtwork";
 import { fmt } from "@/lib/ships";
@@ -51,6 +52,8 @@ export function ShipCard({
   const shieldMax = typeof d?.shield_max === "number" ? d.shield_max : 0;
   const tier = typeof d?.tier === "number" ? d.tier : 1;
   const classAr = d?.class_ar || "سفينة بحرية";
+  /** عدد ثابت حسب المستوى — نفس معادلة الخادم (_fish_per_trip) */
+  const perTrip = fishPerTrip(tier);
 
   const nextShip = ship.nextCode ? fleetCatalog.find((s) => s.code === ship.nextCode) : null;
   const nextOwned = nextShip ? ownsShip(player, nextShip.id) : false;
@@ -237,6 +240,7 @@ export function ShipCard({
         <dl className="shipcard-stats">
           <div><dt><Anchor />الفئة</dt><dd>{classAr}</dd></div>
           <div><dt><Clock />رحلة الصيد</dt><dd>{tripLabel(ship.tripSeconds || 120)}</dd></div>
+          <div><dt><Fish />السمك كل رحلة</dt><dd>{perTrip} سمكة</dd></div>
           <div><dt><Swords />خانات السلاح</dt><dd>{weaponSlots}</dd></div>
           <div><dt><Shield />أقصى درع</dt><dd>{shieldMax || "—"}</dd></div>
         </dl>
@@ -254,6 +258,9 @@ export function ShipCard({
                 {fishList[0].rarity_ar}
               </span>
             </div>
+            <p style={{ margin: "6px 0 0", fontSize: "0.8rem", color: "#cbd5e1", fontWeight: 700 }}>
+              ترجع بـ <b style={{ color: "#ffd77a" }}>{perTrip} سمكة</b> كل رحلة + مكافأة الشبكة والطاقم · طازجة 6 ساعات بعد امتلاء الشبكة
+            </p>
           </div>
         )}
 
