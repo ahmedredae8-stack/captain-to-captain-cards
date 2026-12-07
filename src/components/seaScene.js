@@ -1,3 +1,4 @@
+import{gfxDpr,deviceTier}from'@/lib/perf';
 const IW=1428,IH=2560,N=3,AW=2304,AH=576,CW=768,CH=576;
 const VS='attribute vec2 a;varying vec2 vUv;void main(){vUv=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}';
 const WAVE='float W(vec2 uv,float t){float s=mix(2.6,1.,clamp((uv.y-.42)/.58,0.,1.));vec2 p=vec2(uv.x*.558,uv.y)*s*14.;return sin(dot(p,vec2(.9,.4))+t*1.1)*.5+sin(dot(p,vec2(-.5,.8))*1.7+t*1.5)*.28+sin(dot(p,vec2(.3,-1.))*2.9+t*2.1)*.15+sin(dot(p,vec2(1.,.1))*5.3+t*2.9)*.07;}';
@@ -25,10 +26,17 @@ col=mix(col,sr,al*A);}
 gl_FragColor=vec4(col,1.);}`;
 function Wj(ux,uy,t){const s=2.6-1.6*Math.min(1,Math.max(0,(uy-.42)/.58)),px=ux*.558*s*14,py=uy*s*14;return Math.sin(px*.9+py*.4+t*1.1)*.5+Math.sin((-px*.5+py*.8)*1.7+t*1.5)*.28+Math.sin((px*.3-py)*2.9+t*2.1)*.15+Math.sin((px+py*.1)*5.3+t*2.9)*.07}
 const imgCache=new Map(),boxCache=new WeakMap();const loadImg=src=>{let p=imgCache.get(src);if(!p){p=new Promise((r,j)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>r(i);i.onerror=e=>{imgCache.delete(src);j(e)};i.src=src});imgCache.set(src,p)}return p};
+/** تحميل صورة مسبقًا في نفس كاش المحرك (المقدمة تستعمله ليظهر البحر والسفينة فورًا). */
+export function preloadSeaImage(src){if(!src)return Promise.resolve(null);return loadImg(src).then(i=>{try{if(i.decode)return i.decode().then(()=>i,()=>i)}catch(e){}return i}).catch(()=>null)}
 function bbox(img){try{const k=Math.min(1,256/Math.max(img.width,img.height)),w=Math.max(1,Math.round(img.width*k)),h=Math.max(1,Math.round(img.height*k)),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(img,0,0,w,h);const d=x.getImageData(0,0,w,h).data;let x0=w,y0=h,x1=0,y1=0;
 for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++)if(d[(y*w+xx)*4+3]>16){if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(y<y0)y0=y;if(y>y1)y1=y}if(x1<x0)return[0,0,img.width,img.height];return[x0/k,y0/k,(x1-x0+1)/k,(y1-y0+1)/k]}catch(e){return[0,0,img.width,img.height]}}
 export function createSeaScene(cv,opt){opt=opt||{};const gl=cv.getContext('webgl',{antialias:false});if(!gl)return{setScene(){},setShips(){},setParams(){},getShips(){return null},destroy(){}};
 const P=Object.assign({amp:1,spd:1,ref:1,sun:1,foam:.7,rip:1,paused:false},opt.params||{});let scn={sky:[.75,.88,1],sun:[1,.97,.88],foam:.7},geo=[],st=[],atlasKey='',T=0,ST=0,dead=false,raf=0,last=performance.now(),U={},xf=[];
+// أداء: دقة الرسم تتكيف مع قوة الجهاز (البحر لوحة ناعمة — 60% من الدقة لا يلاحظها أحد ويخفف المعالج 3 مرات)
+const TIER=deviceTier(),QMAX=TIER==='low'?.8:TIER==='mid'?.9:1,QMIN=.55;let q=QMAX,cssW=0,active=true,acc=0,cnt=0,goodT=0,lastQ=0,mf=0;
+// العرض الظاهر فعلًا على الشاشة (بعد تصغير المسرح) — لا نرسم بكسلات لا تُرى
+const measureW=()=>{const r=cv.getBoundingClientRect();cssW=r.width||cv.clientWidth||cssW||360};
+const ro=typeof ResizeObserver==='function'?new ResizeObserver(()=>measureW()):null;if(ro)ro.observe(cv);
 const atl=document.createElement('canvas');atl.width=AW;atl.height=AH;const atx=atl.getContext('2d');
 const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
 const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.bindAttribLocation(pr,0,'a');gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))console.error(gl.getProgramInfoLog(pr));gl.useProgram(pr);
@@ -47,8 +55,10 @@ else atx.drawImage(im,bx,by,bw,bh,ox,oy,w,h);
 return{rect:[ox/AW,oy/AH,w/AW,h/AH],asp:bh/bw,region:[bx/(im.width||1),by/(im.height||1),bw/(im.width||1),bh/(im.height||1)]}});up(2,tS,atl,1)}
 st=items.map((s,i)=>Object.assign({},geo[i],{x:s.x,y:s.y,w:(s.width||.34)*(s.squash||1),asp:geo[i].asp/(s.squash||1),wl:s.waterline||.9,vis:s.visible!==false,id:String(s.id),src:s.src,flip:!!s.flip}))}
 const PA=[];function setParams(p){Object.assign(P,p)}
-function frame(n){if(dead)return;raf=requestAnimationFrame(frame);const dt=Math.min(.05,(n-last)/1000);last=n;
-const dpr=Math.min(devicePixelRatio||1,2),cw=cv.clientWidth||cv.width,tw=Math.min(IW,Math.round(cw*dpr)),th=Math.round(tw*IH/IW);if(cv.width!==tw||cv.height!==th){cv.width=tw;cv.height=th}gl.viewport(0,0,cv.width,cv.height);
+function frame(n){if(dead||!active)return;raf=requestAnimationFrame(frame);const dt=Math.min(.05,(n-last)/1000);last=n;
+if(!cssW||++mf%240===0)measureW();
+acc+=dt*1000;cnt++;if(cnt>=90){const avg=acc/cnt;acc=0;cnt=0;if(n-lastQ>1500){if(avg>23&&q>QMIN){q=Math.max(QMIN,q-.1);lastQ=n;goodT=0}else if(avg<17.5){goodT++;if(goodT>=3&&q<QMAX){q=Math.min(QMAX,q+.06);lastQ=n;goodT=0}}else goodT=0}}
+const tw=Math.max(320,Math.min(IW,Math.round(cssW*Math.min(2,Math.max(gfxDpr(),devicePixelRatio||1))*q))),th=Math.round(tw*IH/IW);if(cv.width!==tw||cv.height!==th){cv.width=tw;cv.height=th}gl.viewport(0,0,cv.width,cv.height);
 if(!P.paused){T+=dt*P.spd;ST+=dt}
 const bc=new Float32Array(6),bw=new Float32Array(3),ba=new Float32Array(3),bA=new Float32Array(3),as=new Float32Array(3),wl=new Float32Array(3),rc=new Float32Array(12);
 const ord=st.map((s,i)=>i).filter(i=>st[i]&&st[i].vis&&st[i].rect).sort((a,b)=>st[a].y-st[b].y);
@@ -57,4 +67,5 @@ const u1=(k,v)=>gl.uniform1f(U[k],v);u1('uT',T);u1('uAmp',P.amp);u1('uRef',P.ref
 gl.uniform2fv(U.uBc,bc);gl.uniform1fv(U.uBw,bw);gl.uniform1fv(U.uBa,ba);gl.uniform1fv(U.uBA,bA);gl.uniform1fv(U.uAsp,as);gl.uniform1fv(U.uWl,wl);gl.uniform4fv(U.uR,rc);gl.uniform3f(U.uSky,scn.sky[0],scn.sky[1],scn.sky[2]);gl.uniform3f(U.uSunC,scn.sun[0],scn.sun[1],scn.sun[2]);
 gl.drawArrays(gl.TRIANGLES,0,3)}
 raf=requestAnimationFrame(frame);
-return{setScene,setShips,setParams,getShips(){return{canvas:cv,space:[IW,IH],ships:xf}},destroy(){dead=true;cancelAnimationFrame(raf)}}}
+function setActive(on){on=!!on;if(on===active)return;active=on;cancelAnimationFrame(raf);if(on&&!dead){last=performance.now();raf=requestAnimationFrame(frame)}}
+return{setScene,setShips,setParams,setActive,getShips(){return{canvas:cv,space:[IW,IH],ships:xf}},destroy(){dead=true;active=false;cancelAnimationFrame(raf);if(ro)ro.disconnect()}}}
