@@ -19,10 +19,15 @@ export type SeaShipTransform = {
 
 export type SeaShipsInfo = { canvas: HTMLCanvasElement; space: [number, number]; ships: SeaShipTransform[] };
 
+/** تحميل صورة مسبقًا في كاش محرك البحر (خلفية/قناع/سفينة). */
+export function preloadSeaImage(src: string | null | undefined): Promise<HTMLImageElement | null>;
+
 export function createSeaScene(canvas: HTMLCanvasElement, opt?: { params?: object | undefined }): {
   setScene(t: unknown): void;
   setShips(s: unknown): void;
   setParams(p: unknown): void;
+  /** false = إيقاف الرسم تمامًا (الصورة الأخيرة تبقى ظاهرة)، true = استئناف */
+  setActive(on: boolean): void;
   getShips(): SeaShipsInfo | null;
   destroy(): void;
 };
