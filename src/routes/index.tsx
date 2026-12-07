@@ -1,7 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Moon, Sun } from "lucide-react";
 import "playroomkit/style.css";
 
 import { IntroLoader } from "@/components/IntroLoader";
@@ -25,7 +24,7 @@ import { useStageScale } from "@/hooks/useStageScale";
 import "@/styles/polish-v4.css";
 import { saveSeaLookToAccount, saveThemeToAccount } from "@/lib/player";
 import { canClaimDaily, equipShip, equippedShipId, levelFromXp, walletOf } from "@/lib/economy";
-import { isArtworkAdmin } from "@/lib/artwork";
+import { setGfxPaused } from "@/lib/perf";
 import { isMuted, playAmbient, playSfx, setMuted, stopAllSounds } from "@/lib/sound";
 import { FishMarket } from "@/routes/fish-market";
 import { Shipyard } from "@/routes/shipyard";
@@ -49,7 +48,6 @@ import {
   hotspots,
   loadThemeId,
   msUntilNextPhase,
-  phaseLabel,
   saveThemeId,
 } from "@/lib/themes";
 
@@ -214,15 +212,6 @@ function Index() {
     return () => window.removeEventListener("tos:active-ship-changed", onActiveShipChange);
   }, [player?.id, player?.active_fleet?.[0]]);
 
-  // معايرة الأسطول أداة إدارة فقط — لا تظهر للاعبين.
-  const [isAdmin, setIsAdmin] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    if (!player?.id) { setIsAdmin(false); return; }
-    void isArtworkAdmin().then((v) => { if (alive) setIsAdmin(Boolean(v)); }).catch(() => undefined);
-    return () => { alive = false; };
-  }, [player?.id]);
-
   const selectTheme = (id: string) => {
     setThemeId(id);
     saveThemeId(id);
@@ -237,6 +226,22 @@ function Index() {
   const spend = (kind: "gold" | "gems", amount: number): boolean => (kind === "gold" ? wallet.gold : wallet.gems) >= amount;
 
   const finishIntro = useCallback(() => setIntro(false), []);
+
+  /** ما يجب أن يكون جاهزًا قبل فتح اللعبة: بحر اللاعب (خلفية + قناع) وسفينته */
+  const introWorld = getSeaWorld((hasSavedStudio() ? loadStudio().themeId : null) || player?.sea_world || seaWorldId);
+  const introShip = player ? fleetCatalog.find((s) => s.id === equippedShipId(player)) ?? getEquippedShip() : getEquippedShip();
+  const introCritical = [introWorld.bg, introWorld.mask, introWorld.thumb, introShip.hull, player?.avatar_url];
+
+  /** أداء: البحر الرئيسي يتوقف عن الرسم تمامًا عندما تغطيه نافذة أو زيارة محيط أو معركة أو المتجر */
+  const seaCovered = !intro && Boolean(win || shopOpen || royale || questsOpen || profile || foe);
+  useEffect(() => { setGfxPaused(seaCovered); }, [seaCovered]);
+  useEffect(() => () => setGfxPaused(false), []);
+
+  /** الإعدادات ← «تعديل خط سفني»: نغلق النافذة ونفتح أداة السحب فوق البحر مباشرة */
+  const openShipLines = () => {
+    setWin(null);
+    window.setTimeout(() => window.dispatchEvent(new CustomEvent(CALIB_EVENT)), 60);
+  };
 
   // The bed follows whichever world is on screen, day or night.
   useEffect(() => {
@@ -276,7 +281,7 @@ function Index() {
       <main className="game-stage relative overflow-hidden bg-[oklch(0.15_0.04_250)]">
       {/* Living scene: the WebGL sea engine, so boats sit inside the water */}
       <div className="scene-stage">
-        <SeaScene theme={seaWorld} params={seaParams} onEngine={(e) => (seaEngine.current = e)} className="scene-video scene-sea" style={{ aspectRatio: "auto", width: "100%", height: "100%" }} />
+        <SeaScene pausable theme={seaWorld} params={seaParams} onEngine={(e) => (seaEngine.current = e)} className="scene-video scene-sea" style={{ aspectRatio: "auto", width: "100%", height: "100%" }} />
 
         {hotspots.map((h) => (
           <button
@@ -311,19 +316,6 @@ function Index() {
           onOpenStore={() => { playSfx("click", 0.7); setShopOpen(true); }}
           onTopUp={() => { playSfx("click", 0.7); setShopOpen(true); }}
         />
-      </div>
-
-      {/* Controls */}
-      <div className="phase-control">
-        <button
-          type="button"
-          className="phase-chip"
-          onClick={() => { if (isAdmin) window.dispatchEvent(new CustomEvent(CALIB_EVENT)); }}
-          aria-label={phaseLabel(phase)}
-        >
-          {phase === "day" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-          {phaseLabel(phase)}
-        </button>
       </div>
 
       <KingOfSeasButton onClick={() => setRoyale(true)} />
@@ -365,7 +357,7 @@ function Index() {
        {win === "tribe" && <GameWindow title="القبيلة" size="xl" onClose={() => setWin(null)}><TribesPage /></GameWindow>}
       {win === "settings" && (
         <GameWindow title="الإعدادات" size="md" onClose={() => setWin(null)}>
-          <SettingsPage onOpenStudio={() => setWin("studio")} />
+          <SettingsPage onOpenStudio={() => setWin("studio")} onOpenShipLines={openShipLines} />
         </GameWindow>
       )}
       {win === "studio" && (
@@ -388,7 +380,7 @@ function Index() {
       {!intro && <PrivateMessageToast me={player} onOpenChat={(peer) => { setChatPeer(peer); setWin("chat"); }} />}
       {!intro && !loading && !player && <CaptainGate onReady={(p) => { setPlayer(p); void refresh(); }} />}
 
-      {intro && <IntroLoader ready={!loading} onDone={finishIntro} />}
+      {intro && <IntroLoader ready={!loading} critical={introCritical} onDone={finishIntro} />}
 
       </main>
     </div>
