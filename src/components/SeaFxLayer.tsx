@@ -2,7 +2,7 @@
  * SeaFxLayer — يربط محرك تأثيرات الخلفيات (src/components/seaFx.js) داخل اللعبة فوق بحر WebGL.
  *
  *  • الحالة تُختار تلقائياً:
- *      - نهار / ليل حسب ساعة جهاز اللاعب (الليل من 7 مساءً حتى 6 صباحاً).
+ *      - نهار دائمًا (أُلغي وضع ضوء القمر/الليل بطلب صاحب اللعبة — يوفّر تحميل خلفية ثانية بعد المقدمة).
  *      - محروق: إذا دُمّرت السفن الثلاث كلها في هذا المحيط → تحترق الجزيرة (نهار محروق / ليل محروق).
  *  • خلفية بحر WebGL تتبدّل لنفس النسخة (bg-night / bg-burned-day ...) فالمشهد والتأثيرات متطابقة.
  *  • المطر والبرق من إعدادات الأدمن (useWeather) — يراه كل اللاعبين لحظياً.
@@ -12,6 +12,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import type { SeaEngine } from "@/components/SeaScene";
 import { createSeaFx } from "@/components/seaFx";
 import { useWeather } from "@/lib/weather";
+import { deviceTier, gfxPaused, onGfxPause } from "@/lib/perf";
 
 type Mode = "day" | "night" | "burned-day" | "burned-night";
 type FxCfg = { sea: string; files: Record<string, string | null> } & Record<string, unknown>;
@@ -22,14 +23,6 @@ const loadCfg = (sea: string) => {
   return key ? configs[key]!() : Promise.resolve(null);
 };
 
-const isNightNow = () => { const h = new Date().getHours(); return h >= 19 || h < 6; };
-
-/** يستمع لتغيّر ساعة الليل/النهار كل دقيقة */
-function useNight() {
-  const [night, setNight] = useState(isNightNow);
-  useEffect(() => { const t = window.setInterval(() => setNight(isNightNow()), 60_000); return () => window.clearInterval(t); }, []);
-  return night;
-}
 
 const shipImgs = new Map<string, HTMLImageElement>();
 const shipImg = (src: string) => {
@@ -45,9 +38,10 @@ export function SeaFxLayer({ engine, burned }: { engine: RefObject<SeaEngine | n
   const [sea, setSea] = useState<string | null>(null);
   const [ready, setReady] = useState(0);
   const [fxOn, setFxOn] = useState(false);
-  const night = useNight();
+  const rects = useRef<{ at: number; cr: DOMRect; sr: DOMRect } | null>(null);
   const weather = useWeather();
-  const mode: Mode = burned ? (night ? "burned-night" : "burned-day") : night ? "night" : "day";
+  // بدون ليل/ضوء قمر: نهار دائمًا، ومحروق نهارًا إذا غرقت السفن الثلاث
+  const mode: Mode = burned ? "burned-day" : "day";
 
   // البحر المعروض الآن (يتغير من الاستوديو أو عند زيارة محيط آخر)
   useEffect(() => {
@@ -68,10 +62,15 @@ export function SeaFxLayer({ engine, burned }: { engine: RefObject<SeaEngine | n
         try { const a = new Audio("/sfx/thunder.mp3"); a.volume = Math.min(1, 0.35 + intensity * 0.5); void a.play().catch(() => undefined); } catch { /* بلا صوت */ }
       },
       // مسح أماكن السفن من الطبقة الخلفية (فوق خط الماء)
+      // أداء: قياس مكان القماشين كل نصف ثانية بدل كل إطار (كان يجبر المتصفح على إعادة حساب الصفحة 60 مرة/ث)
       occlude: (ctx: CanvasRenderingContext2D) => {
         const info = engine?.current?.getShips?.();
         if (!info?.ships.length) return;
-        const cr = backCanvas.getBoundingClientRect(), sr = info.canvas.getBoundingClientRect();
+        const t = performance.now();
+        if (!rects.current || t - rects.current.at > 500) {
+          rects.current = { at: t, cr: backCanvas.getBoundingClientRect(), sr: info.canvas.getBoundingClientRect() };
+        }
+        const { cr, sr } = rects.current;
         if (!sr.width || !cr.width) return;
         const [IW, IH] = info.space, sx = sr.width / IW, sy = sr.height / IH, ox = sr.left - cr.left, oy = sr.top - cr.top;
         for (const s of info.ships) {
@@ -86,10 +85,15 @@ export function SeaFxLayer({ engine, burned }: { engine: RefObject<SeaEngine | n
         }
       },
     });
-    fx.setQuality(window.matchMedia("(max-width: 520px)").matches ? "low" : "high");
+    fx.setQuality(deviceTier() === "high" && !window.matchMedia("(max-width: 520px)").matches ? "high" : "low");
     fxRef.current = fx;
     setFxOn(true);
-    return () => { fx.destroy(); fxRef.current = null; setFxOn(false); };
+    // البحر الرئيسي مغطى بنافذة/زيارة/معركة ⇒ أوقف التأثيرات تمامًا
+    const pausable = engine?.current?.pausable ?? false;
+    const applyPause = (p: boolean) => { if (p) fx.pause(); else fx.resume(); };
+    const off = pausable ? onGfxPause(applyPause) : () => undefined;
+    if (pausable && gfxPaused()) fx.pause();
+    return () => { off(); fx.destroy(); fxRef.current = null; setFxOn(false); };
   }, [engine]);
 
   // تحميل إعدادات البحر
