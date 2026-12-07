@@ -1,3 +1,4 @@
+import { gfxDpr } from '@/lib/perf';
 /**
  * seaFx.js — Sea visual-effects system (Canvas2D, no dependencies).
  *
@@ -126,7 +127,8 @@ export function createSeaFx({ backCanvas, frontCanvas, onThunder, occlude } = {}
     const r = backCanvas.getBoundingClientRect();
     const w = r.width || backCanvas.clientWidth || (backCanvas.parentElement && backCanvas.parentElement.clientWidth) || 360;
     const h = r.height || backCanvas.clientHeight || (backCanvas.parentElement && backCanvas.parentElement.clientHeight) || 640;
-    const dpr = Math.min(window.devicePixelRatio || 1, quality === 'low' ? 1.25 : 2);
+    // أداء: طبقتان بحجم الشاشة — دقة 1 للهاتف و1.25 كحد أقصى (كانت 2)
+    const dpr = Math.min(gfxDpr(), quality === 'low' ? 1 : 1.25);
     for (const cv of [backCanvas, frontCanvas]) { cv.width = Math.max(1, Math.round(w * dpr)); cv.height = Math.max(1, Math.round(h * dpr)); }
     const s = Math.max(w / BW, h / BH);
     L = { w, h, dpr, s, ox: (w - BW * s) / 2, oy: (h - BH * s) / 2, u: BW * s };
@@ -563,6 +565,8 @@ export function createSeaFx({ backCanvas, frontCanvas, onThunder, occlude } = {}
   function frame(now) {
     if (dead) return; raf = requestAnimationFrame(frame);
     if (paused || document.hidden || !cfg || !spec) { last = now; return; }
+    // الجودة المنخفضة: 30 إطار تكفي للمطر والطيور والنار (نصف العمل)
+    if (quality === 'low' && now - last < 31) return;
     let dt = Math.min(.05, (now - last) / 1000); last = now; if (dt <= 0) return;
     // adaptive quality: drop particle budgets if the device is slow
     fastCheck += dt; slowFrames += dt > .024 ? 1 : 0; if (fastCheck > 3) { if (slowFrames > 60 * 3 * .35 && adapt > .4) adapt = Math.max(.4, adapt - .2); fastCheck = 0; slowFrames = 0; }
