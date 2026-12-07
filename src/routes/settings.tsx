@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Bell, Bot, Camera, Check, Copy, Gauge, IdCard, LogOut, Mail, Music2, Pencil, ShieldCheck, Sparkles, Vibrate, Waves, X } from "lucide-react";
+import { Bell, Bot, Camera, Check, Copy, Gauge, IdCard, LogOut, Mail, Move, Music2, Pencil, ShieldCheck, Sparkles, Vibrate, Waves, X } from "lucide-react";
 import "@/styles/v11.css";
 
 import { CaptainAvatar, nameSeed } from "@/components/GameSprite";
@@ -9,6 +9,7 @@ import { usePlayer } from "@/hooks/usePlayer";
 import { CAPTAINS } from "@/lib/art";
 import { linkEmail, myIdentity, renameCaptain, signOutCaptain, type CaptainIdentity } from "@/lib/auth";
 import { isArtworkAdmin } from "@/lib/artwork";
+import { resetDeviceTier } from "@/lib/perf";
 import { clearPlayer, saveAvatarToAccount, saveAvatarUrl } from "@/lib/player";
 import { isMuted, playSfx, setMuted, startAmbient } from "@/lib/sound";
 
@@ -28,7 +29,7 @@ async function toPortrait(file: File) {
   return c.toDataURL("image/jpeg", 0.82);
 }
 
-export function SettingsPage({ onOpenStudio }: { onOpenStudio?: () => void }) {
+export function SettingsPage({ onOpenStudio, onOpenShipLines }: { onOpenStudio?: () => void; onOpenShipLines?: () => void }) {
   const { player, setPlayer, refresh } = usePlayer();
   const navigate = useNavigate();
   const [sound, setSound] = useState(true);
@@ -46,7 +47,7 @@ export function SettingsPage({ onOpenStudio }: { onOpenStudio?: () => void }) {
 
   const store = (k: string, v: string) => { localStorage.setItem(k, v); playSfx("click", 0.5); };
   const toggleSound = () => { const n = !sound; setSound(n); setMuted(!n); if (n) startAmbient(); };
-  const pickQuality = (q: string) => { setQuality(q); store("ib.quality", q); document.documentElement.classList.toggle("reduce-game-motion", q === "low"); };
+  const pickQuality = (q: string) => { setQuality(q); store("ib.quality", q); resetDeviceTier(); document.documentElement.classList.toggle("reduce-game-motion", q === "low"); };
   const logout = async () => { await signOutCaptain(); clearPlayer(); setPlayer(null); void navigate({ to: "/", replace: true }); };
 
   const chooseFace = async (i: number) => { if (!player) return; await saveAvatarToAccount(player.id, i); await saveAvatarUrl(player.id, null); setPlayer({ ...player, avatar_index: i, avatar_url: null }); setFaces(false); };
@@ -80,6 +81,12 @@ export function SettingsPage({ onOpenStudio }: { onOpenStudio?: () => void }) {
       <button type="button" className="cfg-studio" onClick={() => { playSfx("click", 0.7); if (onOpenStudio) onOpenStudio(); else void navigate({ to: "/sea-studio" }); }}>
         <Waves /><div><b>استوديو البحر</b><small>الأمواج، الزبد، اللمعان، الخلفيات ومكان السفن</small></div><Sparkles />
       </button>
+
+      {onOpenShipLines && (
+        <button type="button" className="cfg-studio" onClick={() => { playSfx("click", 0.7); onOpenShipLines(); }}>
+          <Move /><div><b>تعديل خط سفني</b><small>اسحب مرسى كل سفينة ومكان صيدها وحجمها مباشرة على البحر</small></div><Sparkles />
+        </button>
+      )}
 
       <section className="cfg-list">
         <Row icon={<Music2 />} title="الصوت والموسيقى" on={sound} onToggle={toggleSound} />
