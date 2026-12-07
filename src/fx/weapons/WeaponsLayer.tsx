@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { capDpr, whenIdle } from "@/lib/perf";
 // @ts-ignore  (ملفات JS)
 import { createCannonFx } from "./cannonFx";
 // @ts-ignore
@@ -63,6 +64,8 @@ type Hooks = {
   onPhase?: (weapon: WeaponId, phase: number) => void;   // مراحل 1 إلى 5 (للواجهة إن أردت)
   config?: Partial<Record<WeaponId, Record<string, any>>>; // تعديل أرقام أي سلاح
 };
+/** أقصى عدد بكسلات لطبقة السلاح الواحدة (≈ 1100×1000) — يكفي لوضوح القذيفة ويحمي ذاكرة الهاتف */
+const WEAPON_MAX_PX = 1_100_000;
 const FACTORY: Record<WeaponId, any> = { cannon: createCannonFx, mortar: createMortarFx, missile: createMissileFx, torpedo: createTorpedoFx, fire_barrel: createFireFx, frost_shell: createFrostFx, harpoon: createHarpoonFx };
 
 // الطبقة تغطي شاشة المعركة كلها (position:absolute; inset:0) فوق البحر والسفن. المحركات تُنشأ عند أول استعمال لكل سلاح.
@@ -79,7 +82,8 @@ const WeaponsLayer = forwardRef<WeaponsApi, Hooks>((props, ref) => {
     const root = box.current;
     const wPx = root?.clientWidth || size.current.w || (typeof window !== "undefined" ? window.innerWidth : 450);
     const hPx = root?.clientHeight || size.current.h || (typeof window !== "undefined" ? window.innerHeight : 500);
-    const dPx = typeof window !== "undefined" ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+    // أداء + iPhone: 7 طبقات بحجم الشاشة بدقة 2× كانت تستنفد ذاكرة الرسم فتختفي القذائف — الآن سقف ثابت
+    const dPx = typeof window !== "undefined" ? capDpr(wPx, hPx, WEAPON_MAX_PX) : 1;
     size.current = { w: wPx, h: hPx, d: dPx };
 
     const e = FACTORY[w](box.current!, {
@@ -101,12 +105,17 @@ const WeaponsLayer = forwardRef<WeaponsApi, Hooks>((props, ref) => {
   useEffect(() => {
     const root = box.current!;
     const apply = () => {
-      size.current = { w: root.clientWidth, h: root.clientHeight, d: Math.min(window.devicePixelRatio || 1, 2) };
+      const w = root.clientWidth, h = root.clientHeight;
+      if (!w || !h) return;
+      size.current = { w, h, d: capDpr(w, h, WEAPON_MAX_PX) };
       Object.values(engines.current).forEach((e: any) => e.resize(size.current.w, size.current.h, size.current.d));
     };
     apply();
     const ro = new ResizeObserver(apply); ro.observe(root);
-    return () => ro.disconnect();
+    // تجهيز المدفع مسبقًا وقت فراغ المتصفح: أول ضربة تنطلق فورًا بدون تعليق بناء الرسومات
+    let alive = true;
+    whenIdle(() => { if (alive && root.clientWidth) { try { get("cannon"); } catch { /* ignore */ } } }, 2500);
+    return () => { alive = false; ro.disconnect(); };
   }, []);
 
   useImperativeHandle(ref, () => ({
@@ -116,7 +125,7 @@ const WeaponsLayer = forwardRef<WeaponsApi, Hooks>((props, ref) => {
       if (root) {
         const cw = root.clientWidth || (typeof window !== "undefined" ? window.innerWidth : size.current.w);
         const ch = root.clientHeight || (typeof window !== "undefined" ? window.innerHeight : size.current.h);
-        const cd = typeof window !== "undefined" ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+        const cd = typeof window !== "undefined" ? capDpr(cw, ch, WEAPON_MAX_PX) : 1;
         if (cw !== size.current.w || ch !== size.current.h || cd !== size.current.d) {
           size.current = { w: cw, h: ch, d: cd };
           Object.values(engines.current).forEach((e: any) => e.resize(cw, ch, cd));
