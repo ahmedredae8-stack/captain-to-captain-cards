@@ -69,6 +69,22 @@ export function fishQuality(caughtAt: string | number | Date, coolerPower = 0, n
   return Math.max(0, Math.min(1, 1 - Math.max(0, hours - FRESH_HOURS) / (ROT_HOURS - FRESH_HOURS)));
 }
 /** متى تتعفن الدفعة تمامًا (ms) */
+/** وقت بداية التعفن (نهاية الساعات الطازجة) */
+export function freshUntil(caughtAt: string | number | Date, coolerPower = 0) {
+  return new Date(caughtAt).getTime() + FRESH_HOURS * 3_600_000 * (1 + coolerPower / 100);
+}
+
+/** طزاجة السمك داخل شبكة سفينة عادت ولم تُستلم بعد (يبدأ العمر من لحظة امتلاء الشبكة). */
+export function netFreshness(tripEndsAt: number, now = Date.now()) {
+  return fishQuality(tripEndsAt, 0, now);
+}
+
+/** عدد السمك الثابت الذي تعود به السفينة في كل رحلة (قبل مكافأة الشبكة والطاقم).
+ *  نفس المعادلة في الخادم public._fish_per_trip — المستوى 1 = 11 سمكة … المستوى 11 = 34 سمكة. */
+export function fishPerTrip(tier: number) {
+  return Math.round(9 * (1 + Math.max(1, tier) * 0.25));
+}
+
 export function rotsAt(caughtAt: string | number | Date, coolerPower = 0) {
   return new Date(caughtAt).getTime() + ROT_HOURS * 3_600_000 * (1 + coolerPower / 100);
 }
